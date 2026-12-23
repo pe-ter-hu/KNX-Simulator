@@ -23,7 +23,7 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
         string Name(string address) => withIndex ? Names.GetValueOrDefault(address, "—") : "—";
         var note = f.Kind switch
         {
-            FrameKind.Request when input.Direction == Direction.TX => "历史请求",
+            FrameKind.Request when input.Direction == Direction.TX => f.Capture.Session.Origin == Origin.Online ? "本机发送请求" : "历史请求",
             FrameKind.Confirmation when f.LinkConfirmation.Value == false =>
                 input.CorrelationId.Length == 0 ? "否定确认且无关联" : "否定确认",
             FrameKind.Confirmation => "无设备状态结论",

@@ -6,7 +6,7 @@ public enum Availability { 已提供, 不适用, 接口未提供, 解析失败, 
 public enum ParseStatus { 完整, 局部, 失败 }
 public enum AddressKind { Unknown, Individual, Group, Broadcast }
 public enum Priority { 系统, 正常, 紧急, 低 }
-public enum Service { 组读, 组响应, 组写, 个体连接, 链路确认, 短确认, 解析失败 }
+public enum Service { 组读, 组响应, 组写, 个体连接, 链路确认, 短确认, 解析失败, 其他 }
 public enum FrameKind { Indication, Request, Confirmation, RawData, ShortAck, Invalid }
 
 public readonly record struct Field<T>(T? Value, Availability State) where T : struct

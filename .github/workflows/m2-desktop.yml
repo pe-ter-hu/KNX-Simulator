@@ -1,7 +1,7 @@
-name: M2 桌面离线验证
+name: KNX 桌面与通信验证
 on:
   push:
-    branches: [feature/m2-desktop]
+    branches: [feature/m2-desktop, feature/m3-communication]
     paths:
       - 'src/**'
       - 'tests/**'
@@ -31,10 +31,13 @@ jobs:
         run: dotnet run --project tests/M2.Tests -c Release --no-build
       - name: 启动实际窗口并验证控件绑定
         run: dotnet run --project tests/M2.Windows -c Release --no-build
-      - name: 保存三幅合成样例视图供审查
+      - name: 保存离线与模拟链路视图供审查
         uses: actions/upload-artifact@v6
         with:
           name: m2-wpf-views
           path: artifacts/m2/*.png
           if-no-files-found: error
           retention-days: 14
+      - name: 验证 M3 本机回环及模拟 USB
+        if: github.ref_name == 'feature/m3-communication'
+        run: dotnet run --project tests/M3.Tests -c Release --no-build

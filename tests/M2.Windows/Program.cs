@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Knx.Application;
+using Knx.Core.Contracts;
 using Knx.Offline;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -212,7 +213,66 @@ internal static class Program
         CheckOffline();
         Check(workspace.Current == null && !vm.Step.CanExecute(null), "结束后不能推进");
         Console.WriteLine("M2-F02 直接退出、取消、L → R → R → 新 L、结束会话与禁发控件通过");
+        var provider = new TestLinks();
+        var live = new ShellViewModel(new OfflineWorkspace(new SampleSource()), _ => true, provider);
+        window.DataContext = live;
+        Layout();
+        var picker = (ComboBox)window.FindName("SourcePicker");
+        picker.SetCurrentValue(ComboBox.SelectedIndexProperty, 3);
+        Layout();
+        Check(live.Remote == "224.0.23.12" && live.UdpPort == "3671" && provider.Stream == null, "选口不连线");
+        Click(window, "RefreshPortsButton");
+        var devices = (ComboBox)window.FindName("DevicePicker");
+        devices.SetCurrentValue(ComboBox.SelectedIndexProperty, 0);
+        Layout();
+        Check(live.SelectedPort?.Id == "loop", "只采用明确选择的网卡");
+        Click(window, "LoadButton");
+        void WaitFor(Func<bool> condition, string description)
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(5))
+            {
+                Thread.Sleep(10);
+                Layout();
+            }
+            Check(condition(), description);
+        }
+        WaitFor(() => live.State.Contains("在线就绪") && live.Group.Record.CanExecute(null), "模拟接口就绪");
+        live.RefreshLive();
+        Layout();
+        Click(group, "RecordButton");
+        provider.Stream!.Deliver(Arrival.Now(), Direction.RX, RawFormat.KnxNetIp,
+            Convert.FromHexString("0610053000112900BCE011010A03010081"), 6, 11);
+        WaitFor(() => g.Items.Count == 1, "合并刷新在线行");
+        Check(b.Items.Count == 0 && live.Group.Rows[0].Target == "1/2/3", "独立监视");
+        Snapshot(window, "M3-Link");
+        Click(window, "EndButton");
+        WaitFor(() => live.Pending.IsCompleted, "结束在线会话");
+        Check(provider.Released && g.Items.Count == 1 && live.State.Contains("未连接"), "释放并保留记录");
+        Console.WriteLine("通过  M3 WPF 模拟选口、连接、接收、独立记录、断开");
         window.Close();
+    }
+
+    private sealed class TestLinks : ILinkProvider, ILinkAdapter
+    {
+        public LinkStream? Stream;
+        public bool Released;
+        public IReadOnlyList<PortChoice> List(Transport kind) => [new("loop", "模拟网卡")];
+        public ILinkAdapter Create(LinkOptions options)
+        {
+            Check(options == new LinkOptions(Transport.Routing, "loop", "224.0.23.12"), "路由配置");
+            return this;
+        }
+        public Task<LinkProfile> OpenAsync(ProtocolLog log, CancellationToken token) =>
+            Task.FromResult(new LinkProfile("模拟路由", Capabilities.ForSample(Mode.Link), "仅验证控件，未打开物理接口"));
+        public Task RunAsync(LinkStream stream, CancellationToken token)
+        {
+            Stream = stream;
+            return Task.Delay(Timeout.Infinite, token);
+        }
+        public Task<SendResult> SendAsync(AuthorizedFrame request, CancellationToken token) =>
+            throw new InvalidOperationException("不应调用发送");
+        public ValueTask DisposeAsync() { Released = true; return ValueTask.CompletedTask; }
     }
 
     // 仅渲染本程序的合成样例区，不采集桌面、其他窗口或系统通知。
