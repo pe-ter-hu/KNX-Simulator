@@ -2,6 +2,12 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-24 — M2 最终验收（未发布）
+
+- 00 第二轮复审通过，用户批准当前离线桌面框架范围及 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 合并。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
+- 总控独立复测 8 个工程 Release 编译 0 警告、0 错误，18 组通过、400 项字段一致。Windows 第4次验证成功，目标机、独立链路与性能验证仍待执行。
+- 保留原架构、M1 原始交付与测试历史，M3 交接准备完成但未启动。
+
 ## 2026-12-23 — M2 首轮意见修订，申请第二轮复审（未发布）
 
 - [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 在 `feature/m2-desktop` 由首轮交接 `661f68c` 继续修订，代码 [9d6bb4b](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)。M2 待验证。

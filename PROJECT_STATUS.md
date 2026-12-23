@@ -1,18 +1,18 @@
 # 项目开发进度
 
-更新时间：2026-12-23
+更新时间：2026-12-24
 
-- 项目状态：M1 技术架构与边界确认通过（[PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)）。00 对 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 首轮有条件认可，要求修订后复审。02 已提交修订，M2 待验证，尚未最终验收。
+- 项目状态：M1 通过；M2 离线桌面框架第二轮技术复审及用户最终验收通过（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
 - 规划版本：V2.0～V3.0；当前软件版本：未发布。
-- 第一阶段：1/7 个里程碑通过（按节点计约 14.3%，仅计设计验收）。
-- 下一步：由 00 第二轮复审 M2-F01、M2-F02 和四项改善，按复核单补齐目标机证据。分支未合并，M3～M7 待开发。
+- 第一阶段：2/7 个里程碑通过（按节点计约 28.6%，不代表软件功能完成比例）。
+- 下一步：M2 向 M3 交接准备完成，等待用户单独授权启动 M3。M3～M7 均待开发。
 
 ## 第一阶段里程碑
 
 | 节点 | 工作内容 | 验收依据 | 状态 |
 |---|---|---|---|
 | M1 | 固定技术版本、界面布局、报文字段、会话状态和测试样例 | 同一批离线样例明确两种视图预期记录 | 通过 |
-| M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 待验证 |
+| M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 通过 |
 | M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 待开发 |
 | M4 | 群组读写响应、DPT、原始值、定位和导出 | 已知报文逐字段核对，暂停时接收计数仍增长 | 待开发 |
 | M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 待开发 |
@@ -47,7 +47,7 @@
 
 ## 当前限制与遗留事项
 
-M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。Windows 11 目标机三档缩放、键盘、剪贴板、原生确认框和独立链路观察待核实。未变行可复用，列表更新仍可能随缓存长度增加而变慢。暂不声明性能、发布或硬件兼容。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
+M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标机三档缩放、键盘、剪贴板、原生确认框和独立链路观察待核实。未变行可复用，列表更新仍可能随缓存长度增加而变慢。暂不声明性能、发布或硬件兼容。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
 
 ## 多对话统一交接记录
 
@@ -61,8 +61,17 @@ M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。W
 | 2026-12-23 | 00 · M1 最终验收 | 五项通过，两项关闭，核准交接 | README、进度、变更、测试、兼容及方案状态 | docs/m1-boundary-review / [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)，验收依据 `e77f242` | [静态复审](TEST_REPORT.md)，未运行软件 | 无设计阻塞，实机与性能待验证 | 等待单独授权，未启动 M2 |
 | 2026-12-23 | 02 · M2 桌面 UI 框架 | 解决方案、双页交互、离线会话、自动化测试与人工复核单 | 根工程配置、src、tests、.github/workflows、docs/m2、五份管理文档 | feature/m2-desktop / [9593c32](https://github.com/pe-ter-hu/KNX-Simulator/commit/9593c32cea22eb96facdd6c6297b912f36efc422)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [11 组离线测试及 WPF 回归](TEST_REPORT.md) | Windows 11 人工与独立链路证据待补 | 00 审查，待验证 |
 | 2026-12-23 | 02 · M2 第二轮复审 | 修订 F01、F02，落实 S01～S04 | src 8 文件，tests 3 文件，五份根文档及复核单 | feature/m2-desktop / [9d6bb4b](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [18 组与 Windows WPF 验证](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51371555846) | Windows 11 人工、独立观测和持续负载未验 | 00 复审，M2 待验证 |
+| 2026-12-24 | 00 · M2 最终验收 | F01、F02 关闭，S01～S04 认可 | 五份根文档、离线复核单 | [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)，验收依据 `a6c4d12`（代码 `9d6bb4b`） | [独立复测及 Windows 记录](TEST_REPORT.md)，18/18、400 项一致 | 目标机、独立链路、持续性能待验证 | 等待单独授权启动 M3 |
 
-### 2026-12-23 · 02 → 00 项目总控 · M2 第二轮正式技术复审申请
+### 2026-12-24 · 00 → 03 · M2 最终验收与 M3 交接准备
+
+- **批准范围**　离线桌面框架。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。用户批准合并 PR #3，尚未授权 M3 开发。
+- **交付基线**　M2 修订代码 `9d6bb4b`、最终交接 `a6c4d12`，正式开发以合并后的 main 最新版本为准。
+- **证据**　总控第二轮在独立目录以 .NET SDK 10.0.405 Release 编译，8 个工程 0 警告、0 错误。修订代码 18/18 通过、20 条样例 400 项一致，首轮代码同套测试 11/18 通过。Windows Server 2025 [第4次验证](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51371555846) 通过。
+- **M3 任务边界**　按 ARCHITECTURE.md 分别接入 Tunneling、Routing、ABB USB，完善能力识别、收发计数、时间戳和断连恢复；在获得单独启动授权后由 03 在独立分支实施。核心契约、应用协调及真实适配器职责分离，保留现有离线输入、双页独立性与 M1-F01/F02 安全边界。每种接口独立给出收发、断开、恢复证据，不能用离线测试替代实测。不提前实施 M4～M7。
+- **遗留验证**　Windows 11 目标机人工验证（100%、125%、150% 缩放、键盘、剪贴板、原生确认框）、独立链路及硬件禁发、十分钟持续负载与呈现延迟仍待验证。详见 [测试报告](TEST_REPORT.md)、[复核单](docs/m2/ACCEPTANCE.md) 与 [兼容性清单](COMPATIBILITY.md)。M3 接入真实接口时须保留独立链路证据，性能专项留至相应阶段。
+
+### 2026-12-23 · 02 → 00 项目总控 · M2 第二轮正式技术复审申请（历史记录）
 
 1. **状态与提交**　基于 main `d2c7971`，沿用 `feature/m2-desktop` 及 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)。首轮代码 `9593c32`、交接 `661f68c`，本轮代码 [9d6bb4bc8888c9cff7ad0df7da9a86760aced95f](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)。本次交接单独更新文档。M2 待验证，两项缺陷待 00 复核，未计入 main 验收。
 2. **修订范围**　[OfflineWorkspace.cs](src/Application/OfflineWorkspace.cs) 分离总线原始解释和群组手选，并在 R 重载时保留前序 L 的索引设置。[Diagnostics](src/Diagnostics/) 的 MonitorRecord、SampleInterpretation、MonitorBuffer 明确匹配字段、限制受损地址的名称查询、复用可见快照。[Desktop](src/Desktop/) 的 MainWindow、MonitorView、ShellViewModel、MonitorViewModel 增加控件验证入口、清除旧提示、说明能力依据并复用行对象。
