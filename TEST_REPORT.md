@@ -8,6 +8,10 @@
 
 Windows 11 目标机人工验证（100%、125%、150% 缩放、键盘、剪贴板、原生确认框）、独立链路及硬件禁发、十分钟持续负载与呈现延迟仍待验证。OFF-03 完整性能验收、OFF-04 独立物理证据及 F02-E 历史回放仍保持待验证。不得将阶段通过解释为 Windows 11 兼容、真实禁发或性能通过。
 
+### 合并后主分支复测
+
+2026-12-24，00 从 [main 合并提交 `759f240`](https://github.com/pe-ter-hu/KNX-Simulator/commit/759f24015920f0c1ac7f4b629621996c1dd7e00f) 重新下载全部 49 个文件，逐文件 Git blob 校验一致。SDK 10.0.405、Linux、Windows 桌面引用包 10.0.16，干净目录执行 Release 全解决方案构建（`-warnaserror`），8 个工程编译通过，0 警告、0 错误。运行 `dotnet run --project tests/M2.Tests -c Release --no-build`，18/18 通过、400 项字段断言一致，ConnectStart 事件 0。当前环境未再次运行 WPF，Windows 证据仍引用同一产品代码的第4次作业。未增加任何硬件、目标机或性能测试通过结论。
+
 ## 2026-12-23 · M2 第二轮复审（分支待验证）
 
 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 的修订代码为 [9d6bb4bc8888c9cff7ad0df7da9a86760aced95f](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)，基于首轮统一交接 `661f68c`。测试命令、初始状态和人工检查点见[离线复核单](docs/m2/ACCEPTANCE.md)。本轮未修改样例、架构、工程引用或验证工作流。
