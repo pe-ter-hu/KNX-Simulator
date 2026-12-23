@@ -1,0 +1,25 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Knx.Core/Knx.Core.csproj" />
+  </Folder>
+  <Folder Name="/src/Adapters/" />
+  <Folder Name="/src/Adapters/Offline/">
+    <Project Path="src/Adapters/Offline/Knx.Offline.csproj" />
+  </Folder>
+  <Folder Name="/src/Application/">
+    <Project Path="src/Application/Knx.Application.csproj" />
+  </Folder>
+  <Folder Name="/src/Desktop/">
+    <Project Path="src/Desktop/Knx.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/src/Desktop/ViewModels/">
+    <Project Path="src/Desktop/ViewModels/Knx.ViewModels.csproj" />
+  </Folder>
+  <Folder Name="/src/Diagnostics/">
+    <Project Path="src/Diagnostics/Knx.Diagnostics.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/M2.Tests/M2.Tests.csproj" />
+    <Project Path="tests/M2.Windows/M2.Windows.csproj" />
+  </Folder>
+</Solution>
