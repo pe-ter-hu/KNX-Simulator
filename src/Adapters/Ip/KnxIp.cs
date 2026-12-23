@@ -29,7 +29,8 @@ public sealed record LocalAddress(PortChoice Choice, IPAddress Address, int Inde
 public static class KnxIp
 {
     public const ushort Connect = 0x0205, Connected = 0x0206, State = 0x0207, Alive = 0x0208,
-        Disconnect = 0x0209, Disconnected = 0x020A, Tunnel = 0x0420, Ack = 0x0421, Route = 0x0530;
+        Disconnect = 0x0209, Disconnected = 0x020A, Tunnel = 0x0420, Ack = 0x0421,
+        Route = 0x0530, Lost = 0x0531, Busy = 0x0532;
 
     public static IPEndPoint Remote(LinkOptions options, bool multicast)
     {

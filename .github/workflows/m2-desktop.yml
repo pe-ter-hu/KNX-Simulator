@@ -1,7 +1,7 @@
 name: KNX 桌面与通信验证
 on:
   push:
-    branches: [feature/m2-desktop, feature/m3-communication]
+    branches: ['**']
     paths:
       - 'src/**'
       - 'tests/**'
@@ -26,6 +26,7 @@ jobs:
       - name: 记录 SDK 版本
         run: dotnet --info
       - name: 编译解决方案
+        id: build
         run: dotnet build KNX-Simulator.slnx -c Release -warnaserror
       - name: 验证离线行为
         run: dotnet run --project tests/M2.Tests -c Release --no-build
@@ -39,5 +40,5 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: 验证 M3 本机回环及模拟 USB
-        if: always() && !cancelled() && github.ref_name == 'feature/m3-communication'
+        if: always() && !cancelled() && steps.build.outcome == 'success'
         run: dotnet run --project tests/M3.Tests -c Release --no-build

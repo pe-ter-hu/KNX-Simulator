@@ -21,7 +21,8 @@ public sealed class MonitorViewModel : Bindable
         IsGroup = kind == MonitorKind.Group;
         _buffer = Buffer;
         Columns = IsGroup ? ColumnOption.Group() : ColumnOption.Bus();
-        Record = new(() => { _workspace.Record(kind, !Recording); Update(); }, () => _workspace.CanRecord(kind));
+        Record = new(() => { _workspace.Record(kind, !Recording); Update(); },
+            () => Recording || _workspace.CanRecord(kind));
         Pause = new(() => { _workspace.Change(Buffer, () => { if (Paused) Buffer.Resume(); else Buffer.Pause(); }); Update(); });
         Clear = new(() => { _workspace.Change(Buffer, Buffer.Clear); Selected = null; Parameters = ""; _notice = ""; Update(); });
         Reset = new(() =>
@@ -51,8 +52,17 @@ public sealed class MonitorViewModel : Bindable
     public bool Paused => Buffer.Paused;
     public string RecordLabel => Recording ? "停止记录" : "开始记录";
     public string PauseLabel => Paused ? "恢复显示" : "暂停显示";
-    public string State => _workspace.Current == null ? "未连接 · 已停止记录" :
-        !_workspace.CanRecord(Buffer.Kind) ? Online ? "接口能力不足" : "模拟独占 · 群组已停用" : Recording ? "正在记录" : "已停止记录";
+    public string State
+    {
+        get
+        {
+            if (_workspace is OnlineWorkspace live && live.Status is { Session: null } status)
+                return $"{status.State} · {(Recording ? "记录已开启" : "已停止记录")}";
+            if (_workspace.Current == null) return "未连接 · 已停止记录";
+            if (!_workspace.CanRecord(Buffer.Kind)) return Online ? "接口能力不足" : "模拟独占 · 群组已停用";
+            return Recording ? "正在记录" : "已停止记录";
+        }
+    }
     public string DisplayState => Paused ?
         $"画面已暂停，新增 {Buffer.AddedWhilePaused}，覆盖 {Buffer.CoveredWhilePaused}。筛选在恢复后生效。" :
         "实时显示" + (Buffer.LastResumeLoss is long n ? $" · 暂停期间覆盖 {n}" : "") + _notice;
@@ -77,7 +87,8 @@ public sealed class MonitorViewModel : Bindable
         (IsGroup ? "以及当前群组 DPT 和解释值。" : "以及样例原有的 DPT 和解释值。群组页手选不影响总线查询。");
     public string EmptyHint => Count > 0 && !Paused ? "没有符合筛选条件的记录" :
         Paused ? "画面已暂停，恢复后显示留存记录" :
-        Online ? (_workspace.Current == null ? "等待接口就绪" : Recording ? "正在记录，等待链路报文" : "点击「开始记录」接收链路报文") :
+        Online && _workspace.Current == null ? Recording ? "记录已开启，可随时停止" : "已停止记录，接口就绪后可开启" :
+        Online ? (Recording ? "正在记录，等待链路报文" : "点击「开始记录」接收链路报文") :
         _workspace.Current == null ? "先载入离线样例，再在本页开始记录" :
         !_workspace.CanRecord(Buffer.Kind) ? "模拟独占期间，仅总线监视器接收数据" :
         Recording ? "正在记录，请在上方输入样例" : "点击「开始记录」后，再输入样例";

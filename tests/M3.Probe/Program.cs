@@ -63,6 +63,10 @@ try
         if (action == "Q") break;
         if (action == "P")
         {
+            foreach (var previous in w.CompletedSessions)
+                Console.WriteLine($"已结束 {previous.Session.SessionId} {previous.EndReason} " +
+                    $"RX {previous.Rx} TX {previous.Tx} 解析 {previous.Parsed} 异常 {previous.ParseErrors} 丢弃 {previous.Dropped} " +
+                    $"协议事件 {previous.ProtocolEvents} 协议异常 {previous.ProtocolErrors} {previous.LastProtocolError} {previous.Release?.Detail}");
             foreach (var e in w.Protocol.Snapshot().TakeLast(10))
                 Console.WriteLine($"{e.At.Time:O} {e.Direction} {e.Description} {Frame.Hex(e.Raw)}");
         }

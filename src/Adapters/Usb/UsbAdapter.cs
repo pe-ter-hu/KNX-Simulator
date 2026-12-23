@@ -106,7 +106,7 @@ public sealed class UsbAdapter(IHidDevice device, TimeSpan? timeout = null) : IL
             }
             var body = raw.AsSpan(11, raw[6]);
             if (raw[7] == Emi && raw[8] == Cemi && body[0] is 0x29 or 0x2E)
-                stream.Deliver(at, Direction.RX, RawFormat.UsbHid, raw, 11, body.Length);
+                stream.Deliver(Direction.RX, RawFormat.UsbHid, raw, 11, body.Length);
             else
             {
                 _log.Note(at, Direction.RX, "USB 控制或非链路报告", raw);
@@ -126,7 +126,7 @@ public sealed class UsbAdapter(IHidDevice device, TimeSpan? timeout = null) : IL
         wait.CancelAfter(timeout ?? TimeSpan.FromSeconds(2));
         try { await device.WriteAsync(raw, wait.Token); }
         catch { _failed.Cancel(); throw; }
-        _stream.Deliver(Arrival.Now(), Direction.TX, RawFormat.UsbHid, raw, 11, raw[6]);
+        _stream.Deliver(Direction.TX, RawFormat.UsbHid, raw, 11, raw[6]);
         return new(true, "已写入 USB HID，链路确认和设备状态须独立观察。");
     }
 

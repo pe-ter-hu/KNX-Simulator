@@ -36,7 +36,15 @@ public sealed class LinkStream
         });
     }
 
-    public void Deliver(Arrival at, Direction direction, RawFormat format, ReadOnlySpan<byte> raw,
+    // 在线适配器收齐业务输入时同步调用。RX 与 TX 在同一处取得 T0 和序号，避免跨线程先取时后争锁。
+    public void Deliver(Direction direction, RawFormat format, ReadOnlySpan<byte> raw, int offset, int length)
+        => Enqueue(null, direction, format, raw, offset, length);
+
+    // 显式输入的原始时刻照录，不通过调整时间戳消除逆序。
+    public void Deliver(Arrival at, Direction direction, RawFormat format, ReadOnlySpan<byte> raw, int offset, int length)
+        => Enqueue(at, direction, format, raw, offset, length);
+
+    private void Enqueue(Arrival? observed, Direction direction, RawFormat format, ReadOnlySpan<byte> raw,
         int offset, int length)
     {
         if (offset < 0 || length < 0 || offset > raw.Length - length)
@@ -44,6 +52,7 @@ public sealed class LinkStream
         lock (_sync)
         {
             if (_closed || Lifetime.IsCancellationRequested) return;
+            var at = observed ?? Arrival.Now();
             ulong number = ++_sequence;
             var input = new Sample($"#{number}", 0, 0, direction, format, [.. raw], "", "", "");
             var capture = new Capture(Session, number, input, at.Time, at.Tick, Clock, Stopwatch.Frequency)

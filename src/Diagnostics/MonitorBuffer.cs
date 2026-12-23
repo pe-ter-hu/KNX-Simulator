@@ -15,7 +15,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public MonitorKind Kind => kind;
     public int Capacity => capacity;
     public int Count { get { lock (_sync) return _history.Count; } }
-    public bool Recording { get; private set; }
+    public bool Recording { get { lock (_sync) return field; } private set; }
     public bool Paused => _frozen != null;
     public long Appended { get; private set; }
     public long Errors { get; private set; }
@@ -56,7 +56,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             TimeSpan? delta = _previous != null && _previous.Session.SessionId == next.Session.SessionId
                 && _previous.ClockId == next.ClockId && _previous.Frequency == next.Frequency
                 ? next.Session.Origin == Origin.Online
-                    ? TimeSpan.FromSeconds((next.T0 - _previous.T0) / (double)next.Frequency)
+                    ? next.T0 >= _previous.T0 ? TimeSpan.FromSeconds((next.T0 - _previous.T0) / (double)next.Frequency) : null
                     : next.OriginalTime - _previous.OriginalTime
                 : null;
             var row = new MonitorRecord(frame, interpretation, Kind, delta);

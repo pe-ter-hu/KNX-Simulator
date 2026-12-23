@@ -85,7 +85,17 @@ internal static partial class Program
             ("USB 拔插、总线中断、重连与取消", UsbRecovery),
             ("在线双页独立记录、暂停、恢复、清除、切回离线", Desktop),
             ("停止重连、清理失败与迟到回调隔离", Lifecycle),
-            ("队列溢出、序号缺口与后续分发", QueueLoss)
+            ("队列溢出、序号缺口与后续分发", QueueLoss),
+            ("F01 校验断开响应的端点、服务、长度与通道", DisconnectValidation),
+            ("F01 非零状态与本地释放分离", () => DisconnectFailure(true)),
+            ("F01 无有效应答时有界等待并释放", () => DisconnectFailure(false)),
+            ("F02 恢复中仅停止群组记录", () => StopDuringRecovery(MonitorKind.Group)),
+            ("F02 恢复中仅停止总线记录", () => StopDuringRecovery(MonitorKind.Bus)),
+            ("F03 同机同端口与临时端口分别接收，自发单计", LocalMulticastSenders),
+            ("F01 静默网关与并发关闭只发一次断开请求", SilentGateway),
+            ("S01 重连前排空并保存最近八个会话摘要", SessionArchive),
+            ("S02 Routing Busy、Lost、异常长度及同端口只收", RouteDiagnostics),
+            ("S03 并行收发 256 对的时序、计数和双页一致性", ConcurrentTraffic)
         ];
         int passed = 0;
         foreach (var (name, test) in tests)

@@ -136,7 +136,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
             if (source.Equals(_control) && service == KnxIp.Disconnect && raw.Length == 16 &&
                 raw[6] == _channel && raw[7] == 0 && raw[8] == 8 && raw[9] == 1)
             {
-                _log.Note(at, Direction.RX, "网关主动断开", raw);
+                _log.NoteRelease(at, new(ReleaseOutcome.对端发起, null, "网关主动断开。"), raw);
                 _connected = false;
                 await ControlAsync(KnxIp.Disconnected, [_channel, 0], _control, token);
                 throw new IOException("网关已关闭隧道。");
@@ -160,7 +160,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                         {
                             _received = true;
                             _nextIn = unchecked((byte)(_nextIn + 1));
-                            _stream.Deliver(at, Direction.RX, RawFormat.KnxNetIp, raw, 10, raw.Length - 10);
+                            _stream.Deliver(Direction.RX, RawFormat.KnxNetIp, raw, 10, raw.Length - 10);
                         }
                         await ControlAsync(KnxIp.Ack, [4, _channel, sequence, 0], _data, token);
                         if (duplicate) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
@@ -183,7 +183,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
         {
             await _udp.SendAsync(raw, _data, token);
             submitted = true;
-            _stream.Deliver(Arrival.Now(), Direction.TX, RawFormat.KnxNetIp, raw, 10, link.Length);
+            _stream.Deliver(Direction.TX, RawFormat.KnxNetIp, raw, 10, link.Length);
             byte ack = await item.Completion.Task.WaitAsync(_time.Ack, token);
             if (ack != 0) throw new IOException($"隧道应答拒绝 0x{ack:X2}。");
             _nextOut = unchecked((byte)(_nextOut + 1));
@@ -199,6 +199,30 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
         finally { _pending = null; }
     }
 
+    // 工作区已停止业务接收和心跳。仅此处读取断开响应，所有干扰报文共用同一个期限。
+    private async Task DisconnectAsync(CancellationToken token)
+    {
+        await ControlAsync(KnxIp.Disconnect, [_channel, 0, .. _hpai], _control, token);
+        while (true)
+        {
+            var result = await _udp.ReceiveAsync(token);
+            var at = Arrival.Now();
+            token.ThrowIfCancellationRequested();
+            var raw = result.Buffer;
+            if (!result.RemoteEndPoint.Equals(_control) || raw.Length != 8 ||
+                KnxIp.Service(raw) != KnxIp.Disconnected || raw[6] != _channel)
+            {
+                _log.Note(at, Direction.RX, $"忽略 {result.RemoteEndPoint} 的非预期断开响应。", raw, true);
+                continue;
+            }
+            byte status = raw[7];
+            _log.NoteRelease(at, status == 0
+                ? new(ReleaseOutcome.已确认, status, $"网关已确认释放通道 {_channel}。")
+                : new(ReleaseOutcome.已拒绝, status, $"网关未确认释放通道 {_channel}，状态 0x{status:X2}。"), raw);
+            return;
+        }
+    }
+
     public async ValueTask DisposeAsync()
     {
         try
@@ -206,7 +230,17 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
             if (!_connected) return;
             _connected = false;
             using var wait = new CancellationTokenSource(TimeSpan.FromSeconds(1));
-            await ControlAsync(KnxIp.Disconnect, [_channel, 0, .. _hpai], _control, wait.Token);
+            try { await DisconnectAsync(wait.Token); }
+            catch (OperationCanceledException) when (wait.IsCancellationRequested)
+            {
+                _log.NoteRelease(Arrival.Now(), new(ReleaseOutcome.超时, null,
+                    $"断开响应超时，网关未确认释放通道 {_channel}。"), []);
+            }
+            catch (SocketException error)
+            {
+                _log.NoteRelease(Arrival.Now(), new(ReleaseOutcome.通信异常, null,
+                    $"网关未确认释放通道 {_channel}，断开通信异常。{error.Message}"), []);
+            }
         }
         finally { _udp.Dispose(); _broken.Dispose(); }
     }

@@ -11,8 +11,9 @@ public sealed class ShellViewModel : Bindable
     private readonly ILinkProvider? _provider;
     private OnlineWorkspace? _live;
     private string _notice = "";
+    private string _lastReleaseWarning = "";
     private bool _busy, _closed;
-    private (ConnectionStatus?, long, long, long, long) _last;
+    private (ConnectionStatus?, long, long, long, long, bool, bool) _last;
     public Task Pending { get; private set; } = Task.CompletedTask;
 
     public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null)
@@ -70,11 +71,19 @@ public sealed class ShellViewModel : Bindable
         $"离线就绪  ·  {s.Snapshot}  ·  {(Exclusive ? "模拟独占" : "链路")}  ·  禁止发送";
     public string SessionInfo => _live != null ?
         $"{_live.Status.Detail}\n{_live.Current?.SessionId}  ·  最近中断 {_live.LastFault}\n" +
-        $"解析 {_live.Parsed}，异常 {_live.ParseErrors}，协议事件 {_live.Protocol.Count}，协议异常 {_live.Protocol.Errors}，恢复 {_live.Recoveries}" :
+        $"解析 {_live.Parsed}，异常 {_live.ParseErrors}，协议事件 {_live.Protocol.Count}，协议异常 {_live.Protocol.Errors}，恢复 {_live.Recoveries}" +
+        PreviousSession(_live) + _lastReleaseWarning :
         _workspace.Current is not { } s ? _workspace.SendRestriction :
         $"{s.Origin} / {s.Mode}  {s.SessionId}\n能力依据为内置样例 {s.Snapshot}，仅供离线诊断。\n" +
         (s.Mode == Mode.Link ? "仅链路帧，无物理 ACK 证据。" : "仅模拟总线独占，ACK 只来自独立短帧。") +
-        $"\n{_workspace.SendRestriction}";
+        $"\n{_workspace.SendRestriction}" + _lastReleaseWarning;
+    private static string PreviousSession(OnlineWorkspace live)
+    {
+        if (live.CompletedSessions.LastOrDefault() is not { } last) return "";
+        return $"\n已结束 {last.Session.SessionId} · {last.EndReason}\n" +
+            $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
+            $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
+    }
     public string IndexState => _live != null ? "无工程" : _workspace.Current == null ? "未载入" :
         _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _notice != "" ? _notice : _live?.Status.Detail ?? _workspace.Message;
@@ -143,6 +152,8 @@ public sealed class ShellViewModel : Bindable
             {
                 await _live.DisposeAsync();
                 if (_live.ReleaseFailed || _closed || end) return;
+                _lastReleaseWarning = _live.Protocol.Release is { Outcome: ReleaseOutcome.已拒绝 or
+                    ReleaseOutcome.超时 or ReleaseOutcome.通信异常 } release ? $"\n上次连接已释放本地资源。{release.Detail}" : "";
                 _live = null;
             }
             if (end) { _workspace.End(); return; }
@@ -186,7 +197,8 @@ public sealed class ShellViewModel : Bindable
     public void RefreshLive()
     {
         if (_live == null || _closed) return;
-        var now = (_live.Status, _live.Parsed, _live.Protocol.Count, _live.Dropped, _live.Bus.Appended + _live.Group.Appended);
+        var now = (_live.Status, _live.Parsed, _live.Protocol.Count, _live.Dropped,
+            _live.Bus.Appended + _live.Group.Appended, _live.Bus.Recording, _live.Group.Recording);
         if (_last == now) return;
         _last = now;
         Update();

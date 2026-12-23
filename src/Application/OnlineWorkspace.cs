@@ -6,11 +6,15 @@ namespace Knx.Application;
 
 public sealed record ConnectionStatus(ConnectionState State, string Detail, Session? Session = null);
 
+public sealed record SessionSummary(Session Session, int Rx, int Tx, long Parsed, long ParseErrors, long Dropped,
+    long ProtocolEvents, long ProtocolErrors, string? LastProtocolError, RemoteRelease? Release, string EndReason);
+
 // 一次显式连接对应一个工作区。故障恢复只替换链路与会话，不清空两页的历史。
 public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options, int queueCapacity = 2048,
     TimeSpan? retryDelay = null, int maxRetries = 3) : IMonitorWorkspace, IAsyncDisposable
 {
     private readonly Lock _state = new(), _dispatch = new();
+    private readonly Queue<SessionSummary> _completed = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _send = new(1, 1);
     private Task? _worker, _cleanup;
@@ -35,6 +39,20 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     private long _parsed, _parseErrors;
     public bool ReleaseFailed { get; private set; }
     public int Recoveries { get; private set; }
+    public SessionSummary[] CompletedSessions { get { lock (_state) return _completed.ToArray(); } }
+
+    // 先排空消费者、处理断开响应，再归档。仅保留摘要，不跨会话持有报文字节或协议日志。
+    private void Archive(LinkStream stream, string reason)
+    {
+        var log = stream.Protocol;
+        var lastError = log.Snapshot().LastOrDefault(e => e.Error)?.Description;
+        lock (_state)
+        {
+            if (_completed.Count == 8) _completed.Dequeue();
+            _completed.Enqueue(new(stream.Session, stream.Rx, stream.Tx, Parsed, ParseErrors, stream.Dropped,
+                log.Count, log.Errors, lastError, log.Release, reason));
+        }
+    }
 
     public void Connect()
     {
@@ -143,8 +161,9 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     {
                         _stream = stream;
                         _parsed = _parseErrors = 0;
-                        if (profile.Capabilities.ParallelViews != Support.Yes ||
-                            profile.Capabilities.GroupReceive != Support.Yes) Group.SetRecording(false);
+                        if (profile.Capabilities.LinkFrames != Support.Yes) Bus.SetRecording(false);
+                        if (profile.Capabilities is not { LinkFrames: Support.Yes, ParallelViews: Support.Yes,
+                            GroupReceive: Support.Yes }) Group.SetRecording(false);
                     }
                     consumer = ConsumeAsync(stream);
                     receiver = adapter.RunAsync(stream, attempt.Token);
@@ -161,7 +180,11 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     failures = 0;
                     await await Task.WhenAny(receiver, consumer);
                 }
-                catch (OperationCanceledException) when (_stop.IsCancellationRequested) { return; }
+                catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+                {
+                    reason = "用户结束连接。";
+                    return;
+                }
                 catch (Exception error) { reason = error.Message; }
                 finally
                 {
@@ -188,7 +211,8 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                             _status = new(ConnectionState.故障, $"接口清理失败。{error.Message}");
                         }
                     }
-                    if (consumer != null) await consumer;
+                    try { if (consumer != null) await consumer; }
+                    finally { if (stream != null) Archive(stream, ReleaseFailed ? Status.Detail : reason); }
                 }
                 if (ReleaseFailed) return;
                 _lastFault = reason;
@@ -226,6 +250,7 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     {
         if (_worker != null) await _worker.ConfigureAwait(false);
         _stop.Dispose();
-        if (!ReleaseFailed) _status = new(ConnectionState.未连接, "接口已释放，保留记录与计数。");
+        if (!ReleaseFailed)
+            _status = new(ConnectionState.未连接, $"本地资源已释放，保留记录与计数。{Protocol.Release?.Detail}");
     }
 }

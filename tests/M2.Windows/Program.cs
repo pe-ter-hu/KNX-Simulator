@@ -246,6 +246,39 @@ internal static class Program
         await WaitForAsync(() => g.Items.Count == 1, "合并刷新在线行");
         Check(b.Items.Count == 0 && live.Group.Rows[0].Target == "1/2/3", "独立监视");
         Snapshot(window, "M3-Link");
+
+        // 首次释放由测试控制，让窗口稳定停留在连接中断阶段。
+        tabs.SetCurrentValue(TabControl.SelectedIndexProperty, 1);
+        Layout();
+        Click(bus, "RecordButton");
+        tabs.SetCurrentValue(TabControl.SelectedIndexProperty, 0);
+        Layout();
+        var groupState = (TextBlock)group.FindName("RecordState");
+        var busState = (TextBlock)bus.FindName("RecordState");
+        var old = provider.Stream;
+        provider.Interrupt.SetResult();
+        await WaitForAsync(() => groupState.Text.Contains("连接中断") && groupState.Text.Contains("记录已开启"),
+            "中断时显示真实群组记录意图");
+        Click(group, "RecordButton");
+        Check(groupState.Text.Contains("已停止") && !((Button)group.FindName("RecordButton")).IsEnabled &&
+            live.Bus.Recording, "中断时仅停止群组，禁止重新开启");
+        tabs.SetCurrentValue(TabControl.SelectedIndexProperty, 1);
+        Layout();
+        provider.Release.SetResult();
+        await WaitForAsync(() => busState.Text.Contains("恢复中") && busState.Text.Contains("记录已开启"),
+            "恢复时显示真实总线记录意图");
+        Click(bus, "RecordButton");
+        Check(busState.Text.Contains("已停止") && !((Button)bus.FindName("RecordButton")).IsEnabled,
+            "恢复时可停止总线，禁止重新开启");
+        await WaitForAsync(() => provider.Stream != old && live.State.Contains("在线就绪") &&
+            ((Button)bus.FindName("RecordButton")).IsEnabled, "新会话就绪");
+        Check(!live.Group.Recording && !live.Bus.Recording, "两页停止意图保留");
+        Click(bus, "RecordButton");
+        provider.Stream!.Deliver(Direction.RX, RawFormat.KnxNetIp,
+            Convert.FromHexString("0610053000112900BCE011010A03010081"), 6, 11);
+        await WaitForAsync(() => b.Items.Count == 1, "仅总线重新开始后追加");
+        Check(g.Items.Count == 1 && live.SessionInfo.Contains(old!.Session.SessionId.ToString()), "群组未补录，显示上次会话");
+        Console.WriteLine("通过  M3-F02 WPF 中断期停止群组、恢复期停止总线、复连后仅总线重新开始");
         Click(window, "EndButton");
         // 让 Dispatcher 有机会执行切换命令的后续回调，不能在 UI 线程轮询等待。
         await live.Pending.WaitAsync(TimeSpan.FromSeconds(5));
@@ -259,6 +292,8 @@ internal static class Program
     {
         public LinkStream? Stream;
         public bool Released;
+        public TaskCompletionSource Interrupt { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public IReadOnlyList<PortChoice> List(Transport kind) => [new("loop", "模拟网卡")];
         public ILinkAdapter Create(LinkOptions options)
         {
@@ -269,12 +304,18 @@ internal static class Program
             Task.FromResult(new LinkProfile("模拟路由", Capabilities.ForSample(Mode.Link), "仅验证控件，未打开物理接口"));
         public Task RunAsync(LinkStream stream, CancellationToken token)
         {
+            bool first = Stream == null;
             Stream = stream;
-            return Task.Delay(Timeout.Infinite, token);
+            Released = false;
+            return first ? Interrupt.Task.WaitAsync(token) : Task.Delay(Timeout.Infinite, token);
         }
         public Task<SendResult> SendAsync(AuthorizedFrame request, CancellationToken token) =>
             throw new InvalidOperationException("不应调用发送");
-        public ValueTask DisposeAsync() { Released = true; return ValueTask.CompletedTask; }
+        public async ValueTask DisposeAsync()
+        {
+            if (Interrupt.Task.IsCompleted) await Release.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            Released = true;
+        }
     }
 
     // 仅渲染本程序的合成样例区，不采集桌面、其他窗口或系统通知。

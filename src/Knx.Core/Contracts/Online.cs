@@ -53,15 +53,28 @@ public sealed class AuthorizedFrame
 public sealed record ProtocolEvent(Arrival At, Direction Direction, string Description,
     ImmutableArray<byte> Raw, bool Error, bool? ProtocolAck);
 
+// 只表达对端通道的释放证据。本地资源由适配器的 DisposeAsync 独立负责。
+public enum ReleaseOutcome { 已确认, 已拒绝, 超时, 通信异常, 对端发起 }
+public sealed record RemoteRelease(ReleaseOutcome Outcome, byte? Status, string Detail);
+
 // 传输控制事件与业务输入分别记账，保留最近 128 条供定位。
 public sealed class ProtocolLog
 {
     private readonly Queue<ProtocolEvent> _events = new();
     private readonly Lock _sync = new();
     private long _count, _errors;
+    private volatile RemoteRelease? _release;
+    public RemoteRelease? Release => _release;
     public long Count => Interlocked.Read(ref _count);
     public long Errors => Interlocked.Read(ref _errors);
     public ProtocolEvent[] Snapshot() { lock (_sync) return _events.ToArray(); }
+
+    public void NoteRelease(Arrival at, RemoteRelease release, ReadOnlySpan<byte> raw)
+    {
+        Note(at, raw.IsEmpty ? Direction.Unknown : Direction.RX, release.Detail, raw,
+            release.Outcome is not (ReleaseOutcome.已确认 or ReleaseOutcome.对端发起));
+        _release = release;
+    }
 
     public void Note(Arrival at, Direction direction, string description, ReadOnlySpan<byte> raw,
         bool error = false, bool? ack = null)

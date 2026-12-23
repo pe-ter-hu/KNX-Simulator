@@ -57,7 +57,7 @@
             <StackPanel>
                 <WrapPanel>
                     <TextBlock Text="{Binding ViewLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,3,18,3"/>
-                    <TextBlock Text="{Binding State}" Foreground="{StaticResource Teal}" VerticalAlignment="Center"
+                    <TextBlock x:Name="RecordState" Text="{Binding State}" Foreground="{StaticResource Teal}" VerticalAlignment="Center"
                                FontWeight="SemiBold" Margin="0,3,18,3"/>
                     <TextBlock Text="{Binding DisplayState}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                 </WrapPanel>
