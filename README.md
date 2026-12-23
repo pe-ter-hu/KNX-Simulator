@@ -30,6 +30,7 @@
 | [CHANGELOG.md](CHANGELOG.md) | 版本与变更记录 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 离线验证与硬件实测记录 |
 | [COMPATIBILITY.md](COMPATIBILITY.md) | 接口、设备及文件兼容性 |
+| [CHAT_WORKFLOW.md](CHAT_WORKFLOW.md) | 多对话分工、启动指令及交接规范 |
 
 ## 开发入口
 
