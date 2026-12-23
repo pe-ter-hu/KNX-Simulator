@@ -1,0 +1,33 @@
+name: M2 桌面离线验证
+on:
+  push:
+    branches: [feature/m2-desktop]
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'docs/m1/OFFLINE_CASES.csv'
+      - 'global.json'
+      - 'Directory.Build.props'
+      - 'KNX-Simulator.slnx'
+      - '.github/workflows/m2-desktop.yml'
+permissions:
+  contents: read
+jobs:
+  desktop:
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: 记录 SDK 版本
+        run: dotnet --info
+      - name: 编译解决方案
+        run: dotnet build KNX-Simulator.slnx -c Release -warnaserror
+      - name: 验证离线行为
+        run: dotnet run --project tests/M2.Tests -c Release --no-build
+      - name: 启动实际窗口并验证控件绑定
+        run: dotnet run --project tests/M2.Windows -c Release --no-build
