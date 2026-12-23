@@ -5,7 +5,7 @@
 - 项目状态：`docs/m1-boundary-review` 分支 M1 待验证，尚未开始软件实现。main 基线 `5562ff8` 的 M1 为待开发。
 - 规划版本：V2.0～V3.0；当前软件版本：未发布。
 - 第一阶段：0/7 个里程碑完成（按完成节点计为 0%）。
-- 下一步：用户与 00 项目总控审查 [M1-01～M1-05](docs/m1/M1_REVIEW.md)。未获确认不合并、不进入 M2。
+- 下一步：00 项目总控按 [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 第二轮复审 [M1-F01 与 M1-F02](docs/m1/M1_REVIEW.md)，用户确认五项方案前保持 M1 待验证。未经明确授权不合并、不启动 M2～M7。
 
 ## 第一阶段里程碑
 
@@ -37,7 +37,7 @@
 
 ## M1 待确认事项
 
-五项均已拟定，以下勾选表示审查确认。方案见 [M1 审查稿](docs/m1/M1_REVIEW.md)，验证口径见 [测试报告](TEST_REPORT.md)。
+00 首轮结论为有条件认可，修订后复审。M1-F01、M1-F02 已在本分支修订，复审结论待记录。以下五项需用户逐项确认。方案见 [M1 审查稿](docs/m1/M1_REVIEW.md)，验证口径见 [测试报告](TEST_REPORT.md)。
 
 - [ ] M1-01　确定 .NET LTS SDK 具体版本及目标 Windows 环境。
 - [ ] M1-02　确认两种监视器界面布局及操作行为。
@@ -56,14 +56,26 @@
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
 |---|---|---|---|---|---|---|---|
 | 2026-12-23 | 项目管理（非软件开发） | 建立多对话分工及交接规则 | CHAT_WORKFLOW.md | main / 本次多文件文档提交（以 GitHub 提交历史为准） | 软件测试未执行；仅文档变更 | ChatGPT 项目聊天需用户建立；M1 未开始 | 启动 M1 边界确认 |
-| 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [资料核对](TEST_REPORT.md)，未执行软件测试 | 待用户与 00 审查 | 逐项复核五项决定，暂不进入 M2 |
+| 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [首稿资料核对](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)，未执行软件测试 | 首轮有条件认可 | 修订 M1-F01 和 M1-F02 后复审 |
+| 2026-12-23 | 01 · M1-F01、M1-F02 | 异常字段状态及离线独占模拟边界，提交第二轮复审 | M1_REVIEW.md、OFFLINE_CASES.csv、bus-view.svg 及五份根文档 | `docs/m1-boundary-review` / [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)（技术修订，未合并） | [20 条静态核对与图示记录](TEST_REPORT.md)，未执行软件测试 | 00 复审与用户确认待完成 | 仅复审，M1 待验证 |
 
-### 2026-12-23 · 01 向 00 项目总控提请审查
+### 2026-12-23 · 01 → 00 项目总控 · 第二轮复审申请
+
+1. **范围**　根据用户转达的首轮意见修订 M1-F01 和 M1-F02。保留 [main 的架构原文](https://github.com/pe-ter-hu/KNX-Simulator/blob/5562ff81a3ec5beebb95c5e089634305f5af92a2/ARCHITECTURE.md) 与五项方案的既定边界，未创建工程或启动其他模块。
+2. **修改文件**　[M1_REVIEW.md](docs/m1/M1_REVIEW.md) 区分字段状态和整帧解析，明确来源、模式、快照与退出路径。[OFFLINE_CASES.csv](docs/m1/OFFLINE_CASES.csv) 保留全部输入，扩充预期。[bus-view.svg](docs/m1/bus-view.svg) 分上下两幅展示独立会话。同步 README.md、PROJECT_STATUS.md、CHANGELOG.md、TEST_REPORT.md、COMPATIBILITY.md。群组图仅复核，文件未变。
+3. **分支与提交**　[docs/m1-boundary-review](https://github.com/pe-ter-hu/KNX-Simulator/tree/docs/m1-boundary-review) 的 [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 保持开放草稿。原技术稿 [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)，首次交接 [`e25c601`](https://github.com/pe-ter-hu/KNX-Simulator/commit/e25c6012be02d978e82589dc8c3e1718337c9902)，本轮技术修订 [`0303329d4c1436db80b9b8c2e220aa396f5eba2b`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)。本交接以该技术提交为依据，管理记录单独提交。
+4. **已执行**　Linux x86_64 下核对 20 条输入和 400 个预期值，两段预期群组记录分别为 12、0，总线记录为 16、4。重渲染两张图并核对 260 个可见单元格，未发现不符。三份技术文件已按提交逐一回读。环境、方法及工具警告见 [TEST_REPORT.md](TEST_REPORT.md)。
+5. **未执行**　当前无应用程序、Windows 桌面及现场接口。未做构建、功能、实际会话切换、物理发送隔离、性能、设备、ETS5 文件或发布测试。零真实发送仍为验收要求。
+6. **风险与依赖**　CSV 已扩至 30 列。若只取布尔值，可能把受限的“否”当成有效证据。若混用在线恢复和离线退出路径，可能误连接实机。须按 [兼容性边界](COMPATIBILITY.md) 与 F02-A～E 留证。首测电脑和接口型号待确认。
+7. **状态**　M1 待验证，已验收 0/7。M2～M7 均待开发。未合并部分不计入 main 进度，未增加实测兼容性结论。
+8. **下一步**　请 00 分项给出复审结论。M1-F01 复核 L15、R03 的重复值“否”、受限范围、服务失败与确认来源。M1-F02 复核 `Offline / Link / L/1`、`Offline / BusMonitor / R/1` 的权限，退出仅新建有效的离线 L 会话或返回未连接，禁止自动连接实机或真实发送。待用户确认前无需其他模块实施，不合并、不启动 M2～M7。
+
+### 2026-12-23 · 首次交接（历史记录，见 e25c601）
 
 1. **范围与状态**　M1-01 至 M1-05，待验证。按架构原文拟定技术版本、布局、数据与会话、离线样例及验收方法。首期完成节点仍为 0/7。
-2. **修改文件**　新增 [M1_REVIEW.md](docs/m1/M1_REVIEW.md)、[OFFLINE_CASES.csv](docs/m1/OFFLINE_CASES.csv)、[group-view.svg](docs/m1/group-view.svg)、[bus-view.svg](docs/m1/bus-view.svg)。同步修改 README.md、PROJECT_STATUS.md、CHANGELOG.md、TEST_REPORT.md、COMPATIBILITY.md。架构、规则、工作流及软件源码无变更。
+2. **修改文件**　新增 [M1_REVIEW.md](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/docs/m1/M1_REVIEW.md)、[OFFLINE_CASES.csv](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/docs/m1/OFFLINE_CASES.csv)、[group-view.svg](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/docs/m1/group-view.svg)、[bus-view.svg](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/docs/m1/bus-view.svg)。同步修改 README.md、PROJECT_STATUS.md、CHANGELOG.md、TEST_REPORT.md、COMPATIBILITY.md。架构、规则、工作流及软件源码无变更。
 3. **提交**　[docs/m1-boundary-review](https://github.com/pe-ter-hu/KNX-Simulator/tree/docs/m1-boundary-review)，技术稿提交 [`a25200f73603effaf246910fdd6f22ae6078d205`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)，相对 [main 基线](https://github.com/pe-ter-hu/KNX-Simulator/commit/5562ff81a3ec5beebb95c5e089634305f5af92a2) 独立提交。交接文档在后续提交中记录，不计入 main 已完成进度。
-4. **已执行**　Linux x86_64 下核对架构原文、20 条样例、预期行号、计数及图示，结果见 [TEST_REPORT.md](TEST_REPORT.md)。GitHub 上已逐文件回读技术稿四个文件。
+4. **已执行**　Linux x86_64 下核对架构原文、20 条样例、预期行号、计数及图示，结果见 [TEST_REPORT.md](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)。GitHub 上已逐文件回读技术稿四个文件。
 5. **未执行**　未建立工程，无可运行版本。本环境未配置 .NET、Windows 桌面、实际接口或 ETS5 样本，未做编译、离线功能、硬件、延迟、稳定性、文件兼容或发布测试。
 6. **风险与依赖**　SDK 精确锁定与补丁维护、首测环境、独占模式恢复、确认来源、呈现采样均需复核。另有不同架构内容的 PR #1，保持独立，不与本稿混用。
 7. **进度**　本分支 M1 待验证，五项仍待确认。M2～M7 待开发，无软件发布或新增兼容声明。
