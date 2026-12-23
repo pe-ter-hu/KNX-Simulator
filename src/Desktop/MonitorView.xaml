@@ -117,7 +117,7 @@
                 <RowDefinition Height="7"/>
                 <RowDefinition Height="3*" MinHeight="145"/>
             </Grid.RowDefinitions>
-            <DataGrid x:Name="Records" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+            <DataGrid x:Name="Records" SelectionChanged="OnSelectionChanged"
                       IsSynchronizedWithCurrentItem="False" AutoGenerateColumns="False" IsReadOnly="True"
                       SelectionMode="Single" SelectionUnit="FullRow" ClipboardCopyMode="IncludeHeader"
                       CanUserSortColumns="False" CanUserReorderColumns="False" CanUserResizeColumns="True"

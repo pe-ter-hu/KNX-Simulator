@@ -7,7 +7,6 @@ public sealed class MonitorViewModel : Bindable
 {
     private readonly OfflineWorkspace _workspace;
     private MonitorBuffer _buffer;
-    private bool _refreshing;
     private string _notice = "";
     private RowViewModel? _selected;
     private string _address = "", _keyword = "", _service = "全部服务", _direction = "全部方向";
@@ -78,7 +77,7 @@ public sealed class MonitorViewModel : Bindable
         get => _selected;
         set
         {
-            if (_refreshing || !Set(ref _selected, value)) return;
+            if (!Set(ref _selected, value)) return;
             Parameters = "";
             Notify(nameof(Parameters));
             RefreshSelection();
@@ -139,10 +138,7 @@ public sealed class MonitorViewModel : Bindable
                 Parameters = "";
             }
         }
-        _refreshing = true;
-        try { Notify(""); }
-        finally { _refreshing = false; }
-        Notify(nameof(Selected));
+        Notify("");
         Record.Refresh();
         RefreshSelection();
     }

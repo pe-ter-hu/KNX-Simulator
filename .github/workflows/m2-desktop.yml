@@ -17,10 +17,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v5
         with:
           global-json-file: global.json
       - name: 记录 SDK 版本
@@ -31,3 +31,10 @@ jobs:
         run: dotnet run --project tests/M2.Tests -c Release --no-build
       - name: 启动实际窗口并验证控件绑定
         run: dotnet run --project tests/M2.Windows -c Release --no-build
+      - name: 保存三幅合成样例视图供审查
+        uses: actions/upload-artifact@v5
+        with:
+          name: m2-wpf-views
+          path: artifacts/m2/*.png
+          if-no-files-found: error
+          retention-days: 14

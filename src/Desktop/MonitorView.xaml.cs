@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,10 +9,45 @@ namespace Knx.Desktop;
 
 public partial class MonitorView : UserControl
 {
+    private bool _updatingGrid;
+
     public MonitorView()
     {
         InitializeComponent();
-        DataContextChanged += (_, e) => BindColumns(e.NewValue as MonitorViewModel);
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is MonitorViewModel old)
+                PropertyChangedEventManager.RemoveHandler(old, OnPageChanged, "");
+            var page = e.NewValue as MonitorViewModel;
+            BindColumns(page);
+            if (page != null) PropertyChangedEventManager.AddHandler(page, OnPageChanged, "");
+            SyncGrid(page);
+        };
+    }
+
+    private void OnPageChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is "" or nameof(MonitorViewModel.Rows) or nameof(MonitorViewModel.Selected))
+            SyncGrid(sender as MonitorViewModel);
+    }
+
+    // 更换 ItemsSource 会让 DataGrid 先取消选择。把这两步作为一次视图更新，
+    // 避免把中间状态当成用户取消选择。按捕获键查找的工作由视图模型完成。
+    private void SyncGrid(MonitorViewModel? page)
+    {
+        _updatingGrid = true;
+        try
+        {
+            if (!ReferenceEquals(Records.ItemsSource, page?.Rows)) Records.ItemsSource = page?.Rows;
+            if (!ReferenceEquals(Records.SelectedItem, page?.Selected)) Records.SelectedItem = page?.Selected;
+        }
+        finally { _updatingGrid = false; }
+    }
+
+    private void OnSelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_updatingGrid && DataContext is MonitorViewModel page)
+            page.Selected = Records.SelectedItem as RowViewModel;
     }
 
     private void BindColumns(MonitorViewModel? page)
