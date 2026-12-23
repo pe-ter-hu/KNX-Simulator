@@ -59,6 +59,8 @@ internal static class Program
             Layout();
         }
         Check(window.DataContext is ShellViewModel, "启动装配");
+        // 托管桌面可能小于目标窗口，前两张按宽布局，最后一张按窄布局。
+        window.MinWidth = 1560;
         window.Width = 1560;
         window.Height = 850;
         var vm = new ShellViewModel(new OfflineWorkspace(new SampleSource()), _ => true);
@@ -111,6 +113,13 @@ internal static class Program
         vm.ActiveTab = 0;
         Layout();
         Check(g.SelectedIndex == 4 && b.SelectedIndex == 14, "切页保留选择");
+        var address = (TextBox)group.FindName("AddressFilter");
+        address.SetCurrentValue(TextBox.TextProperty, "1/2/3");
+        Layout();
+        Check(g.Items.Count == 6 && b.Items.Count == 16 && vm.Group.Selected == null, "地址筛选与选择清空");
+        vm.Group.Reset.Execute(null);
+        Layout();
+        Check(g.Items.Count == 12 && address.Text == "", "清除筛选");
         vm.End.Execute(null);
         Layout();
         Check(!vm.Step.CanExecute(null) && g.Items.Count == 12, "结束会话保留记录");
@@ -120,7 +129,8 @@ internal static class Program
         Click(bus, "RecordButton");
         Click(window, "FillButton");
         b.SelectedIndex = 2;
-        window.Width = 1240;
+        window.MinWidth = 960;
+        window.Width = 1024;
         window.Height = 680;
         Layout();
         Check(b.Items.Count == 4 && g.Items.Count == 0 && vm.Bus.Selected?.Reason == "校验错误", "R03 诊断");

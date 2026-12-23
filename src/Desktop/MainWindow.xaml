@@ -6,24 +6,24 @@
     WindowStartupLocation="CenterScreen" Language="zh-CN" FontFamily="Microsoft YaHei UI"
     FontSize="14" Foreground="{StaticResource Ink}" Background="White"
     UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
-    <DockPanel>
-        <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,9,12,9">
+    <DockPanel Background="White">
+        <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="15,9,8,9">
             <WrapPanel VerticalAlignment="Center">
-                <StackPanel Orientation="Horizontal" Margin="0,0,22,0" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Margin="0,0,15,0" VerticalAlignment="Center">
                     <Path Data="M0,22 L0,13 5,13 5,22 Z M8,22 L8,7 13,7 13,22 Z M16,22 L16,0 21,0 21,22 Z"
                           Fill="#77DFD1" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="KNX Simulator" FontWeight="SemiBold" FontSize="20" Foreground="White"/>
                 </StackPanel>
                 <ComboBox x:Name="SourcePicker" ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex}"
-                          MinWidth="178" AutomationProperties.Name="离线接口" ToolTip="选择下一次载入的离线输入"/>
+                          MinWidth="146" AutomationProperties.Name="离线接口" ToolTip="选择下一次载入的离线输入"/>
                 <CheckBox Content="样例索引" IsChecked="{Binding IncludeIndex}" Foreground="White" VerticalAlignment="Center"
-                          Margin="8,0,14,0" ToolTip="载入时使用样例名称及 DPT 候选，取消后按无工程验证"/>
+                          Margin="6,0,10,0" ToolTip="载入时使用样例名称及 DPT 候选，取消后按无工程验证"/>
                 <Button x:Name="LoadButton" Content="载入会话" Command="{Binding Load}" Style="{StaticResource Night}"/>
                 <Button Content="结束会话" Command="{Binding End}" Style="{StaticResource Night}"/>
                 <Button Content="退出模拟" Command="{Binding ExitExclusive}" Style="{StaticResource Night}"
                         Visibility="{Binding Exclusive, Converter={StaticResource Visible}}"/>
                 <TextBlock Text="{Binding State}" ToolTip="{Binding SessionInfo}" Foreground="#92E3D9"
-                           FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,5,12,5"/>
+                           FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,5,4,5"/>
                 <TextBlock Text="{Binding IndexState}" Foreground="#D1DFE9" VerticalAlignment="Center" Margin="8,5"/>
             </WrapPanel>
         </Border>

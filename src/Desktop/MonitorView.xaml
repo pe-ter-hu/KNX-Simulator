@@ -67,12 +67,12 @@
                     <Button Content="清除" Command="{Binding Clear}" ToolTip="清除当前页，不重置本次会话接收数"/>
                     <Button Content="导出" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="桌面框架阶段暂未开放导出"/>
                     <TextBlock Text="地址" Style="{StaticResource Caption}"/>
-                    <TextBox Width="122" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" ToolTip="源或目标地址，完整匹配"
+                    <TextBox x:Name="AddressFilter" Width="110" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" ToolTip="源或目标地址，完整匹配"
                              AutomationProperties.Name="源或目标地址"/>
-                    <ComboBox ItemsSource="{Binding Services}" SelectedItem="{Binding Service}" Width="114" AutomationProperties.Name="服务"/>
-                    <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" Width="105" AutomationProperties.Name="原方向"/>
+                    <ComboBox ItemsSource="{Binding Services}" SelectedItem="{Binding Service}" Width="106" AutomationProperties.Name="服务"/>
+                    <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" Width="95" AutomationProperties.Name="原方向"/>
                     <TextBlock Text="关键字" Style="{StaticResource Caption}"/>
-                    <TextBox Width="140" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="关键字"/>
+                    <TextBox Width="117" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="关键字"/>
                     <Button Content="重置" Command="{Binding Reset}"/>
                     <Button x:Name="ColumnsButton" Content="列设置" Click="OpenColumns"/>
                     <Popup x:Name="ColumnPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=ColumnsButton}"
@@ -115,7 +115,7 @@
             <Grid.RowDefinitions>
                 <RowDefinition Height="7*" MinHeight="105"/>
                 <RowDefinition Height="7"/>
-                <RowDefinition Height="3*" MinHeight="145"/>
+                <RowDefinition Height="3*" MinHeight="154"/>
             </Grid.RowDefinitions>
             <DataGrid x:Name="Records" SelectionChanged="OnSelectionChanged"
                       IsSynchronizedWithCurrentItem="False" AutoGenerateColumns="False" IsReadOnly="True"

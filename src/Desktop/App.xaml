@@ -13,7 +13,7 @@
             <Setter Property="Background" Value="White"/>
             <Setter Property="BorderBrush" Value="#B7CBD9"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="Padding" Value="13,5"/>
+            <Setter Property="Padding" Value="10,5"/>
             <Setter Property="Margin" Value="0,3,6,3"/>
             <Setter Property="MinHeight" Value="31"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -39,7 +39,9 @@
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter Property="Cursor" Value="Arrow"/>
-                                <Setter Property="Opacity" Value="0.54"/>
+                                <Setter TargetName="Surface" Property="Background" Value="#E9EFF3"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="#DAE4EB"/>
+                                <Setter Property="Foreground" Value="#718297"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
