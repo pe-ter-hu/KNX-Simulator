@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif">
-<title id="title">M1-02 · 总线监视器静态布局</title><desc id="desc">离线会话 L。仅有链路信息，L15 解析失败，保留了 11 字节。仅表示设计预期。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1400" viewBox="0 0 1560 1400" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif">
+<title id="title">M1-02 · 总线监视器的两种离线会话</title><desc id="desc">上图为 L 链路视图，L15 长度不足。下图为 R 原始总线视图，R03 校验错误。两条记录都保留重复值否，并标注头字段可信度受限。两图为独立的静态示例，均禁止真实连接和发送。</desc>
 <rect x="0" y="0" width="1560" height="760" rx="0" fill="#ffffff" stroke="none"/>
 <rect x="0" y="0" width="1560" height="64" rx="0" fill="#132d45" stroke="none"/>
 <rect x="26" y="33" width="6" height="13" rx="2" fill="#8be4db" stroke="none"/>
@@ -27,7 +27,7 @@
 <text x="492" y="98" font-size="17" font-weight="400" text-anchor="start" fill="#486279">实时显示</text>
 <rect x="629" y="76" width="104" height="32" rx="5" fill="#fff0d9" stroke="none"/>
 <text x="648" y="98" font-size="17" font-weight="700" text-anchor="start" fill="#924007">链路视图</text>
-<text x="748" y="98" font-size="16" font-weight="400" text-anchor="start" fill="#924007">当前输入未提供物理 ACK 和原始总线帧</text>
+<text x="748" y="98" font-size="16" font-weight="400" text-anchor="start" fill="#924007">L/1   ·   仅链路数据，接口未提供物理 ACK</text>
 <text x="1532" y="98" font-size="16" font-weight="400" text-anchor="end" fill="#486279">当前显示第 8–16 行，共 16 行</text>
 <rect x="0" y="119" width="1560" height="60" rx="0" fill="#f3f7fa" stroke="none"/>
 <rect x="26" y="131" width="116" height="36" rx="5" fill="#006c75" stroke="#006c75"/>
@@ -172,9 +172,9 @@
 <text x="90" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.280</text>
 <text x="250" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">离线 L</text>
 <text x="357" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007">异常帧</text>
-<text x="511" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1</text>
-<text x="617" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
-<text x="738" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">接口未提供</text>
+<text x="511" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1*</text>
+<text x="617" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3*</text>
+<text x="738" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007">否（受限）</text>
 <text x="864" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">接口未提供</text>
 <text x="1017" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">11</text>
 <text x="1084" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007">长度不足</text>
@@ -197,24 +197,24 @@
 <rect x="0" y="543" width="1560" height="7" rx="0" fill="#e4ecf1" stroke="none"/>
 <rect x="753" y="545" width="54" height="3" rx="1" fill="#a9bdcb" stroke="none"/>
 <text x="28" y="582" font-size="20" font-weight="700" text-anchor="start" fill="#142c43">L15   /   异常帧</text>
-<text x="246" y="582" font-size="16" font-weight="400" text-anchor="start" fill="#486279">10:00:00.280     ·     RX     ·     1.1.1   →   1/2/3</text>
-<text x="28" y="619" font-size="17" font-weight="700" text-anchor="start" fill="#924007">声明后续 3 字节，实际 2 字节。保留原始数据，不生成组写记录。</text>
+<text x="246" y="582" font-size="16" font-weight="400" text-anchor="start" fill="#486279">10:00:00.280   ·   RX   ·   1.1.1*   →   1/2/3*</text>
+<text x="28" y="619" font-size="17" font-weight="700" text-anchor="start" fill="#924007">长度不足。声明后续 3 字节，实收 2 字节。服务解析失败，不生成群组记录。</text>
 <text x="28" y="658" font-size="15" font-weight="700" text-anchor="start" fill="#486279">原始 HEX</text>
 <text x="136" y="658" font-size="17" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">29 00 BC E0 11 01 0A 03 02 00 80</text>
 <rect x="640" y="634" width="95" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
 <text x="687.5" y="658" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">复制</text>
-<text x="28" y="692" font-size="15" font-weight="400" text-anchor="start" fill="#486279">来源为 cEMI 链路数据。未提供物理确认信息。</text>
+<text x="28" y="692" font-size="15" font-weight="400" text-anchor="start" fill="#486279">* 地址、优先级、路由计数和重复标志的可信度受限，仅供诊断。</text>
 <rect x="789" y="569" width="1" height="127" rx="0" fill="#d5dfe7" stroke="none"/>
-<text x="820" y="582" font-size="18" font-weight="700" text-anchor="start" fill="#142c43">字段核对</text>
+<text x="820" y="582" font-size="18" font-weight="700" text-anchor="start" fill="#142c43">L/1   ·   局部解析</text>
 <text x="820" y="620" font-size="16" font-weight="400" text-anchor="start" fill="#486279">字节格式</text>
 <text x="956" y="620" font-size="17" font-weight="700" text-anchor="start" fill="#142c43">cEMI  /  11 字节</text>
-<text x="1200" y="620" font-size="16" font-weight="400" text-anchor="start" fill="#486279">路由计数</text>
-<text x="1330" y="620" font-size="17" font-weight="400" text-anchor="start" fill="#142c43">6</text>
+<text x="1200" y="620" font-size="16" font-weight="400" text-anchor="start" fill="#486279">优先级 / 路由</text>
+<text x="1330" y="620" font-size="17" font-weight="700" text-anchor="start" fill="#924007">低 / 6（受限）</text>
 <text x="820" y="656" font-size="16" font-weight="400" text-anchor="start" fill="#486279">与上条相差</text>
 <text x="956" y="656" font-size="17" font-weight="400" text-anchor="start" fill="#142c43">20 ms</text>
 <text x="1200" y="656" font-size="16" font-weight="400" text-anchor="start" fill="#486279">物理 ACK</text>
 <text x="1330" y="656" font-size="17" font-weight="400" text-anchor="start" fill="#486279">接口未提供</text>
-<text x="820" y="692" font-size="15" font-weight="400" text-anchor="start" fill="#486279">异常原因来自长度检查。链路确认与设备状态分别记录。</text>
+<text x="820" y="692" font-size="15" font-weight="400" text-anchor="start" fill="#486279">控制字节 BC，第 5 位为 1，重复为否。物理 ACK 缺失与帧截短无关。</text>
 <rect x="0" y="710" width="1560" height="50" rx="0" fill="#eef4f7" stroke="none"/>
 <rect x="0" y="710" width="1560" height="1" rx="0" fill="#d5dfe7" stroke="none"/>
 <text x="30" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">会话接收</text>
@@ -235,4 +235,175 @@
 <text x="930" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">覆盖</text>
 <text x="1017" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">0</text>
 <text x="1530" y="742" font-size="16" font-weight="400" text-anchor="end" fill="#486279">缓存上限   10,000 条    ·    真实发送   0</text>
+<rect x="0" y="760" width="1560" height="60" fill="#d8e5ec"/>
+<text x="28" y="798" font-size="19" font-weight="700" fill="#142c43">独立会话 R   /   原始总线独占模拟</text>
+<text x="1530" y="798" font-size="17" text-anchor="end" fill="#334e65">退出后只返回离线 L 或未连接状态，禁止自动连接真实接口。</text>
+<rect x="0" y="820" width="1560" height="580" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="820" width="1560" height="64" rx="0" fill="#132d45" stroke="none"/>
+<rect x="26" y="853" width="6" height="13" rx="2" fill="#8be4db" stroke="none"/>
+<rect x="35" y="847" width="6" height="19" rx="2" fill="#48c1b8" stroke="none"/>
+<rect x="44" y="841" width="6" height="25" rx="2" fill="#dbf5ef" stroke="none"/>
+<text x="66" y="861" font-size="22" font-weight="700" text-anchor="start" fill="#ffffff">KNX Simulator</text>
+<rect x="256" y="835" width="1" height="34" rx="0" fill="#45627c" stroke="none"/>
+<rect x="280" y="834" width="219" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="389.5" y="858" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">离线输入   /   样例 R   ▾</text>
+<rect x="513" y="834" width="112" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="569" y="858" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">退出模拟</text>
+<circle cx="662" cy="852" r="5" fill="#8de3cf"/>
+<text x="678" y="859" font-size="17" font-weight="700" text-anchor="start" fill="#abe8db">离线就绪 · 模拟独占 · 禁止发送</text>
+<text x="1000" y="859" font-size="16" font-weight="400" text-anchor="start" fill="#dfebf5">只读索引 · 示例</text>
+<rect x="1140" y="834" width="112" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="1196" y="858" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">载入工程</text>
+<text x="1532" y="859" font-size="16" font-weight="400" text-anchor="end" fill="#c2d5e7">M1-02   /   静态布局示意</text>
+<rect x="0" y="938" width="1560" height="1" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="36" y="919" font-size="20" font-weight="400" text-anchor="start" fill="#677e8f">群组已停用</text>
+<text x="196" y="919" font-size="20" font-weight="700" text-anchor="start" fill="#006c75">总线监视器</text>
+<rect x="186" y="934" width="121" height="5" rx="2" fill="#006c75" stroke="none"/>
+<rect x="343" y="899" width="1" height="25" rx="0" fill="#d5dfe7" stroke="none"/>
+<circle cx="373" cy="912" r="5" fill="#006c75"/>
+<text x="387" y="918" font-size="17" font-weight="700" text-anchor="start" fill="#006c75">正在记录</text>
+<text x="492" y="918" font-size="17" font-weight="400" text-anchor="start" fill="#486279">实时显示</text>
+<rect x="629" y="896" width="140" height="32" rx="5" fill="#fff0d9" stroke="none"/>
+<text x="648" y="918" font-size="17" font-weight="700" text-anchor="start" fill="#924007">原始总线视图</text>
+<text x="790" y="918" font-size="16" font-weight="400" text-anchor="start" fill="#924007">R/1   ·   仅总线页记录，未连接真实接口</text>
+<text x="1532" y="918" font-size="16" font-weight="400" text-anchor="end" fill="#486279">当前显示第 1–4 行，共 4 行</text>
+<rect x="0" y="939" width="1560" height="60" rx="0" fill="#f3f7fa" stroke="none"/>
+<rect x="26" y="951" width="116" height="36" rx="5" fill="#006c75" stroke="#006c75"/>
+<text x="84" y="975" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">暂停显示</text>
+<rect x="154" y="951" width="116" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="212" y="975" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">停止记录</text>
+<rect x="282" y="951" width="85" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="324.5" y="975" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">清除</text>
+<rect x="379" y="951" width="85" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="421.5" y="975" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">导出</text>
+<rect x="488" y="955" width="1" height="28" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="514" y="975" font-size="16" font-weight="700" text-anchor="start" fill="#486279">筛选</text>
+<rect x="569" y="951" width="179" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="583" y="975" font-size="16" font-weight="400" text-anchor="start" fill="#486279">源地址或目标地址</text>
+<rect x="760" y="951" width="142" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="774" y="975" font-size="16" font-weight="400" text-anchor="start" fill="#486279">全部服务   ▾</text>
+<rect x="914" y="951" width="142" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="928" y="975" font-size="16" font-weight="400" text-anchor="start" fill="#486279">全部方向   ▾</text>
+<rect x="1068" y="951" width="237" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1082" y="975" font-size="16" font-weight="400" text-anchor="start" fill="#486279">输入关键字</text>
+<rect x="1317" y="951" width="90" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1362" y="975" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">重置</text>
+<rect x="1419" y="951" width="115" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1476.5" y="975" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">列设置</text>
+<rect x="0" y="999" width="1560" height="40" rx="0" fill="#e4ebf1" stroke="none"/>
+<text x="30" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">序号</text>
+<text x="90" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">时间</text>
+<rect x="78" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="250" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">接口</text>
+<rect x="238" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="357" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">帧类型</text>
+<rect x="345" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="511" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">源</text>
+<rect x="499" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="617" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">目标</text>
+<rect x="605" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="738" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">重复</text>
+<rect x="726" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="864" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">确认状态</text>
+<rect x="852" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1017" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">长度</text>
+<rect x="1005" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1084" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">异常原因</text>
+<rect x="1072" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1223" y="1025" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">原始字节 · TP1</text>
+<rect x="1211" y="1010" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<rect x="0" y="1039" width="1560" height="36" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="1074" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1</text>
+<text x="90" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.000</text>
+<text x="250" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">离线 R</text>
+<text x="357" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">原始数据帧</text>
+<text x="511" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="617" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/4</text>
+<text x="738" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">否</text>
+<text x="864" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="1017" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10</text>
+<text x="1084" y="1063" font-size="16" font-weight="400" text-anchor="start" fill="#486279">接口未提供</text>
+<text x="1223" y="1063" font-size="14.1" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">BC 11 03 0A 04 E2 00 80 FF C2</text>
+<rect x="0" y="1075" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="1110" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">2</text>
+<text x="90" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.002</text>
+<text x="250" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">离线 R</text>
+<text x="357" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">原始短帧</text>
+<text x="511" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="617" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="738" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="864" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">ACK</text>
+<text x="1017" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1</text>
+<text x="1084" y="1099" font-size="16" font-weight="400" text-anchor="start" fill="#486279">接口未提供</text>
+<text x="1223" y="1099" font-size="14.1" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">CC</text>
+<rect x="0" y="1111" width="1560" height="36" rx="0" fill="#d9f3f1" stroke="none"/>
+<rect x="0" y="1111" width="5" height="36" rx="0" fill="#006c75" stroke="none"/>
+<rect x="0" y="1146" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">3</text>
+<text x="90" y="1135" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.040</text>
+<text x="250" y="1135" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">离线 R</text>
+<text x="357" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#924007">异常帧</text>
+<text x="511" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#924007" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1*</text>
+<text x="617" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#924007" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3*</text>
+<text x="738" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#924007">否（受限）</text>
+<text x="864" y="1135" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="1017" y="1135" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">9</text>
+<text x="1084" y="1135" font-size="16" font-weight="700" text-anchor="start" fill="#924007">校验错误</text>
+<text x="1223" y="1135" font-size="14.1" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">BC 11 01 0A 03 E1 00 80 3A</text>
+<rect x="0" y="1147" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="1182" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">4</text>
+<text x="90" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.060</text>
+<text x="250" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">离线 R</text>
+<text x="357" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">原始数据帧</text>
+<text x="511" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1</text>
+<text x="617" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
+<text x="738" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">是</text>
+<text x="864" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="1017" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">9</text>
+<text x="1084" y="1171" font-size="16" font-weight="400" text-anchor="start" fill="#486279">接口未提供</text>
+<text x="1223" y="1171" font-size="14.1" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">9C 11 01 0A 03 E1 00 80 1B</text>
+<rect x="0" y="1183" width="1560" height="7" rx="0" fill="#e4ecf1" stroke="none"/>
+<rect x="753" y="1185" width="54" height="3" rx="1" fill="#a9bdcb" stroke="none"/>
+<text x="28" y="1222" font-size="20" font-weight="700" text-anchor="start" fill="#142c43">R03   /   异常帧</text>
+<text x="246" y="1222" font-size="16" font-weight="400" text-anchor="start" fill="#486279">10:00:00.040   ·   RX   ·   1.1.1*   →   1/2/3*</text>
+<text x="28" y="1259" font-size="17" font-weight="700" text-anchor="start" fill="#924007">校验错误。实收尾字节 3A，计算应为 3B。服务解析失败，保留实收字节。</text>
+<text x="28" y="1298" font-size="15" font-weight="700" text-anchor="start" fill="#486279">原始 HEX</text>
+<text x="136" y="1298" font-size="17" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">BC 11 01 0A 03 E1 00 80 3A</text>
+<rect x="640" y="1274" width="95" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="687.5" y="1298" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">复制</text>
+<text x="28" y="1332" font-size="15" font-weight="400" text-anchor="start" fill="#486279">* 地址、优先级、路由计数和重复标志的可信度受限，仅供诊断。</text>
+<rect x="789" y="1209" width="1" height="127" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="820" y="1222" font-size="18" font-weight="700" text-anchor="start" fill="#142c43">R/1   ·   局部解析</text>
+<text x="820" y="1260" font-size="16" font-weight="400" text-anchor="start" fill="#486279">字节格式</text>
+<text x="956" y="1260" font-size="17" font-weight="700" text-anchor="start" fill="#142c43">TP1  /  9 字节</text>
+<text x="1200" y="1260" font-size="16" font-weight="400" text-anchor="start" fill="#486279">优先级 / 路由</text>
+<text x="1330" y="1260" font-size="17" font-weight="700" text-anchor="start" fill="#924007">低 / 6（受限）</text>
+<text x="820" y="1296" font-size="16" font-weight="400" text-anchor="start" fill="#486279">与上条相差</text>
+<text x="956" y="1296" font-size="17" font-weight="400" text-anchor="start" fill="#142c43">38 ms</text>
+<text x="1200" y="1296" font-size="16" font-weight="400" text-anchor="start" fill="#486279">帧内 ACK</text>
+<text x="1330" y="1296" font-size="17" font-weight="400" text-anchor="start" fill="#486279">不适用</text>
+<text x="820" y="1332" font-size="15" font-weight="400" text-anchor="start" fill="#486279">控制字节 BC，重复为否。R02 的 ACK 是独立短帧，不关联 R03。</text>
+<rect x="0" y="1350" width="1560" height="50" rx="0" fill="#eef4f7" stroke="none"/>
+<rect x="0" y="1350" width="1560" height="1" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="30" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">会话接收</text>
+<text x="117" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">4</text>
+<rect x="174" y="1365" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="210" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">记录</text>
+<text x="297" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">4</text>
+<rect x="354" y="1365" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="390" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">可见</text>
+<text x="477" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">4</text>
+<rect x="534" y="1365" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="570" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">异常</text>
+<text x="657" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#924007">1</text>
+<rect x="714" y="1365" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="750" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">丢弃</text>
+<text x="837" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">0</text>
+<rect x="894" y="1365" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="930" y="1382" font-size="16" font-weight="400" text-anchor="start" fill="#486279">覆盖</text>
+<text x="1017" y="1382" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">0</text>
+<text x="1530" y="1382" font-size="16" font-weight="400" text-anchor="end" fill="#486279">缓存上限   10,000 条    ·    真实发送   0</text>
 </svg>
