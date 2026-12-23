@@ -7,6 +7,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
 {
     private readonly Queue<MonitorRecord> _history = new(capacity > 0 ? capacity : throw new ArgumentOutOfRangeException(nameof(capacity)));
     private IReadOnlyList<MonitorRecord>? _frozen;
+    private IReadOnlyList<MonitorRecord>? _visible;
     private Capture? _previous;
     private long _pauseAppended, _pauseOverwritten;
 
@@ -21,9 +22,21 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public long AddedWhilePaused => Paused ? Appended - _pauseAppended : 0;
     public long CoveredWhilePaused => Paused ? Overwritten - _pauseOverwritten : 0;
     public long? LastResumeLoss { get; private set; }
-    public RecordFilter Filter { get; set; } = new();
+    public RecordFilter Filter
+    {
+        get => field;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            _visible = null;
+        }
+    } = new();
 
-    public IReadOnlyList<MonitorRecord> Visible() => _frozen ?? _history.Where(Filter.Matches).ToArray();
+    // 没有数据或条件变化时复用只读快照。冻结快照与实时缓存分别失效。
+    public IReadOnlyList<MonitorRecord> Visible() => _frozen ?? (_visible ??=
+        Array.AsReadOnly(Filter is { Address: "", Service: "", Direction: "", Keyword: "" }
+            ? _history.ToArray() : _history.Where(Filter.Matches).ToArray()));
 
     public void SetRecording(bool recording) => Recording = recording;
 
@@ -37,6 +50,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         _previous = next;
         if (Count == Capacity) _history.Dequeue();
         _history.Enqueue(row);
+        _visible = null;
         Appended++;
         if (row.Abnormal) Errors++;
     }
@@ -60,6 +74,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public void Clear()
     {
         _history.Clear();
+        _visible = null;
         _previous = null;
         if (Paused) _frozen = Array.Empty<MonitorRecord>();
         Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
@@ -77,7 +92,14 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         {
             var row = _history.Dequeue();
             if (row.Frame.Destination.Value == target)
-                row = row with { Interpretation = SampleInterpretation.From(row.Frame, withIndex, manual) };
+            {
+                var next = SampleInterpretation.From(row.Frame, withIndex, manual);
+                if (next != row.Interpretation)
+                {
+                    row = row with { Interpretation = next };
+                    _visible = null;
+                }
+            }
             _history.Enqueue(row);
         }
     }

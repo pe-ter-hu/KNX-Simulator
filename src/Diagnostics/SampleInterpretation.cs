@@ -16,8 +16,10 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
     public static SampleInterpretation From(Frame f, bool withIndex, string? manualOverride = null)
     {
         var input = f.Capture.Input;
-        string source = f.Source.Value is ushort s ? Frame.Individual(s) : "";
-        string target = f.Destination.Value is ushort d && f.AddressKind == AddressKind.Group ? Frame.Group(d) : "";
+        // 受限头字段保留数字供诊断，不作为名称索引的证据。
+        string source = f.Source is { State: Availability.已提供, Value: ushort s } ? Frame.Individual(s) : "";
+        string target = f.Destination is { State: Availability.已提供, Value: ushort d }
+            && f.AddressKind == AddressKind.Group ? Frame.Group(d) : "";
         string Name(string address) => withIndex ? Names.GetValueOrDefault(address, "—") : "—";
         var note = f.Kind switch
         {

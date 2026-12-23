@@ -53,9 +53,12 @@ public sealed record RecordFilter(string Address = "", string Service = "", stri
         var keyword = Keyword.Trim();
         if (keyword == "") return true;
         var info = row.Interpretation;
-        string[] terms = [row.Capture.Input.InputId, row.Source, row.Target, info.SourceName, info.TargetName,
-            row.FrameType, row.Frame.Service.ToString(), row.Frame.RawHex, row.Confirmation, row.Issue,
-            row.Capture.Input.CorrelationId, info.Note, info.Dpt, info.Value, row.Capture.Input.Direction.ToString()];
-        return terms.Any(x => x.Contains(keyword, StringComparison.OrdinalIgnoreCase));
+        var input = row.Capture.Input;
+        // 搜索本页记录的字段。总线的 DPT 和值在捕获时按样例输入解释，禁止读取群组手选表。
+        bool Has(string field) => field != "—" && field.Contains(keyword, StringComparison.OrdinalIgnoreCase);
+        return Has(input.InputId) || Has(row.Source) || Has(row.Target) || Has(info.SourceName) ||
+            Has(info.TargetName) || Has(row.FrameType) || Has(row.Frame.Service.ToString()) ||
+            Has(row.Confirmation) || Has(row.Issue) || Has(input.CorrelationId) || Has(info.Note) ||
+            Has(info.Dpt) || Has(info.Value) || Has(input.Direction.ToString()) || Has(row.Frame.RawHex);
     }
 }

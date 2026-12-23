@@ -63,7 +63,9 @@ internal static class Program
         window.MinWidth = 1560;
         window.Width = 1560;
         window.Height = 850;
-        var vm = new ShellViewModel(new OfflineWorkspace(new SampleSource()), _ => true);
+        var workspace = new OfflineWorkspace(new SampleSource());
+        bool accept = true;
+        var vm = new ShellViewModel(workspace, _ => accept);
         window.DataContext = vm;
         Layout();
         var tabs = (TabControl)window.FindName("Tabs");
@@ -135,6 +137,81 @@ internal static class Program
         Layout();
         Check(b.Items.Count == 4 && g.Items.Count == 0 && vm.Bus.Selected?.Reason == "校验错误", "R03 诊断");
         Snapshot(window, "R03");
+
+        void CheckOffline()
+        {
+            foreach (string name in new[] { "ReadButton", "WriteButton" })
+            {
+                var button = (Button)group.FindName(name);
+                Check(!button.IsEnabled && button.Command == null, name + " 不可发送");
+            }
+            Check(vm.State.Contains("禁止发送"), "离线状态");
+        }
+        CheckOffline();
+        Click(window, "ExitButton");
+        Check(workspace.Current == null, "直接 R 退出回到未连接");
+        vm.IncludeIndex = true;
+        Click(window, "LoadButton");
+        var firstLink = workspace.Current;
+        Click(group, "RecordButton");
+        vm.ActiveTab = 1;
+        Layout();
+        Click(bus, "RecordButton");
+        var keyword = (TextBox)bus.FindName("KeywordFilter");
+        keyword.SetCurrentValue(TextBox.TextProperty, "5.001");
+        Layout();
+        Check(vm.Bus.Keyword == "5.001" && keyword.ToolTip.ToString()!.Contains("群组页手选"), "总线搜索口径");
+        vm.ActiveTab = 0;
+        Layout();
+        Click(window, "StepButton");
+        g.SelectedIndex = 0;
+        Layout();
+        Click(group, "ManualDptButton");
+        Check(vm.Group.Selected?.Dpt == "5.001", "群组手选生效");
+        Click(window, "FillButton");
+        CheckOffline();
+        void CheckHits()
+        {
+            var hits = b.Items.Cast<RowViewModel>().Select(x => x.Record.Capture.Input.InputId);
+            Check(string.Join(" ", hits) == "L05 L08 L09", "总线关键字命中");
+        }
+        CheckHits();
+        Click(group, "ResetDptButton");
+        Check(vm.Group.Selected?.Dpt == "1.001", "群组撤销手选");
+        CheckHits();
+        Console.WriteLine("M2-F01 手选及撤销后总线控件均命中 L05 L08 L09");
+
+        vm.SourceIndex = 1;
+        accept = false;
+        Click(window, "LoadButton");
+        Check(firstLink == workspace.Current && g.Items.Count == 12, "取消切换保留 L");
+        accept = true;
+        vm.SourceIndex = 1;
+        vm.IncludeIndex = false;
+        Click(window, "LoadButton");
+        CheckOffline();
+        var firstRaw = workspace.Current;
+        Click(bus, "RecordButton");
+        Click(window, "StepButton");
+        accept = false;
+        Click(window, "ExitButton");
+        Check(firstRaw == workspace.Current && b.Items.Count == 1, "取消退出保留 R");
+        accept = true;
+        Click(window, "LoadButton");
+        CheckOffline();
+        Check(firstRaw != workspace.Current && vm.Exclusive && b.Items.Count == 0, "R 重新载入");
+        Click(bus, "RecordButton");
+        Click(window, "FillButton");
+        Check(b.Items.Count == 4 && g.Items.Count == 0, "重新载入 R 后仅总线记录");
+        Click(window, "ExitButton");
+        CheckOffline();
+        Check(!vm.Exclusive && workspace.Current != null && firstLink != workspace.Current &&
+            group.IsVisible && vm.IncludeIndex && workspace.WithIndex && workspace.Remaining == 16 &&
+            workspace.Received == 0 && !vm.Group.Recording && !vm.Bus.Recording, "恢复新的 L 及原索引设置");
+        Click(window, "EndButton");
+        CheckOffline();
+        Check(workspace.Current == null && !vm.Step.CanExecute(null), "结束后不能推进");
+        Console.WriteLine("M2-F02 直接退出、取消、L → R → R → 新 L、结束会话与禁发控件通过");
         window.Close();
     }
 

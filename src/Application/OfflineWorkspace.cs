@@ -15,7 +15,8 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     private readonly int _capacity = inputCapacity > 0 ? inputCapacity : throw new ArgumentOutOfRangeException(nameof(inputCapacity));
     private readonly List<DropRange> _loss = [];
     private IReadOnlyList<Sample> _inputs = [];
-    private bool? _returnIndex;
+    // null 表示没有前序 L。false 表示前序 L 有效，但未启用样例索引。
+    private bool? _returnLinkWithIndex;
     private int _cursor;
 
     public Session? Current { get; private set; }
@@ -38,7 +39,6 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
         // 拒绝未获确认的独占或会替换已有记录的载入。取消不能移动游标或中断原会话。
         if (!confirmed && (mode == Mode.BusMonitor || Group.Count != 0 || Bus.Count != 0 || Current != null))
             return false;
-        bool? previousLink = mode == Mode.BusMonitor && Current?.Mode == Mode.Link ? WithIndex : null;
         IReadOnlyList<Sample> next;
         try
         {
@@ -52,7 +52,13 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
             return false;
         }
 
-        _returnIndex = previousLink;
+        // 只有成功载入后才切换。R → R 沿用最初的 L 配置，不复用任何旧会话或记录。
+        _returnLinkWithIndex = (mode, Current?.Mode) switch
+        {
+            (Mode.BusMonitor, Mode.Link) => WithIndex,
+            (Mode.BusMonitor, Mode.BusMonitor) => _returnLinkWithIndex,
+            _ => null
+        };
         LastMode = mode;
         Current = new(mode == Mode.Link ? "L" : "R", Guid.NewGuid(), Origin.Offline, mode,
             1, Capabilities.ForSample(mode));
@@ -71,14 +77,14 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     public void ExitExclusive()
     {
         if (Current?.Mode != Mode.BusMonitor) return;
-        if (_returnIndex is bool withIndex) Open(Mode.Link, withIndex, true);
+        if (_returnLinkWithIndex is bool withIndex) Open(Mode.Link, withIndex, true);
         else End();
     }
 
     public void End()
     {
         Current = null;
-        _returnIndex = null;
+        _returnLinkWithIndex = null;
         _inputs = [];
         _cursor = 0;
         _overrides.Clear();
@@ -137,10 +143,15 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
         while (queue.TryDequeue(out var captured))
         {
             var frame = SampleDecoder.Decode(captured);
-            var dpt = frame.Destination.Value is ushort target ? _overrides.GetValueOrDefault(target) : null;
-            var info = SampleInterpretation.From(frame, WithIndex, dpt);
-            if (frame.IsGroup) Group.Append(frame, info);
-            Bus.Append(frame, info);
+            // 两页共享原始帧。总线只保存样例自身的解释，群组手选只影响群组记录。
+            var original = SampleInterpretation.From(frame, WithIndex);
+            Bus.Append(frame, original);
+            if (frame.IsGroup && Group.Recording)
+            {
+                var groupInfo = frame.Destination.Value is ushort target && _overrides.TryGetValue(target, out var dpt)
+                    ? SampleInterpretation.From(frame, WithIndex, dpt) : original;
+                Group.Append(frame, groupInfo);
+            }
         }
         Message = Remaining == 0 ? "本段输入结束。可重新载入或切换样例。" : "按输入顺序记录。停止期间的数据不补录。";
         return true;

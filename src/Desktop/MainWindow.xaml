@@ -19,8 +19,8 @@
                 <CheckBox Content="样例索引" IsChecked="{Binding IncludeIndex}" Foreground="White" VerticalAlignment="Center"
                           Margin="6,0,10,0" ToolTip="载入时使用样例名称及 DPT 候选，取消后按无工程验证"/>
                 <Button x:Name="LoadButton" Content="载入会话" Command="{Binding Load}" Style="{StaticResource Night}"/>
-                <Button Content="结束会话" Command="{Binding End}" Style="{StaticResource Night}"/>
-                <Button Content="退出模拟" Command="{Binding ExitExclusive}" Style="{StaticResource Night}"
+                <Button x:Name="EndButton" Content="结束会话" Command="{Binding End}" Style="{StaticResource Night}"/>
+                <Button x:Name="ExitButton" Content="退出模拟" Command="{Binding ExitExclusive}" Style="{StaticResource Night}"
                         Visibility="{Binding Exclusive, Converter={StaticResource Visible}}"/>
                 <TextBlock Text="{Binding State}" ToolTip="{Binding SessionInfo}" Foreground="#92E3D9"
                            FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,5,4,5"/>

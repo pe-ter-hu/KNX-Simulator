@@ -72,7 +72,8 @@
                     <ComboBox ItemsSource="{Binding Services}" SelectedItem="{Binding Service}" Width="106" AutomationProperties.Name="服务"/>
                     <ComboBox ItemsSource="{Binding Directions}" SelectedItem="{Binding Direction}" Width="95" AutomationProperties.Name="原方向"/>
                     <TextBlock Text="关键字" Style="{StaticResource Caption}"/>
-                    <TextBox Width="117" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="关键字"/>
+                    <TextBox x:Name="KeywordFilter" Width="117" Text="{Binding Keyword, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip="{Binding KeywordHint}" AutomationProperties.Name="关键字"/>
                     <Button Content="重置" Command="{Binding Reset}"/>
                     <Button x:Name="ColumnsButton" Content="列设置" Click="OpenColumns"/>
                     <Popup x:Name="ColumnPopup" Placement="Bottom" PlacementTarget="{Binding ElementName=ColumnsButton}"
@@ -187,12 +188,12 @@
                                     <TextBlock Text="群组操作" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
                                     <Button Content="带入参数" Command="{Binding Take}"/>
                                     <TextBlock Text="{Binding Parameters}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <Button Content="读取" IsEnabled="False"/>
-                                    <Button Content="写入" IsEnabled="False"/>
+                                    <Button x:Name="ReadButton" Content="读取" IsEnabled="False"/>
+                                    <Button x:Name="WriteButton" Content="写入" IsEnabled="False"/>
                                 </WrapPanel>
                                 <WrapPanel>
-                                    <Button Content="手选 5.001" Command="{Binding UsePercent}"/>
-                                    <Button Content="恢复样例 DPT" Command="{Binding UseDefault}"/>
+                                    <Button x:Name="ManualDptButton" Content="手选 5.001" Command="{Binding UsePercent}"/>
+                                    <Button x:Name="ResetDptButton" Content="恢复样例 DPT" Command="{Binding UseDefault}"/>
                                     <TextBlock Text="仅本会话解释，禁止真实读写。" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
                                 </WrapPanel>
                             </StackPanel>

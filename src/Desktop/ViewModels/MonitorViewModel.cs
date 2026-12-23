@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Knx.Application;
 using Knx.Diagnostics;
 
@@ -6,7 +7,10 @@ namespace Knx.ViewModels;
 public sealed class MonitorViewModel : Bindable
 {
     private readonly OfflineWorkspace _workspace;
+    // 按不可变的记录实例复用。解释改变时记录会替换，旧记录被覆盖后可随快照一起回收。
+    private readonly ConditionalWeakTable<MonitorRecord, RowViewModel> _rowViews = new();
     private MonitorBuffer _buffer;
+    private IReadOnlyList<MonitorRecord>? _lastVisible;
     private string _notice = "";
     private RowViewModel? _selected;
     private string _address = "", _keyword = "", _service = "全部服务", _direction = "全部方向";
@@ -67,6 +71,8 @@ public sealed class MonitorViewModel : Bindable
     public long Dropped => _workspace.Dropped;
     public long Overwritten => Buffer.Overwritten;
     public int Capacity => Buffer.Capacity;
+    public string KeywordHint => "样例编号、地址、可信名称、帧类型、服务、方向、确认、异常、关联号、备注、原始 HEX，" +
+        (IsGroup ? "以及当前群组 DPT 和解释值。" : "以及样例原有的 DPT 和解释值。群组页手选不影响总线查询。");
     public string EmptyHint => Count > 0 && !Paused ? "没有符合筛选条件的记录" :
         Paused ? "画面已暂停，恢复后显示留存记录" :
         _workspace.Current == null ? "先载入离线样例，再在本页开始记录" :
@@ -78,6 +84,11 @@ public sealed class MonitorViewModel : Bindable
         set
         {
             if (!Set(ref _selected, value)) return;
+            if (value != null && _notice.Length != 0)
+            {
+                _notice = "";
+                Notify(nameof(DisplayState));
+            }
             Parameters = "";
             Notify(nameof(Parameters));
             RefreshSelection();
@@ -120,6 +131,8 @@ public sealed class MonitorViewModel : Bindable
         if (_buffer != Buffer)
         {
             _buffer = Buffer;
+            _rowViews.Clear();
+            _lastVisible = null;
             _selected = null;
             _notice = Parameters = _address = _keyword = "";
             _service = Services[0];
@@ -127,10 +140,14 @@ public sealed class MonitorViewModel : Bindable
         }
         var visible = Buffer.Visible();
         // WPF 更换 ItemsSource 时可能回写空选择。只按原捕获键重定位，不按行下标跳转。
-        if (visible.Count != Rows.Count || Rows.Where((r, i) => !ReferenceEquals(r.Record, visible[i])).Any())
+        if (!ReferenceEquals(visible, _lastVisible) &&
+            (visible.Count != Rows.Count || Rows.Where((r, i) => !ReferenceEquals(r.Record, visible[i])).Any()))
         {
             var key = Selected?.Record.Capture.Key;
-            Rows = visible.Select(row => new RowViewModel(row)).ToArray();
+            var next = new RowViewModel[visible.Count];
+            for (int i = 0; i < next.Length; i++)
+                next[i] = _rowViews.GetValue(visible[i], static record => new RowViewModel(record));
+            Rows = next;
             _selected = key == null ? null : Rows.FirstOrDefault(r => r.Record.Capture.Key == key);
             if (key != null && _selected == null)
             {
@@ -138,6 +155,7 @@ public sealed class MonitorViewModel : Bindable
                 Parameters = "";
             }
         }
+        _lastVisible = visible;
         Notify("");
         Record.Refresh();
         RefreshSelection();

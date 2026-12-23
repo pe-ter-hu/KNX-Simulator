@@ -11,6 +11,7 @@ internal static partial class Program
 
     private static int Main()
     {
+        using var sockets = new SocketObserver();
         Run("逐行比对 20 × 20 列断言及原始字节", AllColumns);
         Run("输入独立性、变异字节、表头重排、缺少控制字节", Mutations);
         Run("未载入、停止再开、重复开始与双页独立性", Recording);
@@ -22,6 +23,13 @@ internal static partial class Program
         Run("捕获键、暂停覆盖、清除与恢复", Selection);
         Run("载入确认、会话回退、带参与离线解释", ViewSessions);
         Run("两种视图全部可绑定列、异常与时间差", Columns);
+        Run("M2-F01 总线关键词与群组手选、撤销时序隔离", BusKeywords);
+        Run("M2-F02 前序 L、反复载入 R、直接 R 退出", ReturnAfterReload);
+        Run("M2-F02 取消、失效、结束会话和过期快照", ExclusiveTransitions);
+        Run("M2-S01 重选后清理旧覆盖提示", Reselect);
+        Run("M2-S02 受限地址只供数值诊断", LimitedNames);
+        Run("M2-S04 万行视图复用与重解释失效", RowReuse);
+        Run("M2-F02 离线禁发与 M2-S03 能力来源", () => OfflineBoundary(sockets));
         Console.WriteLine($"共 {_passed + _failed} 项，通过 {_passed} 项，失败 {_failed} 项。");
         return _failed == 0 ? 0 : 1;
     }

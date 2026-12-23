@@ -32,7 +32,9 @@ public sealed class ShellViewModel : Bindable
     public string State => _workspace.Current is not { } s ? "未连接  ·  禁止发送" :
         $"离线就绪  ·  {s.Snapshot}  ·  {(Exclusive ? "模拟独占" : "链路")}  ·  禁止发送";
     public string SessionInfo => _workspace.Current is not { } s ? _workspace.SendRestriction :
-        $"{s.Origin} / {s.Mode}  {s.SessionId}\n{_workspace.SendRestriction}";
+        $"{s.Origin} / {s.Mode}  {s.SessionId}\n能力依据为内置样例 {s.Snapshot}，仅供离线诊断。\n" +
+        (s.Mode == Mode.Link ? "仅链路帧，无物理 ACK 证据。" : "仅模拟总线独占，ACK 只来自独立短帧。") +
+        $"\n{_workspace.SendRestriction}";
     public string IndexState => _workspace.Current == null ? "未载入" : _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _workspace.Message;
     public string Remaining => $"剩余 {_workspace.Remaining} 条";
