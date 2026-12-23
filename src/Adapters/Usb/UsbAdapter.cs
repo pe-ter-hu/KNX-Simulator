@@ -120,6 +120,7 @@ public sealed class UsbAdapter(IHidDevice device, TimeSpan? timeout = null) : IL
 
     public async Task<SendResult> SendAsync(AuthorizedFrame request, CancellationToken token)
     {
+        if (_failed.IsCancellationRequested) return new(false, "USB 已失效。");
         var raw = Pack(Emi, Cemi, request.Claim(_stream).AsSpan());
         using var wait = CancellationTokenSource.CreateLinkedTokenSource(token);
         wait.CancelAfter(timeout ?? TimeSpan.FromSeconds(2));

@@ -77,6 +77,7 @@ internal static partial class Program
             ("Tunneling 拒连、错误通道与超时不重发", TunnelReject),
             ("Tunneling 静默心跳、心跳失效、恢复与主动断开", Heartbeats),
             ("Tunneling 网关断开响应与恢复", PeerDisconnect),
+            ("真实回环端口观察隧道切至离线 L、R 后无应答或重连", OfflineOnWire),
             ("Routing 指定网卡入组、收发、坏包、静默和退组", Route),
             ("Routing 入组拒绝、只收模式与失效恢复", RouteRecovery),
             ("USB 只读协商、收发、链路确认与原始报告", UsbTraffic),

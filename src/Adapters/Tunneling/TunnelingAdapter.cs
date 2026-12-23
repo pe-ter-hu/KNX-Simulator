@@ -21,7 +21,8 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
     private IPEndPoint _control = null!, _data = null!;
     private byte[] _hpai = [];
     private byte _channel, _nextIn, _nextOut;
-    private bool _connected, _received;
+    private volatile bool _connected;
+    private bool _received;
     private string _failure = "";
     private LinkStream _stream = null!;
     private ProtocolLog _log = null!;
@@ -154,15 +155,15 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                     bool duplicate = _received && sequence == unchecked((byte)(_nextIn - 1));
                     if (duplicate || sequence == _nextIn)
                     {
-                        // 先发协议应答，队列满、监视器停止或 UI 冻结均不延迟应答。
-                        await ControlAsync(KnxIp.Ack, [4, _channel, sequence, 0], _data, token);
-                        if (duplicate) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
-                        else
+                        // 确认发送失败也要保留已收数据。投递只做捕获和 TryWrite，不等待解析或 UI。
+                        if (!duplicate)
                         {
                             _received = true;
                             _nextIn = unchecked((byte)(_nextIn + 1));
                             _stream.Deliver(at, Direction.RX, RawFormat.KnxNetIp, raw, 10, raw.Length - 10);
                         }
+                        await ControlAsync(KnxIp.Ack, [4, _channel, sequence, 0], _data, token);
+                        if (duplicate) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
                         continue;
                     }
                 }
@@ -173,6 +174,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
 
     public async Task<SendResult> SendAsync(AuthorizedFrame request, CancellationToken token)
     {
+        if (!_connected || _broken.IsCancellationRequested) return new(false, "隧道已失效。");
         var link = request.Claim(_stream);
         var item = _pending = new(_nextOut, Signal());
         var raw = KnxIp.Packet(KnxIp.Tunnel, [4, _channel, item.Sequence, 0, .. link]);

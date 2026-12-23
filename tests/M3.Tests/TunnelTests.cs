@@ -3,6 +3,8 @@ using System.Net.Sockets;
 using Knx.Application;
 using Knx.Core.Contracts;
 using Knx.Tunneling;
+using Knx.Offline;
+using Knx.ViewModels;
 
 namespace M3.Tests;
 
@@ -108,6 +110,7 @@ internal static partial class Program
         await Expect(data, Incoming(0, Read));
         await data.SendAsync(Hex("06100421000A04000000"), client);
         Check(await send is { Submitted: true, ProtocolAck: null });
+        Check(!(await w.SendAsync(new(s, Service.组读, "1/2/3"))).Submitted);
         await Until(() => w.Current == null);
         Check((await Next(control)).Buffer[3] == 9 && data.Available == 0);
         await Accept(control, data);
@@ -148,5 +151,51 @@ internal static partial class Program
         await Expect(control, Hex("0610020A00081100"));
         await Accept(control, control);
         Check((await Ready(w)).SessionId != old.SessionId);
+    }
+
+    private static async Task OfflineOnWire()
+    {
+        using var gateway = Local();
+        using var data = Local();
+        var options = new LinkOptions(Transport.Tunneling, Loop.Choice.Id, "127.0.0.1", Port(gateway));
+        var timing = new TunnelTiming(Deadline, TimeSpan.FromMilliseconds(400), Deadline, Deadline);
+        var factory = new Factory(() => new TunnelingAdapter(options, timing, Resolve));
+        var offline = new OfflineWorkspace(new SampleSource());
+        var shell = new ShellViewModel(offline, _ => true, factory) { SourceIndex = 2 };
+        try
+        {
+            shell.RefreshPorts.Execute(null);
+            shell.SelectedPort = shell.Ports.Single();
+            shell.Remote = "127.0.0.1";
+            shell.UdpPort = options.Port.ToString();
+            shell.Load.Execute(null);
+            var old = await Accept(gateway, data);
+            await Until(() => shell.State.Contains("在线就绪"));
+            await data.SendAsync(Incoming(0, Ind), old);
+            await Expect(data, Hex("06100421000A04110000"));
+            shell.SourceIndex = 0;
+            shell.Load.Execute(null);
+            await shell.Pending.WaitAsync(Deadline);
+            Check(offline.Current is { Origin: Origin.Offline, Mode: Mode.Link });
+            Check((await Next(gateway)).Buffer.AsSpan(0, 8).SequenceEqual(Hex("0610020900101100")));
+            // 重新独占绑定旧端口，证明客户端已释放。迟到的隧道报文只能到达观察端。
+            using var witness = new UdpClient(old);
+            await data.SendAsync(Incoming(1, Con), old);
+            await Expect(witness, Incoming(1, Con));
+            shell.Group.Record.Execute(null);
+            shell.Fill.Execute(null);
+            Check(shell.Group.Count == 12 && offline.Tx == 1);
+            shell.SourceIndex = 1;
+            shell.Load.Execute(null);
+            await shell.Pending;
+            shell.Bus.Record.Execute(null);
+            shell.Fill.Execute(null);
+            Check(shell.Exclusive && shell.Bus.Count == 4);
+            shell.ExitExclusive.Execute(null);
+            await Task.Delay(500);
+            Check(factory.Opens == 1 && data.Available == 0 && gateway.Available == 0);
+            Check(offline.Current is { Origin: Origin.Offline, Mode: Mode.Link } && offline.Received == 0);
+        }
+        finally { await shell.CloseAsync(); }
     }
 }
