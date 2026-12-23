@@ -39,5 +39,5 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: 验证 M3 本机回环及模拟 USB
-        if: github.ref_name == 'feature/m3-communication'
+        if: always() && !cancelled() && github.ref_name == 'feature/m3-communication'
         run: dotnet run --project tests/M3.Tests -c Release --no-build

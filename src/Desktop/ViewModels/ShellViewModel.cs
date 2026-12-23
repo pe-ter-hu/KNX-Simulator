@@ -205,10 +205,12 @@ public sealed class ShellViewModel : Bindable
         Fill.Refresh();
     }
 
-    public void Close()
+    public void Close() => CloseAsync().GetAwaiter().GetResult();
+
+    public async Task CloseAsync()
     {
         _closed = true;
         _workspace.End();
-        _live?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+        if (_live != null) await _live.DisposeAsync().ConfigureAwait(false);
     }
 }

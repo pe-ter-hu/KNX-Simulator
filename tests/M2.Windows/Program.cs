@@ -25,12 +25,12 @@ internal static class Program
         };
         app.InitializeComponent();
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
-        app.Dispatcher.InvokeAsync(() =>
+        app.Dispatcher.InvokeAsync(async () =>
         {
             int code = 1;
             try
             {
-                Verify((MainWindow)app.MainWindow);
+                await VerifyAsync((MainWindow)app.MainWindow);
                 Console.WriteLine("通过  WPF 窗口、页签、双表、冻结选择、列绑定和会话结束");
                 code = 0;
             }
@@ -45,7 +45,7 @@ internal static class Program
         if (!ok) throw new InvalidOperationException(name);
     }
 
-    private static void Verify(MainWindow window)
+    private static async Task VerifyAsync(MainWindow window)
     {
         void Layout()
         {
@@ -227,27 +227,29 @@ internal static class Program
         Layout();
         Check(live.SelectedPort?.Id == "loop", "只采用明确选择的网卡");
         Click(window, "LoadButton");
-        void WaitFor(Func<bool> condition, string description)
+        async Task WaitForAsync(Func<bool> condition, string description)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
             while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(5))
             {
-                Thread.Sleep(10);
+                await Task.Delay(10);
                 Layout();
             }
             Check(condition(), description);
         }
-        WaitFor(() => live.State.Contains("在线就绪") && live.Group.Record.CanExecute(null), "模拟接口就绪");
+        await WaitForAsync(() => live.State.Contains("在线就绪") && live.Group.Record.CanExecute(null), "模拟接口就绪");
         live.RefreshLive();
         Layout();
         Click(group, "RecordButton");
         provider.Stream!.Deliver(Arrival.Now(), Direction.RX, RawFormat.KnxNetIp,
             Convert.FromHexString("0610053000112900BCE011010A03010081"), 6, 11);
-        WaitFor(() => g.Items.Count == 1, "合并刷新在线行");
+        await WaitForAsync(() => g.Items.Count == 1, "合并刷新在线行");
         Check(b.Items.Count == 0 && live.Group.Rows[0].Target == "1/2/3", "独立监视");
         Snapshot(window, "M3-Link");
         Click(window, "EndButton");
-        WaitFor(() => live.Pending.IsCompleted, "结束在线会话");
+        // 让 Dispatcher 有机会执行切换命令的后续回调，不能在 UI 线程轮询等待。
+        await live.Pending.WaitAsync(TimeSpan.FromSeconds(5));
+        Layout();
         Check(provider.Released && g.Items.Count == 1 && live.State.Contains("未连接"), "释放并保留记录");
         Console.WriteLine("通过  M3 WPF 模拟选口、连接、接收、独立记录、断开");
         window.Close();
