@@ -2,17 +2,17 @@
 
 更新时间：2026-12-23
 
-- 项目状态：M1 技术架构与边界确认通过（[PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)）。软件实现尚未开始。
+- 项目状态：M1 技术架构与边界确认通过（[PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)）。已授权 02 在独立分支实施 M2，现提交 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 审查。
 - 规划版本：V2.0～V3.0；当前软件版本：未发布。
 - 第一阶段：1/7 个里程碑通过（按节点计约 14.3%，仅计设计验收）。
-- 下一步：等待用户单独授权启动 M2。M2～M7 均待开发。
+- 下一步：由 00 审查 M2，按复核单补齐目标机证据。分支未合并，M3～M7 待开发。
 
 ## 第一阶段里程碑
 
 | 节点 | 工作内容 | 验收依据 | 状态 |
 |---|---|---|---|
 | M1 | 固定技术版本、界面布局、报文字段、会话状态和测试样例 | 同一批离线样例明确两种视图预期记录 | 通过 |
-| M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 待开发 |
+| M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 待验证 |
 | M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 待开发 |
 | M4 | 群组读写响应、DPT、原始值、定位和导出 | 已知报文逐字段核对，暂停时接收计数仍增长 | 待开发 |
 | M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 待开发 |
@@ -47,7 +47,7 @@
 
 ## 当前限制与遗留事项
 
-目前只有设计与静态核对证据。软件功能均待开发，尚无构建、功能、性能或硬件兼容性结论。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
+M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。Windows 11 目标机显示、键盘、剪贴板和独立链路观察待核实。暂不声明性能、发布或硬件兼容。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
 
 ## 多对话统一交接记录
 
@@ -59,6 +59,16 @@
 | 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [首稿资料核对](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)，未执行软件测试 | 首轮有条件认可 | 修订 M1-F01 和 M1-F02 后复审 |
 | 2026-12-23 | 01 · M1-F01、M1-F02 | 异常字段状态及离线独占模拟边界，提交第二轮复审 | M1_REVIEW.md、OFFLINE_CASES.csv、bus-view.svg 及五份根文档 | `docs/m1-boundary-review` / [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)（技术修订，未合并） | [20 条静态核对与图示记录](TEST_REPORT.md)，未执行软件测试 | 00 复审与用户确认待完成 | 仅复审，M1 待验证 |
 | 2026-12-23 | 00 · M1 最终验收 | 五项通过，两项关闭，核准交接 | README、进度、变更、测试、兼容及方案状态 | docs/m1-boundary-review / [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)，验收依据 `e77f242` | [静态复审](TEST_REPORT.md)，未运行软件 | 无设计阻塞，实机与性能待验证 | 等待单独授权，未启动 M2 |
+| 2026-12-23 | 02 · M2 桌面 UI 框架 | 解决方案、双页交互、离线会话、自动化测试与人工复核单 | 根工程配置、src、tests、.github/workflows、docs/m2、五份管理文档 | feature/m2-desktop / [9593c32](https://github.com/pe-ter-hu/KNX-Simulator/commit/9593c32cea22eb96facdd6c6297b912f36efc422)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [11 组离线测试及 WPF 回归](TEST_REPORT.md) | Windows 11 人工与独立链路证据待补 | 00 审查，待验证 |
+
+### 2026-12-23 · 02 → 00 项目总控 · M2 技术审查申请
+
+1. **范围与状态**　用户已授权 M2。以 M1 验收 `4842b0f`、合并 `d2c7971` 为基线，分支 `feature/m2-desktop` 待验证。未合并，main 已验收 1/7。架构、规则、工作流和 M1 四份资料原文未改。
+2. **交付**　[解决方案](KNX-Simulator.slnx)、global.json、Directory.Build.props、.gitignore，src 下的 Knx.Core、Adapters/Offline、Application、Diagnostics、Desktop 及 ViewModels，[无窗口测试](tests/M2.Tests/)、[Windows 控件测试](tests/M2.Windows/)、[分支验证配置](.github/workflows/m2-desktop.yml)和[人工复核单](docs/m2/ACCEPTANCE.md)。同步 README、PROJECT_STATUS、CHANGELOG、TEST_REPORT、COMPATIBILITY。
+3. **提交**　[实现 6f7428d](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f7428dd67d394f88974b808c86ae2dd05838fd3)、[Windows 验证 4482496](https://github.com/pe-ter-hu/KNX-Simulator/commit/44824963a5d6198cdd626b1cfd4a9316570d8116)、[选择修复 6628257](https://github.com/pe-ter-hu/KNX-Simulator/commit/66282576e00f781d4135d99055717f0ae4e1e3c4)、[本轮代码 9593c32cea22eb96facdd6c6297b912f36efc422](https://github.com/pe-ter-hu/KNX-Simulator/commit/9593c32cea22eb96facdd6c6297b912f36efc422)。交接文档另行提交。
+4. **已执行**　Debian 13 x64 和 Windows Server 2025 下构建及 11 组测试通过。WPF 首次发现恢复选择问题，修复后两次 Windows 复测通过。逐行核对 400 个字段，L 群组 12、总线 16，R 群组 0、总线 4。详见[测试记录](TEST_REPORT.md)。
+5. **边界和风险**　载入新会话经确认重置两页，结束会话保留历史。仅内置样例和有限的离线解释。未提供真实适配器、指令发送、导出、历史文件回放或工程载入。无真实环境独立观测，不能由按钮状态推断硬件结果。未做 Windows 11 人工、十分钟延迟、现场对照或发布验收。
+6. **审查请求**　请 00 核对两页状态、筛选列设置、冻结与覆盖后的选择、L15/R03 受限头字段、R02 确认来源及模拟独占退出。请按项列明缺陷与待补证据。无其他模块开发依赖，未经用户确认不合并、不启动下一阶段。
 
 ### 2026-12-23 · 01 → 00 项目总控 · 第二轮复审申请（历史记录）
 

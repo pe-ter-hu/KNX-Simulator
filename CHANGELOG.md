@@ -2,6 +2,14 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-23 — M2 桌面框架送审（未发布）
+
+- [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 在 `feature/m2-desktop` 建立 C# 14、SDK 10.0.405、WPF、MVVM 解决方案。应用协调、核心契约、离线适配、诊断、桌面及测试分开构建。
+- 新增中文工作区、独立双页记录和暂停快照、环形缓存、组合筛选、列显隐、拖动调宽、详情、原始 HEX 和分项计数。离线 L 和模拟独占 R 按输入字段及实收字节分发。正向与变异用例分开验证，预期列仅供测试。
+- 修复首轮 Windows 自动化发现的恢复后丢失选择问题。按捕获键恢复选中行，切页保留选择，记录覆盖则清除并提示。调整窄窗口的工具栏和渲染底色。
+- 增加两套自动化测试、分支 Windows 验证、[人工复核单](docs/m2/ACCEPTANCE.md)及[测试记录](TEST_REPORT.md)。最新代码 `9593c32` 的构建、11 组无窗口测试和 WPF 自动化通过。Windows 11 目标机及独立链路证据待补。
+- M2 待验证。未修改 ARCHITECTURE.md 与 M1 原始交付物，未启动 M3～M7，未合并 main。
+
 ## 2026-12-23 — M1 最终验收（未发布）
 
 - 00 复审通过 [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 的 `e77f242`。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。
