@@ -2,10 +2,10 @@
 
 更新时间：2026-12-23
 
-- 项目状态：M1 技术架构与边界确认通过（[PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)）。已授权 02 在独立分支实施 M2，现提交 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 审查。
+- 项目状态：M1 技术架构与边界确认通过（[PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)）。00 对 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 首轮有条件认可，要求修订后复审。02 已提交修订，M2 待验证，尚未最终验收。
 - 规划版本：V2.0～V3.0；当前软件版本：未发布。
 - 第一阶段：1/7 个里程碑通过（按节点计约 14.3%，仅计设计验收）。
-- 下一步：由 00 审查 M2，按复核单补齐目标机证据。分支未合并，M3～M7 待开发。
+- 下一步：由 00 第二轮复审 M2-F01、M2-F02 和四项改善，按复核单补齐目标机证据。分支未合并，M3～M7 待开发。
 
 ## 第一阶段里程碑
 
@@ -47,7 +47,7 @@
 
 ## 当前限制与遗留事项
 
-M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。Windows 11 目标机显示、键盘、剪贴板和独立链路观察待核实。暂不声明性能、发布或硬件兼容。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
+M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。Windows 11 目标机三档缩放、键盘、剪贴板、原生确认框和独立链路观察待核实。未变行可复用，列表更新仍可能随缓存长度增加而变慢。暂不声明性能、发布或硬件兼容。首测电脑、接口型号及固件待落实。具体技术方案、验收方法和交付边界以 [ARCHITECTURE.md](ARCHITECTURE.md) 为准。
 
 ## 多对话统一交接记录
 
@@ -60,8 +60,18 @@ M2 在 `feature/m2-desktop` 的离线框架已构建并执行自动化验证。W
 | 2026-12-23 | 01 · M1-F01、M1-F02 | 异常字段状态及离线独占模拟边界，提交第二轮复审 | M1_REVIEW.md、OFFLINE_CASES.csv、bus-view.svg 及五份根文档 | `docs/m1-boundary-review` / [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)（技术修订，未合并） | [20 条静态核对与图示记录](TEST_REPORT.md)，未执行软件测试 | 00 复审与用户确认待完成 | 仅复审，M1 待验证 |
 | 2026-12-23 | 00 · M1 最终验收 | 五项通过，两项关闭，核准交接 | README、进度、变更、测试、兼容及方案状态 | docs/m1-boundary-review / [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2)，验收依据 `e77f242` | [静态复审](TEST_REPORT.md)，未运行软件 | 无设计阻塞，实机与性能待验证 | 等待单独授权，未启动 M2 |
 | 2026-12-23 | 02 · M2 桌面 UI 框架 | 解决方案、双页交互、离线会话、自动化测试与人工复核单 | 根工程配置、src、tests、.github/workflows、docs/m2、五份管理文档 | feature/m2-desktop / [9593c32](https://github.com/pe-ter-hu/KNX-Simulator/commit/9593c32cea22eb96facdd6c6297b912f36efc422)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [11 组离线测试及 WPF 回归](TEST_REPORT.md) | Windows 11 人工与独立链路证据待补 | 00 审查，待验证 |
+| 2026-12-23 | 02 · M2 第二轮复审 | 修订 F01、F02，落实 S01～S04 | src 8 文件，tests 3 文件，五份根文档及复核单 | feature/m2-desktop / [9d6bb4b](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [18 组与 Windows WPF 验证](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51371555846) | Windows 11 人工、独立观测和持续负载未验 | 00 复审，M2 待验证 |
 
-### 2026-12-23 · 02 → 00 项目总控 · M2 技术审查申请
+### 2026-12-23 · 02 → 00 项目总控 · M2 第二轮正式技术复审申请
+
+1. **状态与提交**　基于 main `d2c7971`，沿用 `feature/m2-desktop` 及 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)。首轮代码 `9593c32`、交接 `661f68c`，本轮代码 [9d6bb4bc8888c9cff7ad0df7da9a86760aced95f](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)。本次交接单独更新文档。M2 待验证，两项缺陷待 00 复核，未计入 main 验收。
+2. **修订范围**　[OfflineWorkspace.cs](src/Application/OfflineWorkspace.cs) 分离总线原始解释和群组手选，并在 R 重载时保留前序 L 的索引设置。[Diagnostics](src/Diagnostics/) 的 MonitorRecord、SampleInterpretation、MonitorBuffer 明确匹配字段、限制受损地址的名称查询、复用可见快照。[Desktop](src/Desktop/) 的 MainWindow、MonitorView、ShellViewModel、MonitorViewModel 增加控件验证入口、清除旧提示、说明能力依据并复用行对象。
+3. **测试与文档**　[无窗口入口](tests/M2.Tests/Program.cs)保留 11 组并注册 [7 组回归](tests/M2.Tests/SecondReview.cs)。扩展 [WPF 验证](tests/M2.Windows/Program.cs)。同步 README、PROJECT_STATUS、CHANGELOG、TEST_REPORT、COMPATIBILITY 及[人工复核单](docs/m2/ACCEPTANCE.md)。
+4. **证据**　相同 18 组测试在首轮代码上通过 11 组，修订后 Debian 13 x64 和 [Windows Server 2025 第 4 次运行](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51371555846)均通过 18 组，20 条样例 400 项一致。两平台 Release 均 0 警告、0 错误。WPF 控件回归通过。详见[前后对照及限制](TEST_REPORT.md)。
+5. **遗留与依赖**　Windows 11 人工验收、独立链路及设备观测、十分钟呈现延迟未执行。软件禁发检查和万行引用复用的证据范围见测试报告。无新增模块依赖，未改变架构、M1 交付物、项目引用或工作流。
+6. **审查请求**　请 00 依据复核单 12a～13f 及新增测试独立核验关键字隔离、反复载入 R 后的退出、异常回退及禁发边界，逐项评定 F01、F02 和 S01～S04。等待复审和用户确认，不合并 main，不启动 M3～M7。
+
+### 2026-12-23 · 02 → 00 项目总控 · M2 首轮技术审查申请（历史记录）
 
 1. **范围与状态**　用户已授权 M2。以 M1 验收 `4842b0f`、合并 `d2c7971` 为基线，分支 `feature/m2-desktop` 待验证。未合并，main 已验收 1/7。架构、规则、工作流和 M1 四份资料原文未改。
 2. **交付**　[解决方案](KNX-Simulator.slnx)、global.json、Directory.Build.props、.gitignore，src 下的 Knx.Core、Adapters/Offline、Application、Diagnostics、Desktop 及 ViewModels，[无窗口测试](tests/M2.Tests/)、[Windows 控件测试](tests/M2.Windows/)、[分支验证配置](.github/workflows/m2-desktop.yml)和[人工复核单](docs/m2/ACCEPTANCE.md)。同步 README、PROJECT_STATUS、CHANGELOG、TEST_REPORT、COMPATIBILITY。
