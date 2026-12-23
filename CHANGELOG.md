@@ -2,6 +2,25 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-23 — M1 最终验收（未发布）
+
+- 00 复审通过 [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 的 `e77f242`。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。
+- 核准 20 条样例、两张布局图及验收口径。架构原文未改，尚无软件或硬件测试结果。M2 未启动。
+
+## 2026-12-23 — M1 首轮意见修订，提交第二轮复审（未发布）
+
+- [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 沿用 `docs/m1-boundary-review`。首稿 [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)、首次交接 [`e25c601`](https://github.com/pe-ter-hu/KNX-Simulator/commit/e25c6012be02d978e82589dc8c3e1718337c9902)，本轮技术修订 [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)。M1 待验证，五项决定仍待确认。
+- **M1-F01**　[技术方案](docs/m1/M1_REVIEW.md) 区分整帧解析范围和各字段状态。L15、R03 保留重复值“否”和受限头字段，服务解析失败。链路确认、物理 ACK 分列，R02 单独记为短确认。
+- **M1-F02**　L、R 来源均为 Offline，分别使用 Link 和 BusMonitor。R 只模拟视图独占。退出只返回有效的离线 L 或未连接，不自动连接真实接口。离线与历史回放均无物理发送通道。新增 F02-A～E 的操作限制与验收预期。
+- [样例表](docs/m1/OFFLINE_CASES.csv) 保留 20 条输入，末尾新增 10 列断言。按列名读取，首稿按固定 20 列读取的核对工具需适配 30 列。[总线图](docs/m1/bus-view.svg) 分别展示 L15 与 R03。[群组图](docs/m1/group-view.svg) 仅重新渲染核对，文件未改。
+- 同步项目入口、进度交接、[测试记录](TEST_REPORT.md) 和[兼容性边界](COMPATIBILITY.md)。本轮仅静态复核。未修改架构原文，未合并 main，未启动后续模块。
+
+## 2026-12-23 — M1 技术方案提请审查（未发布）
+
+- `docs/m1-boundary-review` 分支的 [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205) 新增 [M1-01～M1-05 审查稿](https://github.com/pe-ter-hu/KNX-Simulator/blob/a25200f73603effaf246910fdd6f22ae6078d205/docs/m1/M1_REVIEW.md)、两幅静态布局图和 [20 条离线样例及预期](https://github.com/pe-ter-hu/KNX-Simulator/blob/a25200f73603effaf246910fdd6f22ae6078d205/docs/m1/OFFLINE_CASES.csv)。
+- 建议使用 .NET 10 LTS SDK 10.0.405、Windows 11 专业版 25H2 x64 首测。列出两页操作、报文字段、会话、能力、确认层级和覆盖计数。保留既定的首轮延迟与完整性目标。
+- 同步更新 README.md、PROJECT_STATUS.md、TEST_REPORT.md 与 COMPATIBILITY.md。只核对设计资料，尚无功能测试或硬件实测结论。M1 待验证，未实施 M2～M7，未改架构原文。
+
 ## 2026-12-23 — 多对话开发工作流初始化（非软件发布）
 
 - 新增 CHAT_WORKFLOW.md，定义总控及模块对话分工、启动指令、交接格式和并行修改约束。
