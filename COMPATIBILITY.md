@@ -4,9 +4,9 @@
 
 以下为计划验证范围，尚未进行接口、设备或文件实测。无已确认支持型号，不宣称与 ETS5 全面兼容。
 
-## M1 拟测环境与证据边界
+## M1 已批准的首测环境与证据边界
 
-[M1 第二轮审查稿](docs/m1/M1_REVIEW.md)（技术修订 [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)）拟使用 .NET 10 LTS SDK `10.0.405`，桌面目标 `net10.0-windows`，自包含 `win-x64`。首测电脑建议为 Windows 11 专业版 25H2 x64 简体中文，普通用户，1920×1080、60 Hz、100% 缩放，另测 125% 和 150%。仅作测试选型，未确认任何系统或设备兼容。
+[M1 已批准方案](docs/m1/M1_REVIEW.md)（技术修订 [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)）确定使用 .NET 10 LTS SDK `10.0.405`，桌面目标 `net10.0-windows`，自包含 `win-x64`。首测目标为 Windows 11 专业版 25H2 x64 简体中文，普通用户，1920×1080、60 Hz、100% 缩放，另测 125% 和 150%。仅作测试选型，未确认任何系统或设备兼容。
 
 ### 合成样例的能力边界
 

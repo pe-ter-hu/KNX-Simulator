@@ -2,6 +2,11 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-23 — M1 最终验收（未发布）
+
+- 00 复审通过 [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 的 `e77f242`。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。
+- 核准 20 条样例、两张布局图及验收口径。架构原文未改，尚无软件或硬件测试结果。M2 未启动。
+
 ## 2026-12-23 — M1 首轮意见修订，提交第二轮复审（未发布）
 
 - [PR #2](https://github.com/pe-ter-hu/KNX-Simulator/pull/2) 沿用 `docs/m1-boundary-review`。首稿 [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)、首次交接 [`e25c601`](https://github.com/pe-ter-hu/KNX-Simulator/commit/e25c6012be02d978e82589dc8c3e1718337c9902)，本轮技术修订 [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)。M1 待验证，五项决定仍待确认。
