@@ -1,0 +1,263 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="760" viewBox="0 0 1560 760" role="img" aria-labelledby="title desc" font-family="Microsoft YaHei, Noto Sans CJK SC, PingFang SC, sans-serif">
+<title id="title">M1-02 · 群组监视器静态布局</title><desc id="desc">离线会话 L。选中 L05，亮度为 100%，写入禁用。仅表示设计预期。</desc>
+<rect x="0" y="0" width="1560" height="760" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="0" width="1560" height="64" rx="0" fill="#132d45" stroke="none"/>
+<rect x="26" y="33" width="6" height="13" rx="2" fill="#8be4db" stroke="none"/>
+<rect x="35" y="27" width="6" height="19" rx="2" fill="#48c1b8" stroke="none"/>
+<rect x="44" y="21" width="6" height="25" rx="2" fill="#dbf5ef" stroke="none"/>
+<text x="66" y="41" font-size="22" font-weight="700" text-anchor="start" fill="#ffffff">KNX Simulator</text>
+<rect x="256" y="15" width="1" height="34" rx="0" fill="#45627c" stroke="none"/>
+<rect x="280" y="14" width="219" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="389.5" y="38" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">离线输入   /   样例 L   ▾</text>
+<rect x="513" y="14" width="112" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="569" y="38" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">结束会话</text>
+<circle cx="662" cy="32" r="5" fill="#8de3cf"/>
+<text x="678" y="39" font-size="17" font-weight="700" text-anchor="start" fill="#abe8db">离线就绪 · 禁止发送</text>
+<text x="1000" y="39" font-size="16" font-weight="400" text-anchor="start" fill="#dfebf5">只读索引 · 示例</text>
+<rect x="1140" y="14" width="112" height="36" rx="5" fill="#203f5b" stroke="#507087"/>
+<text x="1196" y="38" font-size="16" font-weight="400" text-anchor="middle" fill="#ffffff">载入工程</text>
+<text x="1532" y="39" font-size="16" font-weight="400" text-anchor="end" fill="#c2d5e7">M1-02   /   静态布局示意</text>
+<rect x="0" y="118" width="1560" height="1" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="36" y="99" font-size="20" font-weight="700" text-anchor="start" fill="#006c75">群组监视器</text>
+<rect x="26" y="114" width="121" height="5" rx="2" fill="#006c75" stroke="none"/>
+<text x="196" y="99" font-size="20" font-weight="400" text-anchor="start" fill="#486279">总线监视器</text>
+<rect x="343" y="79" width="1" height="25" rx="0" fill="#d5dfe7" stroke="none"/>
+<circle cx="373" cy="92" r="5" fill="#006c75"/>
+<text x="387" y="98" font-size="17" font-weight="700" text-anchor="start" fill="#006c75">正在记录</text>
+<text x="492" y="98" font-size="17" font-weight="400" text-anchor="start" fill="#486279">实时显示</text>
+<text x="638" y="98" font-size="16" font-weight="400" text-anchor="start" fill="#486279">按接收顺序排列</text>
+<text x="1532" y="98" font-size="16" font-weight="400" text-anchor="end" fill="#486279">当前显示第 1–9 行，共 12 行</text>
+<rect x="0" y="119" width="1560" height="60" rx="0" fill="#f3f7fa" stroke="none"/>
+<rect x="26" y="131" width="116" height="36" rx="5" fill="#006c75" stroke="#006c75"/>
+<text x="84" y="155" font-size="16" font-weight="700" text-anchor="middle" fill="#ffffff">暂停显示</text>
+<rect x="154" y="131" width="116" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="212" y="155" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">停止记录</text>
+<rect x="282" y="131" width="85" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="324.5" y="155" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">清除</text>
+<rect x="379" y="131" width="85" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="421.5" y="155" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">导出</text>
+<rect x="488" y="135" width="1" height="28" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="514" y="155" font-size="16" font-weight="700" text-anchor="start" fill="#486279">筛选</text>
+<rect x="569" y="131" width="179" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="583" y="155" font-size="16" font-weight="400" text-anchor="start" fill="#486279">源地址或目标地址</text>
+<rect x="760" y="131" width="142" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="774" y="155" font-size="16" font-weight="400" text-anchor="start" fill="#486279">全部服务   ▾</text>
+<rect x="914" y="131" width="142" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="928" y="155" font-size="16" font-weight="400" text-anchor="start" fill="#486279">全部方向   ▾</text>
+<rect x="1068" y="131" width="237" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1082" y="155" font-size="16" font-weight="400" text-anchor="start" fill="#486279">输入关键字</text>
+<rect x="1317" y="131" width="90" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1362" y="155" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">重置</text>
+<rect x="1419" y="131" width="115" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1476.5" y="155" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">列设置</text>
+<rect x="0" y="179" width="1560" height="40" rx="0" fill="#e4ebf1" stroke="none"/>
+<text x="30" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">序号</text>
+<text x="101" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">时间</text>
+<rect x="89" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="259" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">方向</text>
+<rect x="247" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="335" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">源地址</text>
+<rect x="323" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="430" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">源名称</text>
+<rect x="418" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="550" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">目标组地址</text>
+<rect x="538" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="662" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">目标名称</text>
+<rect x="650" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="790" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">服务</text>
+<rect x="778" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="884" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">DPT</text>
+<rect x="872" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="988" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">解析值</text>
+<rect x="976" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1185" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">优先级</text>
+<rect x="1173" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1277" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">路由计数</text>
+<rect x="1265" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<text x="1384" y="205" font-size="16" font-weight="700" text-anchor="start" fill="#334e65">HEX · APDU</text>
+<rect x="1372" y="190" width="1" height="18" rx="0" fill="#c8d3dd" stroke="none"/>
+<rect x="0" y="219" width="1560" height="36" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="254" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1</text>
+<text x="101" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.000</text>
+<text x="259" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1</text>
+<text x="430" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">墙面面板</text>
+<text x="550" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
+<text x="662" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">走廊开关</text>
+<text x="790" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组读</text>
+<text x="884" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.001</text>
+<text x="988" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">无值</text>
+<text x="1185" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="243" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 00</text>
+<rect x="0" y="255" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="290" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">2</text>
+<text x="101" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.020</text>
+<text x="259" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.2</text>
+<text x="430" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">执行器</text>
+<text x="550" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
+<text x="662" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">走廊开关</text>
+<text x="790" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组响应</text>
+<text x="884" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.001</text>
+<text x="988" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">开</text>
+<text x="1185" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="279" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 41</text>
+<rect x="0" y="291" width="1560" height="36" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="326" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">3</text>
+<text x="101" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.040</text>
+<text x="259" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1</text>
+<text x="430" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">墙面面板</text>
+<text x="550" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
+<text x="662" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">走廊开关</text>
+<text x="790" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.001</text>
+<text x="988" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">关</text>
+<text x="1185" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="315" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80</text>
+<rect x="0" y="327" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="362" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">4</text>
+<text x="101" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.040</text>
+<text x="259" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.1</text>
+<text x="430" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">墙面面板</text>
+<text x="550" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/3</text>
+<text x="662" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">走廊开关</text>
+<text x="790" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.001</text>
+<text x="988" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">关</text>
+<text x="1185" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="351" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80</text>
+<rect x="0" y="363" width="1560" height="36" rx="0" fill="#d9f3f1" stroke="none"/>
+<rect x="0" y="363" width="5" height="36" rx="0" fill="#006c75" stroke="none"/>
+<rect x="0" y="398" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="387" font-size="16" font-weight="700" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">5</text>
+<text x="101" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.080</text>
+<text x="259" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="387" font-size="16" font-weight="700" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="430" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">调光面板</text>
+<text x="550" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/4</text>
+<text x="662" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">走廊亮度</text>
+<text x="790" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">组写</text>
+<text x="884" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">5.001</text>
+<text x="988" y="387" font-size="16" font-weight="700" text-anchor="start" fill="#006c75">100%</text>
+<text x="1185" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75">低</text>
+<text x="1277" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="387" font-size="16" font-weight="400" text-anchor="start" fill="#006c75" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80 FF</text>
+<rect x="0" y="399" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="434" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="101" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.100</text>
+<text x="259" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="430" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">调光面板</text>
+<text x="550" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/5</text>
+<text x="662" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">—</text>
+<text x="790" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">—</text>
+<text x="988" y="423" font-size="16" font-weight="700" text-anchor="start" fill="#924007">HEX 7F · 缺失</text>
+<text x="1185" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="423" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80 7F</text>
+<rect x="0" y="435" width="1560" height="36" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="470" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">7</text>
+<text x="101" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.120</text>
+<text x="259" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="430" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">调光面板</text>
+<text x="550" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/6</text>
+<text x="662" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">—</text>
+<text x="790" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">冲突</text>
+<text x="988" y="459" font-size="16" font-weight="700" text-anchor="start" fill="#924007">HEX 80 · 冲突</text>
+<text x="1185" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="459" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80 80</text>
+<rect x="0" y="471" width="1560" height="36" rx="0" fill="#f6f9fb" stroke="none"/>
+<rect x="0" y="506" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">8</text>
+<text x="101" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.140</text>
+<text x="259" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="430" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">调光面板</text>
+<text x="550" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/7</text>
+<text x="662" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">—</text>
+<text x="790" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">5.001</text>
+<text x="988" y="495" font-size="16" font-weight="700" text-anchor="start" fill="#924007">HEX 00 81 · 位宽不符</text>
+<text x="1185" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="495" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 81</text>
+<rect x="0" y="507" width="1560" height="36" rx="0" fill="#ffffff" stroke="none"/>
+<rect x="0" y="542" width="1560" height="1" rx="0" fill="#e7eef3" stroke="none"/>
+<text x="30" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">9</text>
+<text x="101" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">10:00:00.160</text>
+<text x="259" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">RX</text>
+<text x="335" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1.1.3</text>
+<text x="430" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">调光面板</text>
+<text x="550" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">1/2/8</text>
+<text x="662" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">—</text>
+<text x="790" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">组写</text>
+<text x="884" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">5.001</text>
+<text x="988" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">50.2%</text>
+<text x="1185" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43">低</text>
+<text x="1277" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">6</text>
+<text x="1384" y="531" font-size="16" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">00 80 80</text>
+<rect x="1549" y="220" width="6" height="322" rx="3" fill="#ebf0f4" stroke="none"/>
+<rect x="1549" y="222" width="6" height="240" rx="3" fill="#9cb1c1" stroke="none"/>
+<rect x="0" y="543" width="1560" height="7" rx="0" fill="#e4ecf1" stroke="none"/>
+<rect x="753" y="545" width="54" height="3" rx="1" fill="#a9bdcb" stroke="none"/>
+<text x="28" y="582" font-size="20" font-weight="700" text-anchor="start" fill="#142c43">L05   /   组写</text>
+<text x="246" y="582" font-size="16" font-weight="400" text-anchor="start" fill="#486279">10:00:00.080     ·     RX     ·     1.1.3   →   1/2/4</text>
+<text x="28" y="619" font-size="17" font-weight="700" text-anchor="start" fill="#006c75">走廊亮度     ·     工程 DPT 5.001     ·     100%     ·     与上条相差 40 ms</text>
+<text x="28" y="658" font-size="15" font-weight="700" text-anchor="start" fill="#486279">原始 HEX</text>
+<text x="136" y="658" font-size="17" font-weight="400" text-anchor="start" fill="#142c43" font-family="Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace">29 00 BC E0 11 03 0A 04 02 00 80 FF</text>
+<rect x="640" y="634" width="95" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="687.5" y="658" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">复制</text>
+<text x="28" y="692" font-size="15" font-weight="400" text-anchor="start" fill="#486279">来源为 cEMI 链路数据，共 12 字节。手动选择 DPT 仅在本会话生效。</text>
+<rect x="789" y="569" width="1" height="127" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="821" y="582" font-size="18" font-weight="700" text-anchor="start" fill="#142c43">群组操作</text>
+<text x="953" y="582" font-size="16" font-weight="400" text-anchor="start" fill="#486279">选中行后可带入地址与 DPT，离线仅可查看</text>
+<rect x="821" y="601" width="119" height="36" rx="5" fill="#e9f6f5" stroke="#b3d5d5"/>
+<text x="880.5" y="625" font-size="16" font-weight="400" text-anchor="middle" fill="#006c75">带入参数</text>
+<rect x="953" y="601" width="162" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1034" y="625" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">目标   1/2/4</text>
+<rect x="1128" y="601" width="148" height="36" rx="5" fill="#ffffff" stroke="#c6d3dc"/>
+<text x="1202" y="625" font-size="16" font-weight="400" text-anchor="middle" fill="#142c43">DPT   5.001</text>
+<rect x="1289" y="601" width="123" height="36" rx="5" fill="#ecf0f3" stroke="#e1e7ec"/>
+<text x="1350.5" y="625" font-size="16" font-weight="400" text-anchor="middle" fill="#758494">写入值</text>
+<rect x="1425" y="601" width="108" height="36" rx="5" fill="#ecf0f3" stroke="#e1e7ec"/>
+<text x="1479" y="625" font-size="16" font-weight="400" text-anchor="middle" fill="#758494">读取</text>
+<text x="821" y="679" font-size="16" font-weight="400" text-anchor="start" fill="#486279">真实发送已禁用。带入参数、选行或回车均不会触发写入。</text>
+<rect x="1425" y="655" width="108" height="36" rx="5" fill="#ecf0f3" stroke="#e1e7ec"/>
+<text x="1479" y="679" font-size="16" font-weight="400" text-anchor="middle" fill="#758494">写入</text>
+<rect x="0" y="710" width="1560" height="50" rx="0" fill="#eef4f7" stroke="none"/>
+<rect x="0" y="710" width="1560" height="1" rx="0" fill="#d5dfe7" stroke="none"/>
+<text x="30" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">会话接收</text>
+<text x="117" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">16</text>
+<rect x="174" y="725" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="210" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">记录</text>
+<text x="297" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">12</text>
+<rect x="354" y="725" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="390" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">可见</text>
+<text x="477" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">12</text>
+<rect x="534" y="725" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="570" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">异常</text>
+<text x="657" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#924007">3</text>
+<rect x="714" y="725" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="750" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">丢弃</text>
+<text x="837" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">0</text>
+<rect x="894" y="725" width="1" height="20" rx="0" fill="#c8d5de" stroke="none"/>
+<text x="930" y="742" font-size="16" font-weight="400" text-anchor="start" fill="#486279">覆盖</text>
+<text x="1017" y="742" font-size="19" font-weight="700" text-anchor="start" fill="#142c43">0</text>
+<text x="1530" y="742" font-size="16" font-weight="400" text-anchor="end" fill="#486279">缓存上限   10,000 条    ·    真实发送   0</text>
+</svg>
