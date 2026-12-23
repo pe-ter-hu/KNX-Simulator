@@ -1,0 +1,149 @@
+using Knx.Application;
+using Knx.Diagnostics;
+
+namespace Knx.ViewModels;
+
+public sealed class MonitorViewModel : Bindable
+{
+    private readonly OfflineWorkspace _workspace;
+    private MonitorBuffer _buffer;
+    private bool _refreshing;
+    private string _notice = "";
+    private RowViewModel? _selected;
+    private string _address = "", _keyword = "", _service = "全部服务", _direction = "全部方向";
+
+    public MonitorViewModel(OfflineWorkspace workspace, MonitorKind kind)
+    {
+        _workspace = workspace;
+        IsGroup = kind == MonitorKind.Group;
+        _buffer = Buffer;
+        Columns = IsGroup ? ColumnOption.Group() : ColumnOption.Bus();
+        Record = new(() => { workspace.Record(kind, !Recording); Update(); }, () => workspace.CanRecord(kind));
+        Pause = new(() => { if (Paused) Buffer.Resume(); else Buffer.Pause(); Update(); });
+        Clear = new(() => { Buffer.Clear(); Selected = null; Parameters = ""; _notice = ""; Update(); });
+        Reset = new(() =>
+        {
+            _address = _keyword = "";
+            _service = Services[0];
+            _direction = Directions[0];
+            ApplyFilter();
+        });
+        ShowAll = new(() => { foreach (var option in Columns) option.Shown = true; });
+        Take = new(() => { Parameters = $"目标 {Selected!.Target}    DPT {Selected.Dpt}"; Notify(nameof(Parameters)); },
+            () => IsGroup && Selected?.Record.Frame.IsGroup == true);
+        UsePercent = new(() => Reinterpret("5.001"), CanInterpret);
+        UseDefault = new(() => Reinterpret(null), CanInterpret);
+    }
+
+    private MonitorBuffer Buffer => IsGroup ? _workspace.Group : _workspace.Bus;
+    public bool IsGroup { get; }
+    public ColumnOption[] Columns { get; }
+    public IReadOnlyList<RowViewModel> Rows { get; private set; } = [];
+    public string[] Services { get; } = ["全部服务", "组读", "组写", "组响应", "链路确认", "个体连接", "短确认", "解析失败"];
+    public string[] Directions { get; } = ["全部方向", "RX", "TX"];
+    public string Parameters { get; private set; } = "";
+    public bool Recording => Buffer.Recording;
+    public bool Paused => Buffer.Paused;
+    public string RecordLabel => Recording ? "停止记录" : "开始记录";
+    public string PauseLabel => Paused ? "恢复显示" : "暂停显示";
+    public string State => _workspace.Current == null ? "未连接 · 已停止记录" :
+        !_workspace.CanRecord(Buffer.Kind) ? "模拟独占 · 群组已停用" : Recording ? "正在记录" : "已停止记录";
+    public string DisplayState => Paused ?
+        $"画面已暂停，新增 {Buffer.AddedWhilePaused}，覆盖 {Buffer.CoveredWhilePaused}。筛选在恢复后生效。" :
+        "实时显示" + (Buffer.LastResumeLoss is long n ? $" · 暂停期间覆盖 {n}" : "") + _notice;
+    public string ViewLabel => IsGroup ? "群组监视器" : _workspace.LastMode switch
+    {
+        Core.Contracts.Mode.Link => "链路视图  ·  L/1  ·  接口未提供物理 ACK",
+        Core.Contracts.Mode.BusMonitor => "原始总线视图  ·  R/1  ·  模拟独占",
+        _ => "总线监视器"
+    };
+    public string Address { get => _address; set { if (Set(ref _address, value)) ApplyFilter(); } }
+    public string Keyword { get => _keyword; set { if (Set(ref _keyword, value)) ApplyFilter(); } }
+    public string Service { get => _service; set { if (value != null && Set(ref _service, value)) ApplyFilter(); } }
+    public string Direction { get => _direction; set { if (value != null && Set(ref _direction, value)) ApplyFilter(); } }
+    public string Received => $"{_workspace.Received:N0}  (RX {_workspace.Rx} / TX {_workspace.Tx})";
+    public int Count => Buffer.Count;
+    public long Appended => Buffer.Appended;
+    public long Errors => Buffer.Errors;
+    public long Dropped => _workspace.Dropped;
+    public long Overwritten => Buffer.Overwritten;
+    public int Capacity => Buffer.Capacity;
+    public string EmptyHint => Count > 0 && !Paused ? "没有符合筛选条件的记录" :
+        Paused ? "画面已暂停，恢复后显示留存记录" :
+        _workspace.Current == null ? "先载入离线样例，再在本页开始记录" :
+        !_workspace.CanRecord(Buffer.Kind) ? "模拟独占期间，仅总线监视器接收数据" :
+        Recording ? "正在记录，请在上方输入样例" : "点击「开始记录」后，再输入样例";
+    public RowViewModel? Selected
+    {
+        get => _selected;
+        set
+        {
+            if (_refreshing || !Set(ref _selected, value)) return;
+            Parameters = "";
+            Notify(nameof(Parameters));
+            RefreshSelection();
+        }
+    }
+
+    public ActionCommand Record { get; }
+    public ActionCommand Pause { get; }
+    public ActionCommand Clear { get; }
+    public ActionCommand Reset { get; }
+    public ActionCommand ShowAll { get; }
+    public ActionCommand Take { get; }
+    public ActionCommand UsePercent { get; }
+    public ActionCommand UseDefault { get; }
+
+    private bool CanInterpret() => IsGroup && !Paused && Selected != null &&
+        Selected.Record.Capture.Session == _workspace.Current && Selected.Record.Frame.IsGroup;
+    private void Reinterpret(string? manual)
+    {
+        if (!_workspace.SetSampleDpt(Selected!.Record, manual)) return;
+        Parameters = "";
+        Update();
+    }
+
+    private void ApplyFilter()
+    {
+        Buffer.Filter = new(Address, Service == Services[0] ? "" : Service, Direction == Directions[0] ? "" : Direction, Keyword);
+        Update();
+    }
+
+    private void RefreshSelection()
+    {
+        Take.Refresh();
+        UsePercent.Refresh();
+        UseDefault.Refresh();
+    }
+
+    public void Update()
+    {
+        if (_buffer != Buffer)
+        {
+            _buffer = Buffer;
+            _selected = null;
+            _notice = Parameters = _address = _keyword = "";
+            _service = Services[0];
+            _direction = Directions[0];
+        }
+        var visible = Buffer.Visible();
+        // WPF 更换 ItemsSource 时可能回写空选择。只按原捕获键重定位，不按行下标跳转。
+        if (visible.Count != Rows.Count || Rows.Where((r, i) => !ReferenceEquals(r.Record, visible[i])).Any())
+        {
+            var key = Selected?.Record.Capture.Key;
+            Rows = visible.Select(row => new RowViewModel(row)).ToArray();
+            _selected = key == null ? null : Rows.FirstOrDefault(r => r.Record.Capture.Key == key);
+            if (key != null && _selected == null)
+            {
+                if (!Buffer.Contains(key.Value)) _notice = " · 所选记录已覆盖";
+                Parameters = "";
+            }
+        }
+        _refreshing = true;
+        try { Notify(""); }
+        finally { _refreshing = false; }
+        Notify(nameof(Selected));
+        Record.Refresh();
+        RefreshSelection();
+    }
+}

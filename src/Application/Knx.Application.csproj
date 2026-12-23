@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Knx.Core/Knx.Core.csproj" />
+    <ProjectReference Include="../Diagnostics/Knx.Diagnostics.csproj" />
+  </ItemGroup>
+</Project>

@@ -221,3 +221,13 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# .NET、WPF 与本地验证产物
+[Bb]in/
+[Oo]bj/
+.vs/
+*.user
+*.suo
+*_wpftmp.csproj
+TestResults/
+artifacts/

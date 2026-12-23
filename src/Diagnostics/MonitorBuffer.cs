@@ -1,0 +1,84 @@
+using Knx.Core.Contracts;
+
+namespace Knx.Diagnostics;
+
+// 每页独立。按交付顺序追加，暂停只持有上次可见的有界快照。
+public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
+{
+    private readonly Queue<MonitorRecord> _history = new(capacity > 0 ? capacity : throw new ArgumentOutOfRangeException(nameof(capacity)));
+    private IReadOnlyList<MonitorRecord>? _frozen;
+    private Capture? _previous;
+    private long _pauseAppended, _pauseOverwritten;
+
+    public MonitorKind Kind => kind;
+    public int Capacity => capacity;
+    public int Count => _history.Count;
+    public bool Recording { get; private set; }
+    public bool Paused => _frozen != null;
+    public long Appended { get; private set; }
+    public long Errors { get; private set; }
+    public long Overwritten => Appended - Count;
+    public long AddedWhilePaused => Paused ? Appended - _pauseAppended : 0;
+    public long CoveredWhilePaused => Paused ? Overwritten - _pauseOverwritten : 0;
+    public long? LastResumeLoss { get; private set; }
+    public RecordFilter Filter { get; set; } = new();
+
+    public IReadOnlyList<MonitorRecord> Visible() => _frozen ?? _history.Where(Filter.Matches).ToArray();
+
+    public void SetRecording(bool recording) => Recording = recording;
+
+    public void Append(Frame frame, SampleInterpretation interpretation)
+    {
+        if (!Recording || (Kind == MonitorKind.Group && !frame.IsGroup)) return;
+        var next = frame.Capture;
+        TimeSpan? delta = _previous != null && _previous.Session.SessionId == next.Session.SessionId
+            && _previous.ClockId == next.ClockId ? next.OriginalTime - _previous.OriginalTime : null;
+        var row = new MonitorRecord(frame, interpretation, Kind, delta);
+        _previous = next;
+        if (Count == Capacity) _history.Dequeue();
+        _history.Enqueue(row);
+        Appended++;
+        if (row.Abnormal) Errors++;
+    }
+
+    public void Pause()
+    {
+        if (Paused) return;
+        _frozen = Visible();
+        _pauseAppended = Appended;
+        _pauseOverwritten = Overwritten;
+        LastResumeLoss = null;
+    }
+
+    public void Resume()
+    {
+        if (!Paused) return;
+        LastResumeLoss = CoveredWhilePaused;
+        _frozen = null;
+    }
+
+    public void Clear()
+    {
+        _history.Clear();
+        _previous = null;
+        if (Paused) _frozen = Array.Empty<MonitorRecord>();
+        Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
+        LastResumeLoss = null;
+    }
+
+    public bool Contains(CaptureKey key) => _history.Any(row => row.Capture.Key == key);
+
+    // 仅刷新显示解释。累计异常反映追加当时的诊断，原始字段与记录顺序不变。
+    public void Reinterpret(ushort target, bool withIndex, string? manual)
+    {
+        if (Kind != MonitorKind.Group) return;
+        int count = Count;
+        for (int i = 0; i < count; i++)
+        {
+            var row = _history.Dequeue();
+            if (row.Frame.Destination.Value == target)
+                row = row with { Interpretation = SampleInterpretation.From(row.Frame, withIndex, manual) };
+            _history.Enqueue(row);
+        }
+    }
+}

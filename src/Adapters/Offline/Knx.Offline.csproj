@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../Knx.Core/Knx.Core.csproj" />
+    <EmbeddedResource Include="../../../docs/m1/OFFLINE_CASES.csv" LogicalName="OFFLINE_CASES.csv" />
+  </ItemGroup>
+</Project>

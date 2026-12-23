@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Desktop/ViewModels/Knx.ViewModels.csproj" />
+    <ProjectReference Include="../../src/Adapters/Offline/Knx.Offline.csproj" />
+    <None Include="../../docs/m1/OFFLINE_CASES.csv" Link="cases.csv" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
