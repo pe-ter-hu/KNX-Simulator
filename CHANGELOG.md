@@ -2,6 +2,12 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-23 — M1 技术方案提请审查（未发布）
+
+- `docs/m1-boundary-review` 分支的 [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205) 新增 [M1-01～M1-05 审查稿](docs/m1/M1_REVIEW.md)、两幅静态布局图和 [20 条离线样例及预期](docs/m1/OFFLINE_CASES.csv)。
+- 建议使用 .NET 10 LTS SDK 10.0.405、Windows 11 专业版 25H2 x64 首测。列出两页操作、报文字段、会话、能力、确认层级和覆盖计数。保留既定的首轮延迟与完整性目标。
+- 同步更新 README.md、PROJECT_STATUS.md、TEST_REPORT.md 与 COMPATIBILITY.md。只核对设计资料，尚无功能测试或硬件实测结论。M1 待验证，未实施 M2～M7，未改架构原文。
+
 ## 2026-12-23 — 多对话开发工作流初始化（非软件发布）
 
 - 新增 CHAT_WORKFLOW.md，定义总控及模块对话分工、启动指令、交接格式和并行修改约束。
