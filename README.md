@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-[M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。M3～M7 待开发，等待用户单独授权启动 M3。Windows 11 目标机人工验证（100%、125%、150% 缩放、键盘、剪贴板、原生确认框）、独立链路及硬件禁发、十分钟持续负载与呈现延迟仍待验证。尚未发布软件。
+[M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。M3 在独立分支 `feature/m3-communication` 待验证，尚未合并或验收。M4～M7 待开发。Windows 11 目标机人工验证（100%、125%、150% 缩放、键盘、剪贴板、原生确认框）、独立链路及硬件禁发、十分钟持续负载与呈现延迟仍待验证。尚未发布软件。
 
 ## 运行桌面框架
 
@@ -23,15 +23,24 @@ dotnet run --project src/Desktop -c Release --no-build
 
 在总线页输入关键字 `5.001`。启用样例索引并输入完整 L 后，应仅有 L05、L08、L09。群组页手选或撤销 DPT 不会改变总线结果。关闭索引后重新载入并录完 L，仅 L09 自带此 DPT。
 
-[离线验收步骤与测试命令](docs/m2/ACCEPTANCE.md)覆盖列显示、筛选、异常帧、计数以及独立性。仅内置合成样例可用。真实网络、USB、读写、导出、历史文件回放、工程导入均未开放。
+[离线验收步骤与测试命令](docs/m2/ACCEPTANCE.md)覆盖列显示、筛选、异常帧、计数以及独立性。内置样例没有真实发送通道。历史文件回放、导出与工程导入尚未开放。
+
+## M3 分支的在线监视与验证
+
+- 默认离线启动。选择 IP 隧道、IP 路由或 KNX USB，点「刷新接口」，选择网卡或设备。隧道填写网关 IPv4，路由核对组播组，默认 224.0.23.12，两者 UDP 端口默认 3671。确认连接后，在需要的页签开始记录。
+- 桌面仅监视链路业务。连接、心跳、协议应答和 USB 能力查询仍由所选在线适配器处理。连接状态提示提供会话和协议计数。选中报文可查完整封装、偏移、捕获与解析时刻。断开保留记录，确认另开会话重置两页。
+- 在[复核单](docs/m3/ACCEPTANCE.md)查看自动化测试和独立 Windows 现场工具。现场工具只在显式确认后单次提交读写，不依赖 WPF。无真实网关或 ABB USB 兼容结论。当前范围及限制见[兼容性清单](COMPATIBILITY.md)。
 
 ## 工程结构
 
-| 位置 | M2 作用 |
+| 位置 | 作用 |
 |---|---|
 | [解决方案](KNX-Simulator.slnx)、[版本锁](global.json)、[公共属性](Directory.Build.props) | 桌面、逻辑和测试分开编译 |
 | [核心契约和样例解析](src/Knx.Core/)、[离线输入](src/Adapters/Offline/) | 从合成输入保留捕获键、原始字节、会话及字段证据 |
-| [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 离线切换、记录、筛选、解释、分段计数与有界缓存 |
+| [隧道](src/Adapters/Tunneling/)、[路由](src/Adapters/Routing/)、[共享 IP](src/Adapters/Ip/) | UDP 链路隧道与指定网卡组播，协议应答和业务输入分账 |
+| [USB 协议](src/Adapters/Usb/)、[Windows HID](src/Adapters/Usb.Windows/) | 读取能力并核验当前链路模式，单报告 cEMI，未实测设备不列为兼容 |
+| [通信测试](tests/M3.Tests/)、[现场工具](tests/M3.Probe/) | 本机 UDP 回环、模拟 HID 及交互式现场收发验证 |
+| [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 在线会话、发送校验、离线切换、记录、筛选、解释、分段计数与有界缓存 |
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
 | [无窗口测试](tests/M2.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 

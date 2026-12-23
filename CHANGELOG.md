@@ -2,6 +2,13 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-24 — M3 独立通信引擎首轮送审（分支待验证，未发布）
+
+- `feature/m3-communication` 从 `0fb0e3f` 开发。[首轮代码](https://github.com/pe-ter-hu/KNX-Simulator/commit/f1293ff5eed941a7a85a6fed6fd8dbc3ce5531f9)加入 Tunneling、Routing、USB 及 Windows HID、统一校验、在线工作区与双监视器接入。离线输入隔离，原 M2 测试和 M1 样例保留。
+- [异步修订](https://github.com/pe-ter-hu/KNX-Simulator/commit/57a50651fdd44c963ea86807e3888485f376dec1)修正 Windows 窗口验证中阻塞等待的问题。关闭窗口时等待释放，不在界面线程同步等待在线任务。
+- [最终代码](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f)在隧道应答前保留收到的原始交付，拒绝失效隧道及 USB 的后续发送，增加原端口回收及离线切换测试。
+- 解决方案共 15 个工程。新增无 WPF 的自动化与交互式现场工具。Windows 自动化不执行真实硬件试发。实测边界详见[测试报告](TEST_REPORT.md)与[复核单](docs/m3/ACCEPTANCE.md)。M4～M7 未启动。
+
 ## 2026-12-24 — M2 最终验收（未发布）
 
 - 00 第二轮复审通过，用户批准当前离线桌面框架范围及 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 合并。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
