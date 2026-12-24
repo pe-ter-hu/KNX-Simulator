@@ -107,7 +107,15 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public bool Contains(CaptureKey key) { lock (_sync) return _history.Any(row => row.Capture.Key == key); }
 
     // 仅刷新显示解释。累计异常反映追加当时的诊断，原始字段与记录顺序不变。
-    public void Reinterpret(ushort target, bool withIndex, string? manual)
+    public void Reinterpret(ushort target, bool withIndex, string? manual) =>
+        Replace(target, row => row.Capture.Session.Origin == Origin.Offline
+            ? SampleInterpretation.From(row.Frame, withIndex, manual) : row.Interpretation);
+
+    public void Reinterpret(Session session, ushort target, string? manual) =>
+        Replace(target, row => ReferenceEquals(row.Capture.Session, session)
+            ? row.Interpretation.Resolve(row.Frame, manual) : row.Interpretation);
+
+    private void Replace(ushort target, Func<MonitorRecord, SampleInterpretation> interpret)
     {
         lock (_sync)
         {
@@ -118,7 +126,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                 var row = _history.Dequeue();
                 if (row.Frame.Destination.Value == target)
                 {
-                    var next = SampleInterpretation.From(row.Frame, withIndex, manual);
+                    var next = interpret(row);
                     if (next != row.Interpretation)
                     {
                         row = row with { Interpretation = next };

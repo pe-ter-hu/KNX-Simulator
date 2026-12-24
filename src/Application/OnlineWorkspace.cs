@@ -14,6 +14,8 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     TimeSpan? retryDelay = null, int maxRetries = 3) : IMonitorWorkspace, IAsyncDisposable
 {
     private readonly Lock _state = new(), _dispatch = new();
+    public GroupIndex? Index { get; init; }
+    private readonly Dictionary<ushort, string> _overrides = [];
     private readonly Queue<SessionSummary> _completed = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _send = new(1, 1);
@@ -83,6 +85,22 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
         }
     }
 
+    // 手选只作用于本会话本目标。恢复时旧行保留其当时解释，旧选择不可操作新会话。
+    public bool SetSampleDpt(MonitorRecord row, string? manual)
+    {
+        lock (_dispatch)
+        {
+            if (Current is not { } session || !ReferenceEquals(session, row.Capture.Session) ||
+                row.Monitor != MonitorKind.Group || !row.Frame.IsGroup || Group.Paused ||
+                !Group.Contains(row.Capture.Key) || row.Frame.Destination.Value is not ushort target ||
+                (manual != null && GroupDpt.Bits(manual) == null)) return false;
+            if (manual == null) _overrides.Remove(target);
+            else _overrides[target] = manual;
+            Group.Reinterpret(session, target, manual);
+            return true;
+        }
+    }
+
     private void Drain(LinkStream stream)
     {
         var reader = stream.Reader;
@@ -91,10 +109,14 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
             var frame = FrameDecoder.Decode(capture);
             Interlocked.Increment(ref _parsed);
             if (frame.Status != ParseStatus.完整) Interlocked.Increment(ref _parseErrors);
-            var original = SampleInterpretation.From(frame, false);
+            var original = SampleInterpretation.FromIndex(frame, Index);
             if (capture.Session.Capabilities.LinkFrames == Support.Yes) Bus.Append(frame, original);
             if (frame.IsGroup && capture.Session.Capabilities.ParallelViews == Support.Yes)
-                Group.Append(frame, original);
+            {
+                var view = frame.Destination.Value is ushort target && _overrides.TryGetValue(target, out var dpt)
+                    ? SampleInterpretation.FromIndex(frame, Index, dpt) : original;
+                Group.Append(frame, view);
+            }
         }
     }
 
@@ -159,6 +181,7 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     stream = new(profile, log, Guid.NewGuid(), attempt.Token, queueCapacity);
                     lock (_dispatch)
                     {
+                        _overrides.Clear();
                         _stream = stream;
                         _parsed = _parseErrors = 0;
                         if (profile.Capabilities.LinkFrames != Support.Yes) Bus.SetRecording(false);

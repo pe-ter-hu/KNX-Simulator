@@ -34,6 +34,7 @@
     <Project Path="src/Diagnostics/Knx.Diagnostics.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/M4.Tests/M4.Tests.csproj" />
     <Project Path="tests/M3.Probe/M3.Probe.csproj" />
     <Project Path="tests/M3.Tests/M3.Tests.csproj" />
     <Project Path="tests/M2.Tests/M2.Tests.csproj" />
