@@ -2,6 +2,17 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-24 — M3 第二轮技术复审（分支待验证，未发布）
+
+[首轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1a645c69517ca607637c0ed60a9556fc6def9355) 后，00 对 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 给出有条件认可。[本轮代码 819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) 继续使用 `feature/m3-communication`。
+
+- M3-F01 主动断开后在 1 秒总期限内校验断开响应。区分本地资源释放、对端发起、网关确认、非零状态、超时与通信异常。
+- M3-F02 中断及恢复期间，两页分别保留已开启的记录意图并允许停止。恢复后仅继续仍开启且接口能力允许的记录。
+- M3-F03 分离 Routing 共享监听端口和独占发送端口。同机其他程序以相同地址、端口或相同内容发送的合法指示仍可记录。
+- M3-D01 维持 ACK 超时停止该通道、交付未知、原业务请求不重传的策略。与同序号重传流程的差异继续保留，未经用户批准不调整。
+- M3-S01～S04 保留最近八个已结束会话的摘要，识别 Busy 与 Lost Message 诊断，统一并发收发的取时和编号，解除 Windows 回归对指定分支名的依赖。
+- 增加 10 组测试并扩展实际 WPF 窗口检查。原 33 组和 400 项字段断言保留。见[修订前后对照](TEST_REPORT.md)及[复核单](docs/m3/ACCEPTANCE.md)。
+
 ## 2026-12-24 — M3 独立通信引擎首轮送审（分支待验证，未发布）
 
 - `feature/m3-communication` 从 `0fb0e3f` 开发。[首轮代码](https://github.com/pe-ter-hu/KNX-Simulator/commit/f1293ff5eed941a7a85a6fed6fd8dbc3ce5531f9)加入 Tunneling、Routing、USB 及 Windows HID、统一校验、在线工作区与双监视器接入。离线输入隔离，原 M2 测试和 M1 样例保留。
