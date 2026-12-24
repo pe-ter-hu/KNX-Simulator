@@ -2,7 +2,11 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
-## 2026-12-24 — M3 第二轮技术复审（分支待验证，未发布）
+## 2026-12-24 — M3 软件阶段验收（未发布）
+
+[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。仅准备 M4 交接。
+
+## 2026-12-24 — M3 第二轮技术复审（历史记录）
 
 [首轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1a645c69517ca607637c0ed60a9556fc6def9355) 后，00 对 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 给出有条件认可。[本轮代码 819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) 继续使用 `feature/m3-communication`。
 

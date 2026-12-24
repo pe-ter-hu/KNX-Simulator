@@ -2,7 +2,11 @@
 
 更新时间：2026-12-24
 
-## 2026-12-24 · 03 M3 第二轮技术复审（分支待验证）
+## 2026-12-24 · 00 M3 软件阶段验收
+
+2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。00 在 Linux x64 使用 SDK 10.0.405 独立复测 819f713，Release 15 个工程零警告、零错误。M2 18/18、M3 25/25，20 条样例 400 项一致。首轮 2db355f 加入六组对照后 15/21，六组均检出原缺陷。Windows Server 2025 实际窗口证据见[运行 #8](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259)。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
+
+## 2026-12-24 · 03 M3 第二轮技术复审（历史记录）
 
 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 继续使用 `feature/m3-communication`，main 基线 `0fb0e3f`。首轮交接 `1a645c6` 至 [修订代码 819f71316672955ce730e28e2729e52bc41f09e7](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) 的[文件差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/1a645c69517ca607637c0ed60a9556fc6def9355...819f71316672955ce730e28e2729e52bc41f09e7)可直接核对。原架构、M1 方案与离线 CSV、`tests/M2.Tests` 和在线发送校验策略均未改动。命令和测试步骤见[复核单](docs/m3/ACCEPTANCE.md)。
 
