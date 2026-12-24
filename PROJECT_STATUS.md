@@ -4,8 +4,9 @@
 
 - 项目状态：M1 通过；M2 离线桌面框架第二轮技术复审及用户最终验收通过（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
 - 规划版本：V2.0～V3.0；当前软件版本：未发布。
-- 第一阶段：2/7 个里程碑通过（按节点计约 28.6%，不代表软件功能完成比例）。
-- 下一步：M2 向 M3 交接准备完成，等待用户单独授权启动 M3。M3～M7 均待开发。
+- 第一阶段：3/7 个里程碑通过（按节点计约 42.9%，不代表软件功能完成比例）。
+- [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)：2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
+- 真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。M4 待用户在 04 对话启动，M4～M7 未开发。
 
 ## 第一阶段里程碑
 
@@ -13,7 +14,7 @@
 |---|---|---|---|
 | M1 | 固定技术版本、界面布局、报文字段、会话状态和测试样例 | 同一批离线样例明确两种视图预期记录 | 通过 |
 | M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 通过 |
-| M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 待开发 |
+| M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 软件阶段通过，实机待验证 |
 | M4 | 群组读写响应、DPT、原始值、定位和导出 | 已知报文逐字段核对，暂停时接收计数仍增长 | 待开发 |
 | M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 待开发 |
 | M6 | 工程与产品文件只读解析及索引关联 | 正常、空工程、缺地址、冲突、损坏和加密场景核对 | 待开发 |
@@ -62,8 +63,36 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 | 2026-12-23 | 02 · M2 桌面 UI 框架 | 解决方案、双页交互、离线会话、自动化测试与人工复核单 | 根工程配置、src、tests、.github/workflows、docs/m2、五份管理文档 | feature/m2-desktop / [9593c32](https://github.com/pe-ter-hu/KNX-Simulator/commit/9593c32cea22eb96facdd6c6297b912f36efc422)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [11 组离线测试及 WPF 回归](TEST_REPORT.md) | Windows 11 人工与独立链路证据待补 | 00 审查，待验证 |
 | 2026-12-23 | 02 · M2 第二轮复审 | 修订 F01、F02，落实 S01～S04 | src 8 文件，tests 3 文件，五份根文档及复核单 | feature/m2-desktop / [9d6bb4b](https://github.com/pe-ter-hu/KNX-Simulator/commit/9d6bb4bc8888c9cff7ad0df7da9a86760aced95f)，[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 未合并 | [18 组与 Windows WPF 验证](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51371555846) | Windows 11 人工、独立观测和持续负载未验 | 00 复审，M2 待验证 |
 | 2026-12-24 | 00 · M2 最终验收 | F01、F02 关闭，S01～S04 认可 | 五份根文档、离线复核单 | [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)，验收依据 `a6c4d12`（代码 `9d6bb4b`） | [独立复测及 Windows 记录](TEST_REPORT.md)，18/18、400 项一致 | 目标机、独立链路、持续性能待验证 | 等待单独授权启动 M3 |
+| 2026-12-24 | 03 · M3-01～09 | 通信核心、三种适配、会话与双页接入、自动化和现场验证工具 | 解决方案、src、tests、工作流、docs/m3 及五份根文档 | feature/m3-communication / [2db355f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f)，未合并 | [软件验证](TEST_REPORT.md) | 三类硬件、真实禁发、Windows 11 待验证 | 提交 00 技术审查 |
+| 2026-12-24 | 03 · M3 第二轮技术复审 | 修订 F01～F03，保留 D01 策略，处理 S01～S04 | 核心、三种适配、应用、桌面、测试、现场工具、工作流及六份文档 | feature/m3-communication / [819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) / [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)，未合并 | [对照与复测](TEST_REPORT.md)，43/43，400 项一致，[Windows #8](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259) 通过 | 实机、目标机、独立禁发及性能待验证，D01 保留差异 | 请求 00 第二轮技术复审 |
 
-### 2026-12-24 · 00 → 03 · M2 最终验收与 M3 交接准备
+### 2026-12-24 · 00 → 04 · M3 软件验收与 M4 交接准备
+
+2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。代码 [819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7)，交接 [84cfe14](https://github.com/pe-ter-hu/KNX-Simulator/commit/84cfe14deec3fe0c99fc3c096284ec7672b0d986)，分支 feature/m3-communication，[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)。00 仅更新 PROJECT_STATUS.md、README.md、CHANGELOG.md、TEST_REPORT.md、COMPATIBILITY.md、docs/m3/ACCEPTANCE.md。
+
+00 在 Linux x64 使用 SDK 10.0.405 独立复测 819f713，Release 15 个工程零警告、零错误。M2 18/18、M3 25/25，20 条样例 400 项一致。首轮 2db355f 加入六组对照后 15/21，六组均检出原缺陷。Windows Server 2025 实际窗口证据见[运行 #8](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259)。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。现场验证按 [M3 复核单](docs/m3/ACCEPTANCE.md) 分接口补证。
+
+04 获授权后从包含 PR #4 的最新 main 建独立分支，复用通信契约和双页独立记录，落实组读写与响应、DPT、原始值、筛选、定位和导出。逐字段核对已知报文，暂停显示时接收计数继续增长。保留离线禁发和旧会话隔离。共享文件改动先与 00 协调，勿并行修改。
+
+### 2026-12-24 · 03 → 00 · M3 第二轮正式技术复审申请（历史记录）
+
+1. **阶段与版本**　00 对首轮代码 [2db355f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f) 及交接 [1a645c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/1a645c69517ca607637c0ed60a9556fc6def9355) 给出有条件认可，要求修订后复审。基线 main `0fb0e3f`，原分支 `feature/m3-communication`，本轮代码 [819f71316672955ce730e28e2729e52bc41f09e7](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7)。本条随文档另行提交。M3 待验证，未合并，未发布。
+2. **必须修改项**　[隧道](src/Adapters/Tunneling/TunnelingAdapter.cs)等待并核验 0x020A，分列本地和网关释放结果。[双页记录](src/Desktop/ViewModels/MonitorViewModel.cs)在中断或恢复时允许独立停止。[路由](src/Adapters/Routing/RoutingAdapter.cs)共享监听端口，另建独占发送端点。只过滤自身环回。三项均申请复核，关闭结论由 00 给出。
+3. **协议与改善**　D01 保持原业务请求在 ACK 超时后不自动重传，协议符合性限制保留。S01～S04 涉及会话摘要、Busy 与 Lost Message 诊断、并发收发时序与持续回归。完整[代码及测试文件清单](https://github.com/pe-ter-hu/KNX-Simulator/compare/1a645c69517ca607637c0ed60a9556fc6def9355...819f71316672955ce730e28e2729e52bc41f09e7)、[复核单](docs/m3/ACCEPTANCE.md)和[变更记录](CHANGELOG.md)可交叉核验。
+4. **证据**　[六个对照用例](tests/M3.Tests/FirstReview.cs)在首轮代码上全部检出问题。修订后原 33 组与新增 10 组均通过，400 项断言保留。Debian 13 和 Windows Server 2025 各构建 15 工程，警告和错误均为 0。Windows 实际窗口使用模拟接口验证两页停录。详见[测试报告](TEST_REPORT.md)及[作业日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259/job/159048576787)。
+5. **未完成与依赖**　真实 IP 隧道与路由、ABB USB、独立禁发、Windows 11 目标机及性能仍需现场环境和独立观测。无实机型号通过。Routing 控制报文仅提供诊断。见[兼容性清单](COMPATIBILITY.md)。当前软件复审无需启动其他模块。
+6. **正式申请**　请 00 在原 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 按复核单独立验证 M3-F01～F03，评定 M3-S01～S04 并确认 M3-D01 的限制记录。仅申请第二轮技术复审，暂不合并 main，不启动 M4～M7。
+
+### 2026-12-24 · 03 → 00 · M3 首轮正式技术审查申请（历史记录）
+
+1. **授权与版本**　以 main [0fb0e3f](https://github.com/pe-ter-hu/KNX-Simulator/commit/0fb0e3fe72cf6b0e9e851b63ec461a6cd5376fe4) 为基线。独立分支 `feature/m3-communication`。首次实现 `f1293ff`，WPF 异步等待修订 `57a5065`，最终代码 [2db355f575739bf0203a158e6589869b11ab0c9f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f)。文档另作交接提交。M3 待验证，未合并、未发布。
+2. **M3-01～07**　[核心契约和解析](src/Knx.Core/)、[接口适配](src/Adapters/)及[应用协调](src/Application/)分离。完整捕获、能力来源、独立协议日志、单次许可、旧会话隔离、心跳与断开恢复。在线工作区和离线样例分开，未修改已批准架构及 M1 交付。
+3. **M3-08～09**　[桌面](src/Desktop/)接入选择、连接、双页独立监视和释放。[诊断](src/Diagnostics/)保留受限值与跨会话时间边界。原 M2 无窗口测试未改。扩展 [WPF 验证](tests/M2.Windows/)，新增 [M3 自动化](tests/M3.Tests/)和[现场工具](tests/M3.Probe/)，更新解决方案及 Windows 工作流。文件与复核入口见[复核单](docs/m3/ACCEPTANCE.md)。
+4. **证据**　[测试报告](TEST_REPORT.md)按 Debian、Windows Server、模拟及硬件分别记录。保留 18 组及 400 项字段断言。新增 15 组协议、回环、模拟设备、切换和禁发验证。首次 Windows 等待超时及后续重跑单列。
+5. **限制**　[兼容性清单](COMPATIBILITY.md)未登记任何实机型号通过。USB 仅接入当前激活 cEMI 的单报告链路设备。隧道超时未隐式重发，协议差异需复核。桌面未开放群组主动操作，独立工具可显式确认单次试发。历史回放仅验证发送门禁。Windows 11 人工、独立链路与物理禁发、十分钟呈现延迟及八小时稳定性继续待验证。
+6. **申请**　请 00 独立核验代码、模块边界、三种接口的证据层级、异常帧与会话切换，给出首轮审查意见。当前仅申请技术审查，不申请硬件验收或合并。M4～M7 未启动。
+
+### 2026-12-24 · 00 → 03 · M2 最终验收与 M3 交接准备（历史记录）
 
 - **批准范围**　离线桌面框架。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。用户批准合并 PR #3，尚未授权 M3 开发。
 - **交付基线**　M2 修订代码 `9d6bb4b`、最终交接 `a6c4d12`，PR #3 已合并，合并 SHA [`759f240`](https://github.com/pe-ter-hu/KNX-Simulator/commit/759f24015920f0c1ac7f4b629621996c1dd7e00f)。正式开发以 main 最新版本为准。

@@ -2,6 +2,28 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-24 — M3 软件阶段验收（未发布）
+
+[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。仅准备 M4 交接。
+
+## 2026-12-24 — M3 第二轮技术复审（历史记录）
+
+[首轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1a645c69517ca607637c0ed60a9556fc6def9355) 后，00 对 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 给出有条件认可。[本轮代码 819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) 继续使用 `feature/m3-communication`。
+
+- M3-F01 主动断开后在 1 秒总期限内校验断开响应。区分本地资源释放、对端发起、网关确认、非零状态、超时与通信异常。
+- M3-F02 中断及恢复期间，两页分别保留已开启的记录意图并允许停止。恢复后仅继续仍开启且接口能力允许的记录。
+- M3-F03 分离 Routing 共享监听端口和独占发送端口。同机其他程序以相同地址、端口或相同内容发送的合法指示仍可记录。
+- M3-D01 维持 ACK 超时停止该通道、交付未知、原业务请求不重传的策略。与同序号重传流程的差异继续保留，未经用户批准不调整。
+- M3-S01～S04 保留最近八个已结束会话的摘要，识别 Busy 与 Lost Message 诊断，统一并发收发的取时和编号，解除 Windows 回归对指定分支名的依赖。
+- 增加 10 组测试并扩展实际 WPF 窗口检查。原 33 组和 400 项字段断言保留。见[修订前后对照](TEST_REPORT.md)及[复核单](docs/m3/ACCEPTANCE.md)。
+
+## 2026-12-24 — M3 独立通信引擎首轮送审（分支待验证，未发布）
+
+- `feature/m3-communication` 从 `0fb0e3f` 开发。[首轮代码](https://github.com/pe-ter-hu/KNX-Simulator/commit/f1293ff5eed941a7a85a6fed6fd8dbc3ce5531f9)加入 Tunneling、Routing、USB 及 Windows HID、统一校验、在线工作区与双监视器接入。离线输入隔离，原 M2 测试和 M1 样例保留。
+- [异步修订](https://github.com/pe-ter-hu/KNX-Simulator/commit/57a50651fdd44c963ea86807e3888485f376dec1)修正 Windows 窗口验证中阻塞等待的问题。关闭窗口时等待释放，不在界面线程同步等待在线任务。
+- [最终代码](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f)在隧道应答前保留收到的原始交付，拒绝失效隧道及 USB 的后续发送，增加原端口回收及离线切换测试。
+- 解决方案共 15 个工程。新增无 WPF 的自动化与交互式现场工具。Windows 自动化不执行真实硬件试发。实测边界详见[测试报告](TEST_REPORT.md)与[复核单](docs/m3/ACCEPTANCE.md)。M4～M7 未启动。
+
 ## 2026-12-24 — M2 最终验收（未发布）
 
 - 00 第二轮复审通过，用户批准当前离线桌面框架范围及 [PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3) 合并。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。

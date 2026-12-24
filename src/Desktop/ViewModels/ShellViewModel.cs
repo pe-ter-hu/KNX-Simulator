@@ -8,57 +8,173 @@ public sealed class ShellViewModel : Bindable
 {
     private readonly OfflineWorkspace _workspace;
     private readonly Func<string, bool> _confirm;
+    private readonly ILinkProvider? _provider;
+    private OnlineWorkspace? _live;
+    private string _notice = "";
+    private string _lastReleaseWarning = "";
+    private bool _busy, _closed;
+    private (ConnectionStatus?, long, long, long, long, bool, bool) _last;
+    public Task Pending { get; private set; } = Task.CompletedTask;
 
-    public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm)
+    public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null)
     {
         _workspace = workspace;
         _confirm = confirm;
+        _provider = provider;
+        Sources = provider == null ? ["离线 L · 链路", "离线 R · 模拟独占"] :
+            ["离线 L · 链路", "离线 R · 模拟独占", "IP · Tunneling", "IP · Routing", "KNX USB"];
         Group = new(workspace, MonitorKind.Group);
         Bus = new(workspace, MonitorKind.Bus);
-        Load = new(Open);
-        End = new(() => { workspace.End(); Update(); }, () => workspace.Current != null);
-        ExitExclusive = new(Exit, () => Exclusive);
+        Load = new(() => Pending = SwitchAsync(false), () => !_busy && !_closed && SourceIndex >= 0);
+        End = new(() => Pending = SwitchAsync(true), () => !_busy &&
+            (workspace.Current != null || _live != null && _live.Status.State != ConnectionState.未连接));
+        RefreshPorts = new(Enumerate, () => SelectingLive && !_busy);
+        ExitExclusive = new(Exit, () => Exclusive && !_busy);
         Step = new(() => Inject(1), () => workspace.Remaining > 0);
         Fill = new(() => Inject(workspace.Remaining), () => workspace.Remaining > 0);
     }
 
     public MonitorViewModel Group { get; }
     public MonitorViewModel Bus { get; }
-    public string[] Sources { get; } = ["离线 L · 链路", "离线 R · 模拟独占"];
-    public int SourceIndex { get => field; set => Set(ref field, value); }
+    public string[] Sources { get; }
+    public int SourceIndex
+    {
+        get => field;
+        set
+        {
+            if (_busy || value < 0 || value >= Sources.Length || !Set(ref field, value)) return;
+            Ports = [];
+            SelectedPort = null;
+            Remote = value == 3 ? "224.0.23.12" : "";
+            UdpPort = "3671";
+            _notice = "";
+            Notify("");
+            RefreshPorts.Refresh();
+        }
+    }
+    public bool CanSelect => !_busy;
+    public bool SelectingLive => SourceIndex >= 2;
+    public bool SelectingIp => SourceIndex is 2 or 3;
+    public bool ShowIndex => !SelectingLive;
+    public bool ShowOffline => _live == null;
+    public string LoadLabel => SelectingLive ? "连接接口" : "载入会话";
+    public string EndpointLabel => SourceIndex == 3 ? "组播地址" : "网关地址";
+    public IReadOnlyList<PortChoice> Ports { get; private set; } = [];
+    public PortChoice? SelectedPort { get => field; set => Set(ref field, value); }
+    public string Remote { get => field; set => Set(ref field, value); } = "";
+    public string UdpPort { get => field; set => Set(ref field, value); } = "3671";
     public bool IncludeIndex { get => field; set => Set(ref field, value); } = true;
     public int ActiveTab { get => field; set => Set(ref field, value); }
     public bool Exclusive => _workspace.Current?.Mode == Mode.BusMonitor;
-    public string State => _workspace.Current is not { } s ? "未连接  ·  禁止发送" :
+    public string State => _live != null ? $"{_live.Status.State}  ·  桌面仅监视" :
+        _workspace.Current is not { } s ? "未连接  ·  禁止发送" :
         $"离线就绪  ·  {s.Snapshot}  ·  {(Exclusive ? "模拟独占" : "链路")}  ·  禁止发送";
-    public string SessionInfo => _workspace.Current is not { } s ? _workspace.SendRestriction :
+    public string SessionInfo => _live != null ?
+        $"{_live.Status.Detail}\n{_live.Current?.SessionId}  ·  最近中断 {_live.LastFault}\n" +
+        $"解析 {_live.Parsed}，异常 {_live.ParseErrors}，协议事件 {_live.Protocol.Count}，协议异常 {_live.Protocol.Errors}，恢复 {_live.Recoveries}" +
+        PreviousSession(_live) + _lastReleaseWarning :
+        _workspace.Current is not { } s ? _workspace.SendRestriction :
         $"{s.Origin} / {s.Mode}  {s.SessionId}\n能力依据为内置样例 {s.Snapshot}，仅供离线诊断。\n" +
         (s.Mode == Mode.Link ? "仅链路帧，无物理 ACK 证据。" : "仅模拟总线独占，ACK 只来自独立短帧。") +
-        $"\n{_workspace.SendRestriction}";
-    public string IndexState => _workspace.Current == null ? "未载入" : _workspace.WithIndex ? "样例只读索引" : "无工程";
-    public string Message => _workspace.Message;
+        $"\n{_workspace.SendRestriction}" + _lastReleaseWarning;
+    private static string PreviousSession(OnlineWorkspace live)
+    {
+        if (live.CompletedSessions.LastOrDefault() is not { } last) return "";
+        return $"\n已结束 {last.Session.SessionId} · {last.EndReason}\n" +
+            $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
+            $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
+    }
+    public string IndexState => _live != null ? "无工程" : _workspace.Current == null ? "未载入" :
+        _workspace.WithIndex ? "样例只读索引" : "无工程";
+    public string Message => _notice != "" ? _notice : _live?.Status.Detail ?? _workspace.Message;
     public string Remaining => $"剩余 {_workspace.Remaining} 条";
     public ActionCommand Load { get; }
     public ActionCommand End { get; }
+    public ActionCommand RefreshPorts { get; }
     public ActionCommand ExitExclusive { get; }
     public ActionCommand Step { get; }
     public ActionCommand Fill { get; }
+    private Transport Kind => SourceIndex switch { 2 => Transport.Tunneling, 3 => Transport.Routing, _ => Transport.Usb };
 
-    private void Open()
+    private void Enumerate()
     {
-        bool raw = SourceIndex == 1;
-        string reminder = raw ? "R 仅模拟总线独占，群组页将停止接收。\n" : "";
-        if (raw || _workspace.Current != null || _workspace.Group.Count + _workspace.Bus.Count > 0)
+        SelectedPort = null;
+        Ports = [];
+        try
         {
-            if (!_confirm(reminder + "新会话将重置两页记录、筛选和计数，且默认停止记录。继续载入？"))
+            Ports = _provider!.List(Kind);
+            _notice = Ports.Count == 0 ? "未找到可用接口，请检查设备或网卡。" : "请选择接口，再点击连接。";
+        }
+        catch (Exception error) { _notice = $"枚举失败。{error.Message}"; }
+        Update();
+    }
+
+    private async Task SwitchAsync(bool end)
+    {
+        LinkOptions? options = null;
+        bool raw = SourceIndex == 1;
+        bool index = IncludeIndex;
+        if (!end)
+        {
+            if (SelectingLive)
             {
-                SourceIndex = Exclusive ? 1 : 0;
-                if (_workspace.Current != null) IncludeIndex = _workspace.WithIndex;
-                return;
+                int port = 3671;
+                if (SelectedPort == null || !Ports.Contains(SelectedPort) ||
+                    SelectingIp && (Remote.Length == 0 || !int.TryParse(UdpPort, out port) || port is < 1 or > 65535))
+                {
+                    _notice = "请刷新并选择接口，检查地址和 UDP 端口。";
+                    Update();
+                    return;
+                }
+                options = new(Kind, SelectedPort.Id, Remote, port);
+            }
+            string reminder = raw ? "R 仅模拟总线独占，群组页将停止接收。\n" :
+                options != null ? $"将连接 {SelectedPort!.Label} {options.Remote}，桌面仅监视。\n" : "";
+            if (raw || options != null || _live != null || _workspace.Current != null || _workspace.Group.Count + _workspace.Bus.Count > 0)
+            {
+                if (!_confirm(reminder + "新会话将重置两页记录、筛选和计数，且默认停止记录。继续载入？"))
+                {
+                    if (_live == null)
+                    {
+                        SourceIndex = Exclusive ? 1 : 0;
+                        if (_workspace.Current != null) IncludeIndex = _workspace.WithIndex;
+                    }
+                    return;
+                }
             }
         }
-        if (_workspace.Open(raw ? Mode.BusMonitor : Mode.Link, IncludeIndex, true)) ActiveTab = raw ? 1 : 0;
+        _busy = true;
+        _notice = "";
         Update();
+        try
+        {
+            if (_live != null)
+            {
+                await _live.DisposeAsync();
+                if (_live.ReleaseFailed || _closed || end) return;
+                _lastReleaseWarning = _live.Protocol.Release is { Outcome: ReleaseOutcome.已拒绝 or
+                    ReleaseOutcome.超时 or ReleaseOutcome.通信异常 } release ? $"\n上次连接已释放本地资源。{release.Detail}" : "";
+                _live = null;
+            }
+            if (end) { _workspace.End(); return; }
+            if (options != null)
+            {
+                _workspace.End();
+                _live = new(_provider!, options);
+                Group.Use(_live);
+                Bus.Use(_live);
+                _live.Connect();
+                ActiveTab = 0;
+            }
+            else
+            {
+                Group.Use(_workspace);
+                Bus.Use(_workspace);
+                if (_workspace.Open(raw ? Mode.BusMonitor : Mode.Link, index, true)) ActiveTab = raw ? 1 : 0;
+            }
+        }
+        catch (Exception error) { _notice = $"切换失败。{error.Message}"; }
+        finally { _busy = false; Update(); }
     }
 
     private void Exit()
@@ -78,16 +194,35 @@ public sealed class ShellViewModel : Bindable
         if (_workspace.Advance(session, count)) Update();
     }
 
+    public void RefreshLive()
+    {
+        if (_live == null || _closed) return;
+        var now = (_live.Status, _live.Parsed, _live.Protocol.Count, _live.Dropped,
+            _live.Bus.Appended + _live.Group.Appended, _live.Bus.Recording, _live.Group.Recording);
+        if (_last == now) return;
+        _last = now;
+        Update();
+    }
+
     private void Update()
     {
         Group.Update();
         Bus.Update();
         Notify("");
+        Load.Refresh();
         End.Refresh();
+        RefreshPorts.Refresh();
         ExitExclusive.Refresh();
         Step.Refresh();
         Fill.Refresh();
     }
 
-    public void Close() => _workspace.End();
+    public void Close() => CloseAsync().GetAwaiter().GetResult();
+
+    public async Task CloseAsync()
+    {
+        _closed = true;
+        _workspace.End();
+        if (_live != null) await _live.DisposeAsync().ConfigureAwait(false);
+    }
 }

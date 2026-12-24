@@ -11,5 +11,8 @@
   <ItemGroup>
     <ProjectReference Include="ViewModels/Knx.ViewModels.csproj" />
     <ProjectReference Include="../Adapters/Offline/Knx.Offline.csproj" />
+    <ProjectReference Include="../Adapters/Tunneling/Knx.Tunneling.csproj" />
+    <ProjectReference Include="../Adapters/Routing/Knx.Routing.csproj" />
+    <ProjectReference Include="../Adapters/Usb.Windows/Knx.Usb.Windows.csproj" />
   </ItemGroup>
 </Project>

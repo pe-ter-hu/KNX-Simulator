@@ -6,6 +6,21 @@
   <Folder Name="/src/Adapters/Offline/">
     <Project Path="src/Adapters/Offline/Knx.Offline.csproj" />
   </Folder>
+  <Folder Name="/src/Adapters/Ip/">
+    <Project Path="src/Adapters/Ip/Knx.Ip.csproj" />
+  </Folder>
+  <Folder Name="/src/Adapters/Tunneling/">
+    <Project Path="src/Adapters/Tunneling/Knx.Tunneling.csproj" />
+  </Folder>
+  <Folder Name="/src/Adapters/Routing/">
+    <Project Path="src/Adapters/Routing/Knx.Routing.csproj" />
+  </Folder>
+  <Folder Name="/src/Adapters/Usb/">
+    <Project Path="src/Adapters/Usb/Knx.Usb.csproj" />
+  </Folder>
+  <Folder Name="/src/Adapters/Usb.Windows/">
+    <Project Path="src/Adapters/Usb.Windows/Knx.Usb.Windows.csproj" />
+  </Folder>
   <Folder Name="/src/Application/">
     <Project Path="src/Application/Knx.Application.csproj" />
   </Folder>
@@ -19,6 +34,8 @@
     <Project Path="src/Diagnostics/Knx.Diagnostics.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/M3.Probe/M3.Probe.csproj" />
+    <Project Path="tests/M3.Tests/M3.Tests.csproj" />
     <Project Path="tests/M2.Tests/M2.Tests.csproj" />
     <Project Path="tests/M2.Windows/M2.Windows.csproj" />
   </Folder>

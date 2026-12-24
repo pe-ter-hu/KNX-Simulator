@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Adapters/Tunneling/Knx.Tunneling.csproj" />
+    <ProjectReference Include="../../src/Adapters/Routing/Knx.Routing.csproj" />
+    <ProjectReference Include="../../src/Adapters/Usb/Knx.Usb.csproj" />
+    <ProjectReference Include="../../src/Adapters/Offline/Knx.Offline.csproj" />
+    <ProjectReference Include="../../src/Desktop/ViewModels/Knx.ViewModels.csproj" />
+  </ItemGroup>
+</Project>

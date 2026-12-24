@@ -10,11 +10,12 @@ public sealed class RowViewModel(MonitorRecord row)
     private Sample Input => Capture.Input;
     private SampleInterpretation Info => row.Interpretation;
     private bool IsGroup => row.Monitor == MonitorKind.Group;
-    private string Limit => Frame.Source.Limited ? "（受限）" : "";
+    private string Limit => Frame.Source.Limited || Frame.Priority.Limited ? "（受限）" : "";
     public MonitorRecord Record => row;
     public ulong Sequence => Capture.Sequence;
-    public string Time => DateTime.Today.Add(Capture.OriginalTime).ToString("HH:mm:ss.fff");
-    public string Direction => Input.Direction == Core.Contracts.Direction.TX ? "TX 历史" : Input.Direction.ToString();
+    private bool Live => Capture.Session.Origin == Origin.Online;
+    public string Time => Live ? Capture.CapturedAt.ToString("HH:mm:ss.fff") : DateTime.Today.Add(Capture.OriginalTime).ToString("HH:mm:ss.fff");
+    public string Direction => !Live && Input.Direction == Core.Contracts.Direction.TX ? "TX 历史" : Input.Direction.ToString();
     public string Source => row.Source + (Frame.Source.Limited ? "*" : "");
     public string Target => row.Target + (Frame.Destination.Limited ? "*" : "");
     public string SourceName => Info.SourceName;
@@ -25,7 +26,7 @@ public sealed class RowViewModel(MonitorRecord row)
     public string Priority => Frame.Priority.Text;
     public string Hop => Frame.HopCount.Text;
     public string Apdu => Frame.Hex(Frame.Apdu);
-    public string Interface => "离线 " + Capture.Session.InterfaceId;
+    public string Interface => Live ? Capture.Session.InterfaceId : "离线 " + Capture.Session.InterfaceId;
     public string FrameType => row.FrameType;
     public string Repeat => row.Repeat + (Frame.Repeated.Limited ? "（受限）" : "");
     public string Confirmation => row.Confirmation;
@@ -60,5 +61,6 @@ public sealed class RowViewModel(MonitorRecord row)
     }
     public string Trace => $"本地捕获 {Capture.CapturedAt:yyyy-MM-dd HH:mm:ss.fff zzz}    {Capture.Session.Origin} / {Capture.Session.Mode}\n" +
         $"单调时钟 {Capture.ClockId}    T0 {Capture.T0}    T1 {Frame.T1}    频率 {Capture.Frequency} Hz\n" +
-        $"会话 {Capture.Session.SessionId}    序号 {Sequence}    样例相对时间 +{Input.RelativeMs} ms";
+        $"会话 {Capture.Session.SessionId}    序号 {Sequence}" +
+        (Live ? $"    cEMI 偏移 {Capture.LinkOffset}，长度 {Capture.LinkLength} 字节" : $"    样例相对时间 +{Input.RelativeMs} ms");
 }

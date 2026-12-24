@@ -6,7 +6,7 @@ namespace Knx.ViewModels;
 
 public sealed class MonitorViewModel : Bindable
 {
-    private readonly OfflineWorkspace _workspace;
+    private IMonitorWorkspace _workspace;
     // 按不可变的记录实例复用。解释改变时记录会替换，旧记录被覆盖后可随快照一起回收。
     private readonly ConditionalWeakTable<MonitorRecord, RowViewModel> _rowViews = new();
     private MonitorBuffer _buffer;
@@ -15,15 +15,16 @@ public sealed class MonitorViewModel : Bindable
     private RowViewModel? _selected;
     private string _address = "", _keyword = "", _service = "全部服务", _direction = "全部方向";
 
-    public MonitorViewModel(OfflineWorkspace workspace, MonitorKind kind)
+    public MonitorViewModel(IMonitorWorkspace workspace, MonitorKind kind)
     {
         _workspace = workspace;
         IsGroup = kind == MonitorKind.Group;
         _buffer = Buffer;
         Columns = IsGroup ? ColumnOption.Group() : ColumnOption.Bus();
-        Record = new(() => { workspace.Record(kind, !Recording); Update(); }, () => workspace.CanRecord(kind));
-        Pause = new(() => { if (Paused) Buffer.Resume(); else Buffer.Pause(); Update(); });
-        Clear = new(() => { Buffer.Clear(); Selected = null; Parameters = ""; _notice = ""; Update(); });
+        Record = new(() => { _workspace.Record(kind, !Recording); Update(); },
+            () => Recording || _workspace.CanRecord(kind));
+        Pause = new(() => { _workspace.Change(Buffer, () => { if (Paused) Buffer.Resume(); else Buffer.Pause(); }); Update(); });
+        Clear = new(() => { _workspace.Change(Buffer, Buffer.Clear); Selected = null; Parameters = ""; _notice = ""; Update(); });
         Reset = new(() =>
         {
             _address = _keyword = "";
@@ -38,23 +39,34 @@ public sealed class MonitorViewModel : Bindable
         UseDefault = new(() => Reinterpret(null), CanInterpret);
     }
 
+    internal void Use(IMonitorWorkspace workspace) => _workspace = workspace;
+    private bool Online => _workspace is OnlineWorkspace;
     private MonitorBuffer Buffer => IsGroup ? _workspace.Group : _workspace.Bus;
     public bool IsGroup { get; }
     public ColumnOption[] Columns { get; }
     public IReadOnlyList<RowViewModel> Rows { get; private set; } = [];
-    public string[] Services { get; } = ["全部服务", "组读", "组写", "组响应", "链路确认", "个体连接", "短确认", "解析失败"];
+    public string[] Services { get; } = ["全部服务", "组读", "组写", "组响应", "链路确认", "个体连接", "短确认", "解析失败", "其他"];
     public string[] Directions { get; } = ["全部方向", "RX", "TX"];
     public string Parameters { get; private set; } = "";
     public bool Recording => Buffer.Recording;
     public bool Paused => Buffer.Paused;
     public string RecordLabel => Recording ? "停止记录" : "开始记录";
     public string PauseLabel => Paused ? "恢复显示" : "暂停显示";
-    public string State => _workspace.Current == null ? "未连接 · 已停止记录" :
-        !_workspace.CanRecord(Buffer.Kind) ? "模拟独占 · 群组已停用" : Recording ? "正在记录" : "已停止记录";
+    public string State
+    {
+        get
+        {
+            if (_workspace is OnlineWorkspace live && live.Status is { Session: null } status)
+                return $"{status.State} · {(Recording ? "记录已开启" : "已停止记录")}";
+            if (_workspace.Current == null) return "未连接 · 已停止记录";
+            if (!_workspace.CanRecord(Buffer.Kind)) return Online ? "接口能力不足" : "模拟独占 · 群组已停用";
+            return Recording ? "正在记录" : "已停止记录";
+        }
+    }
     public string DisplayState => Paused ?
         $"画面已暂停，新增 {Buffer.AddedWhilePaused}，覆盖 {Buffer.CoveredWhilePaused}。筛选在恢复后生效。" :
         "实时显示" + (Buffer.LastResumeLoss is long n ? $" · 暂停期间覆盖 {n}" : "") + _notice;
-    public string ViewLabel => IsGroup ? "群组监视器" : _workspace.LastMode switch
+    public string ViewLabel => IsGroup ? "群组监视器" : Online ? "链路视图  ·  接口未提供物理 ACK" : _workspace.LastMode switch
     {
         Core.Contracts.Mode.Link => "链路视图  ·  L/1  ·  接口未提供物理 ACK",
         Core.Contracts.Mode.BusMonitor => "原始总线视图  ·  R/1  ·  模拟独占",
@@ -64,7 +76,7 @@ public sealed class MonitorViewModel : Bindable
     public string Keyword { get => _keyword; set { if (Set(ref _keyword, value)) ApplyFilter(); } }
     public string Service { get => _service; set { if (value != null && Set(ref _service, value)) ApplyFilter(); } }
     public string Direction { get => _direction; set { if (value != null && Set(ref _direction, value)) ApplyFilter(); } }
-    public string Received => $"{_workspace.Received:N0}  (RX {_workspace.Rx} / TX {_workspace.Tx})";
+    public string Received => Online ? $"RX {_workspace.Rx:N0} / TX {_workspace.Tx:N0}" : $"{_workspace.Received:N0}  (RX {_workspace.Rx} / TX {_workspace.Tx})";
     public int Count => Buffer.Count;
     public long Appended => Buffer.Appended;
     public long Errors => Buffer.Errors;
@@ -75,6 +87,8 @@ public sealed class MonitorViewModel : Bindable
         (IsGroup ? "以及当前群组 DPT 和解释值。" : "以及样例原有的 DPT 和解释值。群组页手选不影响总线查询。");
     public string EmptyHint => Count > 0 && !Paused ? "没有符合筛选条件的记录" :
         Paused ? "画面已暂停，恢复后显示留存记录" :
+        Online && _workspace.Current == null ? Recording ? "记录已开启，可随时停止" : "已停止记录，接口就绪后可开启" :
+        Online ? (Recording ? "正在记录，等待链路报文" : "点击「开始记录」接收链路报文") :
         _workspace.Current == null ? "先载入离线样例，再在本页开始记录" :
         !_workspace.CanRecord(Buffer.Kind) ? "模拟独占期间，仅总线监视器接收数据" :
         Recording ? "正在记录，请在上方输入样例" : "点击「开始记录」后，再输入样例";
@@ -104,7 +118,7 @@ public sealed class MonitorViewModel : Bindable
     public ActionCommand UsePercent { get; }
     public ActionCommand UseDefault { get; }
 
-    private bool CanInterpret() => IsGroup && !Paused && Selected != null &&
+    private bool CanInterpret() => !Online && IsGroup && !Paused && Selected != null &&
         Selected.Record.Capture.Session == _workspace.Current && Selected.Record.Frame.IsGroup;
     private void Reinterpret(string? manual)
     {

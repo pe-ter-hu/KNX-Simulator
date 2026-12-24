@@ -57,7 +57,7 @@
             <StackPanel>
                 <WrapPanel>
                     <TextBlock Text="{Binding ViewLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,3,18,3"/>
-                    <TextBlock Text="{Binding State}" Foreground="{StaticResource Teal}" VerticalAlignment="Center"
+                    <TextBlock x:Name="RecordState" Text="{Binding State}" Foreground="{StaticResource Teal}" VerticalAlignment="Center"
                                FontWeight="SemiBold" Margin="0,3,18,3"/>
                     <TextBlock Text="{Binding DisplayState}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
                 </WrapPanel>
@@ -194,7 +194,7 @@
                                 <WrapPanel>
                                     <Button x:Name="ManualDptButton" Content="手选 5.001" Command="{Binding UsePercent}"/>
                                     <Button x:Name="ResetDptButton" Content="恢复样例 DPT" Command="{Binding UseDefault}"/>
-                                    <TextBlock Text="仅本会话解释，禁止真实读写。" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                                    <TextBlock Text="桌面仅监视，未开放读写。" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
                                 </WrapPanel>
                             </StackPanel>
                             <TextBlock Text="{Binding Selected.BusEvidence}" TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="24">

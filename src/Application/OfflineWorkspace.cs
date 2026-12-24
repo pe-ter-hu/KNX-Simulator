@@ -9,7 +9,7 @@ public sealed record DropRange(string Stage, ulong First, ulong Last, DateTimeOf
 
 // 所有操作串行执行。按用户要求提取有限批次，批内完成捕获和分发后再通知视图。
 // 没有在线适配器、物理发送端、重连、历史命令队列或真实设备恢复目标。
-public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity = 10_000, int inputCapacity = 64)
+public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity = 10_000, int inputCapacity = 64) : IMonitorWorkspace
 {
     private readonly Dictionary<ushort, string> _overrides = [];
     private readonly int _capacity = inputCapacity > 0 ? inputCapacity : throw new ArgumentOutOfRangeException(nameof(inputCapacity));
