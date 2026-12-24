@@ -8,6 +8,14 @@
 
 已进行本机回环与模拟输入验证。真实 KNX 接口、设备及现场文件仍待实测。无已确认支持型号，不宣称与 ETS5 全面兼容。
 
+## M4 第二轮 · MON-02 确认证据
+
+[9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d) 在 Debian 13 x64 与 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630) 通过软件回归。沿用 [ETS5 清单](ETS5_PARITY.md) 的 MON-02、MON-03 和 DIA-01 待验证状态。没有新增厂家、固件、ETS5 版本或文件兼容声明。
+
+- [离线 L11/L12 及变体](docs/m4/CONFIRMATION_REVIEW.md) 只验证捕获证据和界面引用。有效请求 TX、确认 RX，须同会话、同号、同目标、同 APDU、两端均留存且相互唯一。总线单帧可显示自己的确认字段，即使请求详情不允许归因。
+- 现场输入未附可靠关联号时不建立确定关联。停录、清除、入队丢弃或循环覆盖可能令证据不足。同号请求覆盖后的判定从严。协议应答、链路确认、物理 ACK、设备业务分别核对。M3-D01 不变。
+- 本轮新增窗口用例使用合成输入。固定查询优化不代表持续负载通过。真实网关、ABB USB、Windows 11、独立物理禁发和专项性能仍待验证。
+
 ## M4 群组监视器 · 分支待验证
 
 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 复用下方 M3 链路能力。以下为新增或扩展的软件验证范围。只有下面列出的三个类型已接入群组编解码。M3 阶段的两个测试写值类型保留原记录。

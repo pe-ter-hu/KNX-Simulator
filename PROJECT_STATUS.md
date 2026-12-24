@@ -7,7 +7,7 @@
 - 第一阶段：3/7 个里程碑通过（按节点计约 42.9%，不代表软件功能完成比例）。
 - [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)：2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 - 真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
-- 04 已在 `feature/m4-group-monitor` 完成 M4 软件首轮开发，[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 待 00 第一轮技术审查。未合并、未验收、未发布。M5～M7 未启动。
+- 04 在 `feature/m4-group-monitor` 完成首轮修订。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 有条件认可后申请第二轮技术复审，待验证。未合并、未验收、未发布。M5～M23 未启动。
 
 ## 第一阶段里程碑
 
@@ -77,8 +77,17 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 | 2026-12-24 | 03 · M3-01～09 | 通信核心、三种适配、会话与双页接入、自动化和现场验证工具 | 解决方案、src、tests、工作流、docs/m3 及五份根文档 | feature/m3-communication / [2db355f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2db355f575739bf0203a158e6589869b11ab0c9f)，未合并 | [软件验证](TEST_REPORT.md) | 三类硬件、真实禁发、Windows 11 待验证 | 提交 00 技术审查 |
 | 2026-12-24 | 03 · M3 第二轮技术复审 | 修订 F01～F03，保留 D01 策略，处理 S01～S04 | 核心、三种适配、应用、桌面、测试、现场工具、工作流及六份文档 | feature/m3-communication / [819f713](https://github.com/pe-ter-hu/KNX-Simulator/commit/819f71316672955ce730e28e2729e52bc41f09e7) / [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)，未合并 | [对照与复测](TEST_REPORT.md)，43/43，400 项一致，[Windows #8](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259) 通过 | 实机、目标机、独立禁发及性能待验证，D01 保留差异 | 请求 00 第二轮技术复审 |
 | 2026-12-24 | 04 · M4-01～12 | 群组编解码、索引、独立记录、诊断、导出与显式读写 | [全部差异](https://github.com/pe-ter-hu/KNX-Simulator/pull/5/files)、[复核单](docs/m4/ACCEPTANCE.md) | `feature/m4-group-monitor`，代码 [c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)，[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 未合并 | [两地各 66/66](TEST_REPORT.md)，400 项一致，[实际 WPF](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689) | 仅样例及内存索引，实机、目标机、物理禁发和性能待验证 | 00 第一轮技术审查 |
+| 2026-12-24 | 04 · M4 第二轮技术复审 | 修订 F01、F02，处理 S01～S04，保留首轮记录 | [代码与测试](https://github.com/pe-ter-hu/KNX-Simulator/compare/c06528996f7a994b879b6a767168f3df9080d386...9dae8492e2500df89e61957e206f5919322ec85d)、五份根文档及两份 M4 复核资料 | `feature/m4-group-monitor`，[9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)，[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 未合并 | [对照](docs/m4/CONFIRMATION_REVIEW.md) 旧 28/49、新 49/49，[Windows](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630) 和 Linux 各 92/92，400 项一致 | 同号覆盖或记录缺口保留待查，目标机、硬件、独立禁发和性能待验证 | 请求 00 第二轮正式复审 |
 
-### 2026-12-24 · 04 → 00 · M4 第一轮正式技术审查申请
+### 2026-12-24 · 04 → 00 · M4 第二轮正式技术复审申请
+
+1. **状态与版本**　00 对首轮代码 [c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)、交接 [dca3a3f](https://github.com/pe-ter-hu/KNX-Simulator/commit/dca3a3f33973f51fbae0f8c0b3fed43432e9cc3c) 有条件认可，要求修订后复审。主线 [d1e6b548d2294f4cbc499e19cb5c12b2c802c175](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175) 的长期规划通过 [c06528996f7a994b879b6a767168f3df9080d386](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 同步至原分支，保留原交接。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 修订代码 [9dae8492e2500df89e61957e206f5919322ec85d](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)。本条随独立文档提交，交接 SHA 以 [PR 提交历史](https://github.com/pe-ter-hu/KNX-Simulator/pull/5/commits) 和说明为准。未计入主线验收进度，仍为首期 3/7、长期 3/23。
+2. **必须修改**　[MonitorBuffer](src/Diagnostics/MonitorBuffer.cs) 从同一版总线留存双向检查。请求和确认竞争、方向未知或相反、同号请求证据已覆盖时，不判定确定关联。请求 TX、确认 RX，匹配唯一且原始证据完整才引用。正常 L11/L12 通过。两项均申请 00 核查，尚未正式关闭。
+3. **改善事项**　S01 在 [GroupActions](src/Desktop/ViewModels/GroupActions.cs) 说明原因，ShellViewModel 切回时刷新。S02 锁外核对与单项复用，交替选择仍需扫描。S03 覆盖、跨会话、停录和清除等 9 组。S04 单列[原产品对照与复现](docs/m4/CONFIRMATION_REVIEW.md)。MonitorView.xaml 只为控件命名。两套入口分别加入[对照用例](tests/M4.Tests/ConfirmationReview.cs)及[实际窗口脚本](tests/M2.Windows/ConfirmationWindow.cs)。
+4. **测试和资料**　Debian 13 x64 与 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/job/159380292117)，SDK 10.0.405，Release 16 工程 0 警告、0 错误，每地 18 + 25 + 49 = 92 组全通过。20 条 400 项一致，窗口单列。更新 README.md、PROJECT_STATUS.md、CHANGELOG.md、TEST_REPORT.md、COMPATIBILITY.md、docs/m4/ACCEPTANCE.md、docs/m4/CONFIRMATION_REVIEW.md。详见[测试报告](TEST_REPORT.md)。
+5. **依赖和下一步**　按 MON-02 核对归因，MON-03 与 DIA-01 保留回归。核心、适配器、引用方向、规划和 M1 已批准方案不变。无可靠关联号时不推定，M3-D01 继续保留。[实物、Windows 11、独立物理禁发和专项性能](COMPATIBILITY.md) 受环境限制未验证。请 00 独立复现并审查两项 F 和四项 S。当前仅申请复审，未经用户明确批准不合并，不启动 M5～M23。
+
+### 2026-12-24 · 04 → 00 · M4 第一轮正式技术审查申请（历史记录）
 
 **范围及状态。** 已从 main [M3 验收基线 3a73a2f772f6de234f602d74eda76a80d25af200](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200) 建立 `feature/m4-group-monitor`。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 仅申请审查。main 计数仍为 3/7。任务、代码入口、复测步骤和限制见[技术说明与复核单](docs/m4/ACCEPTANCE.md)。
 

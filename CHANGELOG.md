@@ -1,5 +1,11 @@
 # 版本更新记录
 
+## 2026-12-24 — M4 第二轮技术复审（待验证，未发布）
+
+- [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 首轮有条件认可。[c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 仅在原开发分支同步 main 的长期规划 [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175)，保留首轮交接。架构、模块依赖、通信契约及 M1 样例未改。
+- [9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d) 修订 M4-F01、F02。总线留存双向检查候选，要求请求 TX、确认 RX。重复帧、原始方向、编号和确认自身状态保留。歧义、证据缺口、未知或矛盾方向均不建立确定关联。
+- M4-S01～S04 分列诊断原因，切回群组时刷新提示。锁外核对有界快照，复用最近一次同版本查询。新增 26 组无窗口回归及独立窗口脚本，保留原 66 组。两地各 92/92，详见[实测及开销](docs/m4/CONFIRMATION_REVIEW.md)。仅申请复审，关闭和验收结论待 00 与用户确认。
+
 ## 2026-12-24 — 长期规划 V1.0（仅文档，无产品发布）
 
 - 正式引用总体架构、阶段路线和首期实施计划。保留 M1～M7 全部原要求，明确 M7 至 M8 自动交接及 M8～M23 依赖和验收。

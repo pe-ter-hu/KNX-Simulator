@@ -1,6 +1,15 @@
-# M4 群组监视器 · 技术说明和第一轮复核单
+# M4 群组监视器 · 技术说明与第二轮复核单
 
-2026-12-24 · 04 → 00 · `feature/m4-group-monitor` · [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) · 待验证。基线为 [M3 合并提交](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200)。审查以 [架构](../../ARCHITECTURE.md)、[M1 已批准方案](../m1/M1_REVIEW.md) 和 [20 条原始样例](../m1/OFFLINE_CASES.csv) 为准。本文列出验证方法，实测结果、版本与限制分别见 [测试报告](../../TEST_REPORT.md)、[统一交接](../../PROJECT_STATUS.md) 和 [兼容性清单](../../COMPATIBILITY.md)。
+2026-12-24 · 04 → 00 · `feature/m4-group-monitor` · [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) · 待验证。初始开发基线为 [M3 合并提交](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200)。审查以 [架构](../../ARCHITECTURE.md)、[M1 已批准方案](../m1/M1_REVIEW.md) 和 [20 条原始样例](../m1/OFFLINE_CASES.csv) 为准。本文列出验证方法，实测结果、版本与限制分别见 [测试报告](../../TEST_REPORT.md)、[统一交接](../../PROJECT_STATUS.md) 和 [兼容性清单](../../COMPATIBILITY.md)。
+
+## 第二轮复审入口
+
+首轮基线及验收步骤保留。00 首轮有条件认可后，[c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 同步 main [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175) 的长期规划。当前应复核[修订产品 9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)、[专项对照](CONFIRMATION_REVIEW.md)和[本轮 Windows 日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/job/159380292117)，以本轮判据复核确认引用。按 [MON-02、MON-03、DIA-01](../../ETS5_PARITY.md) 记录软件证据，M4 尚待验收。
+
+1. 两页记录，原 L11 → 总线 #12 仍为唯一。以 L11、L11、L12 重复输入，两个请求均应提示多个请求。交换为一请求多确认时也须拒绝。总线保留每条报文。
+2. 固定字节与编号，遍历 TX、RX、Unknown。仅 TX 请求配 RX 确认允许确定引用。核对总线确认行自身字段，不能根据单帧推断设备动作。
+3. 确认两页独立。停录或清除总线、循环覆盖旧请求、切换会话后，不能利用缺失证据重建引用。清除后切回群组无需输入新帧，选择保留且提示已更新。新边界后的新请求和确认仍能核对。
+4. 执行下方命令。原 66 组加 26 组专项，共 92 组。Windows 实际窗口另行执行。旧版缺陷复现使用专项记录中的独立目录，避免污染待审分支。
 
 ## 任务和代码入口
 
@@ -33,11 +42,11 @@
 
 群组页手选只作用于当前会话及目标地址，重新解释该会话的已有留存和后续输入。撤销后恢复本机该笔写入的编码类型或样例输入的原手选，再取明确索引。保留索引差异。总线页一直使用原解释。自动恢复切换会话时清空手选和发送草稿，旧行仍带原解释。清除仅重置本页留存、选择和页计数，保留本会话的地址解释设置。
 
-本机 TX 只在 M3 的单笔发送期间匹配当前会话、新序号、请求方向、组写服务、目标和完整 APDU。适配器按既有约定在发送返回前交付 TX。无匹配时不推断类型。相同 HEX 的后续 RX 不继承本机写值类型。链路确认只有同会话、同关联号、目标与 APDU 一致且唯一时在群组详情引用，仍仅在总线成行。协议应答、链路确认、物理 ACK 和设备业务必须独立判断。没有证据时不认定设备动作或读写因果。
+本机 TX 只在 M3 的单笔发送期间匹配当前会话、新序号、请求方向、组写服务、目标和完整 APDU。适配器按既有约定在发送返回前交付 TX。无匹配时不推断类型。相同 HEX 的后续 RX 不继承本机写值类型。链路确认须在总线保留 TX 请求与后续 RX 确认，同会话、同非空关联号、目标与 APDU 一致，证据完整且双向唯一时才在群组详情引用，仍仅在总线成行。协议应答、链路确认、物理 ACK 和设备业务必须独立判断。没有证据时不认定设备动作或读写因果。
 
 ## 复测入口
 
-以[最终代码 c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)复测。[Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/job/159192644822)记录 16 个工程、三套无窗口测试和真实窗口行为。[窗口截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/artifacts/17736154257)按工作流保留 14 天。交接提交仅改文档。
+首轮以[代码 c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)复测。[首轮 Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/job/159192644822)记录 16 个工程、三套无窗口测试和真实窗口行为。[窗口截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/artifacts/17736154257)按工作流保留 14 天。交接提交仅改文档。
 
 在仓库根目录使用 SDK 10.0.405。Windows x64 的最后一条启动实际窗口，自动化不打开真实设备。
 

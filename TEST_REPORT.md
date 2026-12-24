@@ -2,6 +2,24 @@
 
 更新时间：2026-12-24
 
+## 2026-12-24 · 04 M4 第二轮正式技术复审
+
+[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 首轮有条件认可。基线 [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175)，同步 [c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386)，复测对象 [9dae8492e2500df89e61957e206f5919322ec85d](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)，Git 树 `1b4294dda1e894ad81fb27e89f4da169201699fd`。交接另行提交，仅文档。对照用例、命令、方向矩阵、测量方法及范围见[确认关联专项记录](docs/m4/CONFIRMATION_REVIEW.md)。
+
+| 版本与环境 | Release 构建 | 实际结果 |
+|---|---|---|
+| 首轮 [c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f) 原代码，Debian 13 x64 | SDK 10.0.405，16 工程，0 警告、0 错误 | 原 M2 18/18、M3 25/25、M4 23/23，共 66/66，400 项及字节一致 |
+| 首轮产品仅换测试入口并加入同一份 26 组对照，Debian 13 x64 | 单独重编 M4.Tests，0 警告、0 错误 | M4 28/49，退出 1。原 23 组全通过，新增 5/26。两请求共用 #3 和 8 种非法方向均复现 |
+| 修订 [9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)，Debian 13 x64 | SDK 10.0.405，16 工程，0 警告、0 错误 | 工作区及从 Git 树另行导出的干净构建各 92/92。M2 18/18、M3 25/25、M4 49/49。20 × 20 项与字节一致 |
+| 修订 [9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)，[Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630)，10.0.26100 x64 | SDK 10.0.405，16 工程，0 警告、0 错误 | [作业日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/job/159380292117) 通过。M2 18/18、M3 25/25、M4 49/49，合计 92/92，400 项与字节一致。实际 WPF 另计 |
+
+Linux 使用 `dotnet build KNX-Simulator.slnx -c Release -warnaserror -p:EnableWindowsTargeting=true -p:NuGetAudit=false -m:1 -nr:false -p:UseSharedCompilation=false`。Windows 沿用原工作流。每套无窗口工程按 Release、`--no-build` 分别运行。五轮额外新旧对照中，旧版每轮 28/49，修订每轮 49/49。重复执行、400 项断言与窗口测试不叠加到组数。
+
+- **M4-F01、F02**　重复 L11 两条均显示多个请求，无法共同使用 L12。九种方向只有 TX/RX 可以引用确认。链路肯定、否定仍在确认帧自身显示。正常 L11 → L12 通过，原始字段及重复记录保留。
+- **M4-S01～S04**　实测提示、覆盖、停录、总线清除后切页、旧会话和不同接口同号、受限及空确认。万条留存固定查询 256 次的中位耗时由 32.134 降至 0.022 ms，交替查询由 32.512 增至 35.552 ms，仍需线性扫描。仅为合成查询观察。
+- **窗口**　[实际控件脚本](tests/M2.Windows/ConfirmationWindow.cs) 验证正常引用、重复请求、未知确认方向、总线字段和清除后提示。另保留原 CSV 12 条、JSON 1 条、模拟单笔读写、暂停 RX 3/TX 2 及释放回归。[7 张原有视图截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/artifacts/17760498643) 按工作流保留 14 天。新增关联断言以作业日志为证。
+- **未执行**　实物 IP 网关、ABB USB、独立线路禁发、协议与设备反馈现场对照、Windows 11 三档缩放及原生对话框、持续 50 帧/秒 × 600 秒、T2、P95/P99、八小时稳定性。保留 M3-D01、OFF-03、OFF-04 和 F02-E 的原有限制。M4 待复审，未验收。
+
 ## 2026-12-24 · 04 M4 群组监视器第一轮技术审查
 
 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 待验证。验收基线 [3a73a2f](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200)，实测代码 [c9b2095c6ed0729d1f3aa3b5c1d416719911904f](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)，Git 树 `062ba6f5dcb9a58731d325ae401957f8fdc7521f`。交接另行提交，仅更新文档。复测入口及逐步预期见[M4 复核单](docs/m4/ACCEPTANCE.md)。以下结果只对应列出的环境和输入。
