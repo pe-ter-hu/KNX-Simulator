@@ -1,3 +1,4 @@
+using Knx.Core;
 using Knx.Core.Contracts;
 using Knx.Diagnostics;
 
@@ -45,8 +46,25 @@ public sealed class RowViewModel(MonitorRecord row)
         {
             string id = Input.CorrelationId == "" ? "" : $"    关联号 {Input.CorrelationId}";
             string info = Info.Note == "" ? "" : $"    {Info.Note}";
-            string dpt = IsGroup && Input.ProjectDpts != "" ? $"    索引候选 {Input.ProjectDpts}" : "";
+            string dpt = IsGroup && Info.Candidates != "" ? $"    索引候选 {Info.Candidates}" : "";
             return $"{Input.Format} / {Length} 字节    {Capture.Session.Snapshot}{info}{id}{dpt}";
+        }
+    }
+    public string GroupEvidence
+    {
+        get
+        {
+            if (!IsGroup) return "";
+            string bits = Frame.Service != Core.Contracts.Service.组读 && Info.Issue == "" &&
+                GroupDpt.Bits(Info.Dpt) is int width ? $" · 语义位宽 {width}" : "";
+            string index = Info.IndexRevision == "" ? "" : $" · 索引 {Info.IndexRevision}";
+            string issue = Info.Discrepancy == "" ? "" : $"\n{Info.Discrepancy}";
+            string role = Frame.Kind == FrameKind.Request ? "请求不代表设备执行" :
+                Frame.Service == Core.Contracts.Service.组响应 ? "独立组响应，不推定与某次组读相关" : "接收指示";
+            return $"APDU {Apdu} · {GroupDpt.RawValue(Frame)}{bits}{index}{issue}\n" +
+                $"{FrameType} · {role} · 帧{Frame.Status} · 地址 {Frame.Source.State}/{Frame.Destination.State}\n" +
+                $"优先级 {Priority} · 路由 {Hop} · 重复 {Repeat} · 控制偏移 {Frame.ControlOffset} · 声明长度 {Frame.DeclaredLength}\n" +
+                $"链路确认 {row.LinkResult} · 物理 ACK {row.PhysicalAck} · 协议应答见会话诊断";
         }
     }
     public string BusEvidence

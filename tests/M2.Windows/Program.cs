@@ -10,7 +10,7 @@ using System.Windows.Threading;
 using Knx.Desktop;
 using Knx.ViewModels;
 
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
     private static int Main()
@@ -285,6 +285,7 @@ internal static class Program
         Layout();
         Check(provider.Released && g.Items.Count == 1 && live.State.Contains("未连接"), "释放并保留记录");
         Console.WriteLine("通过  M3 WPF 模拟选口、连接、接收、独立记录、断开");
+        await VerifyGroupAsync(window, group, bus, g, b, Layout, Click, WaitForAsync);
         window.Close();
     }
 

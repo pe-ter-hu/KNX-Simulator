@@ -29,6 +29,9 @@ public partial class MonitorView : UserControl
     {
         if (e.PropertyName is "" or nameof(MonitorViewModel.Rows) or nameof(MonitorViewModel.Selected))
             SyncGrid(sender as MonitorViewModel);
+        if (e.PropertyName == nameof(MonitorViewModel.LocationStatus) &&
+            sender is MonitorViewModel { Selected: { } selected } && Records.Items.Contains(selected))
+            Records.ScrollIntoView(selected);
     }
 
     // 更换 ItemsSource 会让 DataGrid 先取消选择。把这两步作为一次视图更新，

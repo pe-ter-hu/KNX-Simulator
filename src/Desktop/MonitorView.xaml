@@ -65,7 +65,16 @@
                     <Button x:Name="RecordButton" Content="{Binding RecordLabel}" Command="{Binding Record}" Style="{StaticResource Primary}"/>
                     <Button x:Name="PauseButton" Content="{Binding PauseLabel}" Command="{Binding Pause}" ToolTip="仅冻结画面，记录开关保持原状"/>
                     <Button Content="清除" Command="{Binding Clear}" ToolTip="清除当前页，不重置本次会话接收数"/>
-                    <Button Content="导出" IsEnabled="False" ToolTipService.ShowOnDisabled="True" ToolTip="桌面框架阶段暂未开放导出"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
+                        <Button x:Name="ExportAllButton" Content="导出全部留存" Command="{Binding ExportAll}"
+                                ToolTip="点击时截取后台留存记录，暂停时也包含新增行"/>
+                        <Button x:Name="ExportFilteredButton" Content="导出筛选结果" Command="{Binding ExportFiltered}"
+                                ToolTip="按当前条件筛选后台留存，暂停时不取冻结画面"/>
+                        <TextBlock Style="{StaticResource Caption}" Text="序号"/>
+                        <TextBox x:Name="PositionBox" Text="{Binding Position, UpdateSourceTrigger=PropertyChanged}"
+                                 Width="104" ToolTip="当前会话序号，或完整会话 ID/序号" AutomationProperties.Name="报文序号"/>
+                        <Button x:Name="LocateButton" Content="定位" Command="{Binding Locate}"/>
+                    </StackPanel>
                     <TextBlock Text="地址" Style="{StaticResource Caption}"/>
                     <TextBox x:Name="AddressFilter" Width="110" Text="{Binding Address, UpdateSourceTrigger=PropertyChanged}" ToolTip="源或目标地址，完整匹配"
                              AutomationProperties.Name="源或目标地址"/>
@@ -92,6 +101,10 @@
                             </StackPanel>
                         </Border>
                     </Popup>
+                </WrapPanel>
+                <WrapPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
+                    <TextBlock Text="{Binding LocationStatus}" TextWrapping="Wrap" Foreground="{StaticResource Teal}" Margin="0,0,12,0"/>
+                    <TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
                 </WrapPanel>
             </StackPanel>
         </Border>
@@ -180,22 +193,38 @@
                                      VerticalAlignment="Center" Text="{Binding Selected.RawHex, Mode=OneWay}"/>
                         </DockPanel>
                         <TextBlock Text="{Binding Selected.Evidence}" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
+                        <StackPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
+                            <TextBox Style="{StaticResource ReadOnlyText}" Text="{Binding Selected.GroupEvidence, Mode=OneWay}"/>
+                            <TextBlock Text="{Binding DispatchInfo}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
+                        </StackPanel>
                     </StackPanel>
                     <Border Grid.Column="1" BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="16,0,0,0">
                         <StackPanel>
                             <StackPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
                                 <WrapPanel>
-                                    <TextBlock Text="群组操作" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
-                                    <Button Content="带入参数" Command="{Binding Take}"/>
-                                    <TextBlock Text="{Binding Parameters}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                                    <Button x:Name="ReadButton" Content="读取" IsEnabled="False"/>
-                                    <Button x:Name="WriteButton" Content="写入" IsEnabled="False"/>
-                                </WrapPanel>
-                                <WrapPanel>
+                                    <TextBlock Text="本会话解释" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,0,10,0"/>
+                                    <Button x:Name="SwitchDptButton" Content="手选 1.001" Command="{Binding UseSwitch}"/>
                                     <Button x:Name="ManualDptButton" Content="手选 5.001" Command="{Binding UsePercent}"/>
-                                    <Button x:Name="ResetDptButton" Content="恢复样例 DPT" Command="{Binding UseDefault}"/>
-                                    <TextBlock Text="桌面仅监视，未开放读写。" VerticalAlignment="Center" Foreground="{StaticResource Muted}"/>
+                                    <Button x:Name="CountDptButton" Content="手选 5.010" Command="{Binding UseCount}"/>
+                                    <Button x:Name="ResetDptButton" Content="撤销手选" Command="{Binding UseDefault}"/>
+                                    <Button x:Name="TakeButton" Content="带入参数" Command="{Binding Take}" ToolTip="仅带入目标及有效类型，清空旧写值"/>
                                 </WrapPanel>
+                                <WrapPanel IsEnabled="{Binding Editor.Editable}">
+                                    <TextBlock Text="组地址" Style="{StaticResource Caption}" Margin="0,0,8,0"/>
+                                    <TextBox x:Name="GroupTarget" Text="{Binding Editor.Target, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="95" ToolTip="主/中/子，例如 1/2/3" AutomationProperties.Name="目标组地址"/>
+                                    <Button x:Name="ReadButton" Content="读取" IsEnabled="{Binding Editor.CanRead}" Command="{Binding Editor.Read}"/>
+                                    <TextBlock Text="DPT" Style="{StaticResource Caption}"/>
+                                    <ComboBox x:Name="WriteDpt" Width="90" ItemsSource="{Binding Editor.Types}"
+                                              SelectedItem="{Binding Editor.Dpt, Mode=TwoWay}" AutomationProperties.Name="写入类型"/>
+                                    <TextBlock Text="写值" Style="{StaticResource Caption}"/>
+                                    <TextBox x:Name="GroupValue" Text="{Binding Editor.Value, UpdateSourceTrigger=PropertyChanged}"
+                                             Width="94" ToolTip="{Binding Editor.ValueHint}" AutomationProperties.Name="写入值"/>
+                                    <Button x:Name="WriteButton" Content="写入…" IsEnabled="{Binding Editor.CanWrite}" Command="{Binding Editor.Write}"
+                                            Style="{StaticResource Primary}"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="WritePreview" Text="{Binding Editor.Preview}" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
+                                <TextBlock Text="{Binding Editor.Result}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
                             </StackPanel>
                             <TextBlock Text="{Binding Selected.BusEvidence}" TextWrapping="Wrap" Margin="0,0,0,4" LineHeight="24">
                                 <TextBlock.Style>

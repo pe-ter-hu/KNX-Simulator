@@ -25,6 +25,7 @@ internal static partial class Program
         Add("M4-03 名称快照、冲突、手选和撤销", Index);
         Tests.Add(("M4-03 在线两页隔离、旧会话同目标和后续报文", Sessions));
         RegisterDiagnostics();
+        RegisterDesktop();
         int passed = 0;
         foreach (var (name, run) in Tests)
         {

@@ -4,7 +4,7 @@ using Knx.Diagnostics;
 
 namespace Knx.ViewModels;
 
-public sealed class MonitorViewModel : Bindable
+public sealed partial class MonitorViewModel : Bindable
 {
     private IMonitorWorkspace _workspace;
     // 按不可变的记录实例复用。解释改变时记录会替换，旧记录被覆盖后可随快照一起回收。
@@ -15,16 +15,25 @@ public sealed class MonitorViewModel : Bindable
     private RowViewModel? _selected;
     private string _address = "", _keyword = "", _service = "全部服务", _direction = "全部方向";
 
-    public MonitorViewModel(IMonitorWorkspace workspace, MonitorKind kind)
+    public MonitorViewModel(IMonitorWorkspace workspace, MonitorKind kind, Func<string, bool>? confirm = null,
+        Func<bool, string?>? chooseExport = null)
     {
         _workspace = workspace;
         IsGroup = kind == MonitorKind.Group;
         _buffer = Buffer;
+        _chooseExport = chooseExport;
+        Editor = new(confirm ?? (_ => false));
+        Editor.Attach(IsGroup ? workspace : null);
+        UseSwitch = new(() => Reinterpret("1.001"), CanInterpret);
+        UseCount = new(() => Reinterpret("5.010"), CanInterpret);
+        Locate = new(LocateRow, () => IsGroup && !Paused);
+        ExportAll = ExportCommand(false);
+        ExportFiltered = ExportCommand(true);
         Columns = IsGroup ? ColumnOption.Group() : ColumnOption.Bus();
         Record = new(() => { _workspace.Record(kind, !Recording); Update(); },
             () => Recording || _workspace.CanRecord(kind));
         Pause = new(() => { _workspace.Change(Buffer, () => { if (Paused) Buffer.Resume(); else Buffer.Pause(); }); Update(); });
-        Clear = new(() => { _workspace.Change(Buffer, Buffer.Clear); Selected = null; Parameters = ""; _notice = ""; Update(); });
+        Clear = new(() => { _workspace.Change(Buffer, Buffer.Clear); Selected = null; Parameters = ""; _notice = LocationStatus = Position = ""; Editor.Reset(); Update(); });
         Reset = new(() =>
         {
             _address = _keyword = "";
@@ -33,10 +42,16 @@ public sealed class MonitorViewModel : Bindable
             ApplyFilter();
         });
         ShowAll = new(() => { foreach (var option in Columns) option.Shown = true; });
-        Take = new(() => { Parameters = $"目标 {Selected!.Target}    DPT {Selected.Dpt}"; Notify(nameof(Parameters)); },
-            () => IsGroup && Selected?.Record.Frame.IsGroup == true);
+        Take = new(() =>
+        {
+            if (!Buffer.Contains(Selected!.Record.Capture.Key)) { Update(); return; }
+            Editor.Take(Selected.Record);
+            Parameters = $"目标 {Editor.Target}    DPT {Editor.Dpt}";
+            Notify(nameof(Parameters));
+        }, CanInterpret);
         UsePercent = new(() => Reinterpret("5.001"), CanInterpret);
         UseDefault = new(() => Reinterpret(null), CanInterpret);
+        Editor.PropertyChanged += (_, _) => RefreshSelection();
     }
 
     internal void Use(IMonitorWorkspace workspace) => _workspace = workspace;
@@ -118,12 +133,14 @@ public sealed class MonitorViewModel : Bindable
     public ActionCommand UsePercent { get; }
     public ActionCommand UseDefault { get; }
 
-    private bool CanInterpret() => !Online && IsGroup && !Paused && Selected != null &&
-        Selected.Record.Capture.Session == _workspace.Current && Selected.Record.Frame.IsGroup;
+    private bool CanInterpret() => IsGroup && !Paused && Editor.Editable && Selected != null &&
+        ReferenceEquals(Selected.Record.Capture.Session, _workspace.Current) && Selected.Record.Frame.IsGroup &&
+        Selected.Record.Frame.Destination.State == Core.Contracts.Availability.已提供;
     private void Reinterpret(string? manual)
     {
         if (!_workspace.SetSampleDpt(Selected!.Record, manual)) return;
         Parameters = "";
+        Editor.Reset();
         Update();
     }
 
@@ -135,20 +152,26 @@ public sealed class MonitorViewModel : Bindable
 
     private void RefreshSelection()
     {
+        Locate.Refresh();
+        ExportAll.Refresh();
+        ExportFiltered.Refresh();
         Take.Refresh();
+        UseSwitch.Refresh();
+        UseCount.Refresh();
         UsePercent.Refresh();
         UseDefault.Refresh();
     }
 
     public void Update()
     {
+        Editor.Attach(IsGroup ? _workspace : null);
         if (_buffer != Buffer)
         {
             _buffer = Buffer;
             _rowViews.Clear();
             _lastVisible = null;
             _selected = null;
-            _notice = Parameters = _address = _keyword = "";
+            _notice = Parameters = _address = _keyword = LocationStatus = Position = "";
             _service = Services[0];
             _direction = Directions[0];
         }
