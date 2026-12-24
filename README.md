@@ -2,7 +2,13 @@
 
 面向 KNX 研发测试人员和现场调试工程师的中文 Windows x64 桌面工具，目标为离线可用、模块化、可独立诊断和逐项验证。
 
-## 当前状态
+长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
+
+[长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
+
+## 交付基线与分支状态
+
+当前进度见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 已送审，M4 尚未验收。以下原有 M1～M3 说明按主线 3a73a2f 时点记录。
 
 [M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。M4～M7 待开发。Windows 11 目标机人工验证（100%、125%、150% 缩放、键盘、剪贴板、原生确认框）、独立链路及硬件禁发、十分钟持续负载与呈现延迟仍待验证。尚未发布软件。
 
@@ -64,7 +70,7 @@ dotnet run --project src/Desktop -c Release --no-build
 
 | 文件 | 用途 |
 |---|---|
-| [ARCHITECTURE.md](ARCHITECTURE.md) | 唯一开发架构与计划依据（用户提供原文） |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | 统一架构入口，含原文与第七章正式引用 |
 | [AGENTS.md](AGENTS.md) | AI 开发规则及 GitHub 管理约束 |
 | [M1 技术方案](docs/m1/M1_REVIEW.md) | 五项审查决定、两张静态布局图、[离线输入与预期](docs/m1/OFFLINE_CASES.csv)及验收方法 |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前里程碑、任务及进度 |
