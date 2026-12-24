@@ -151,7 +151,11 @@ public sealed class GroupEditor(Func<string, bool> confirm) : Bindable
             string detail = service == Service.组写 ? $"DPT {request.Dpt}   写值 {request.Value}   {ValueHint}\n" : "";
             string prompt = $"确认单次{service}？\n接口 {expected.InterfaceId}\n{expected.Evidence}\n" +
                 $"会话 {expected.SessionId}\n目标 {request.Target}\n{detail}{hex}\n不会自动重发。";
-            if (!confirm(prompt)) { Result = "已取消，未提交请求。"; return; }
+            if (!confirm(prompt))
+            {
+                if (ReferenceEquals(_session, expected)) Result = "已取消，未提交请求。";
+                return;
+            }
             // 模态对话框期间仍可能中断或换会话。校验完整草稿且始终提交原始请求。
             if (!ReferenceEquals(_session, expected) || !ReferenceEquals(live.Current, expected) ||
                 Prepare(service, out var again, out _) != "" || again != request)

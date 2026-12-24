@@ -30,7 +30,7 @@ public partial class MonitorView : UserControl
         if (e.PropertyName is "" or nameof(MonitorViewModel.Rows) or nameof(MonitorViewModel.Selected))
             SyncGrid(sender as MonitorViewModel);
         if (e.PropertyName == nameof(MonitorViewModel.LocationStatus) &&
-            sender is MonitorViewModel { Selected: { } selected } && Records.Items.Contains(selected))
+            sender is MonitorViewModel { Selected: { } selected, LocationStatus.Length: > 0 } && Records.Items.Contains(selected))
             Records.ScrollIntoView(selected);
     }
 

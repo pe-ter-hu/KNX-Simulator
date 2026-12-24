@@ -195,6 +195,7 @@
                         <TextBlock Text="{Binding Selected.Evidence}" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                         <StackPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
                             <TextBox Style="{StaticResource ReadOnlyText}" Text="{Binding Selected.GroupEvidence, Mode=OneWay}"/>
+                            <TextBlock Text="{Binding ConfirmationEvidence}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
                             <TextBlock Text="{Binding DispatchInfo}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                     </StackPanel>
@@ -217,11 +218,13 @@
                                     <TextBlock Text="DPT" Style="{StaticResource Caption}"/>
                                     <ComboBox x:Name="WriteDpt" Width="90" ItemsSource="{Binding Editor.Types}"
                                               SelectedItem="{Binding Editor.Dpt, Mode=TwoWay}" AutomationProperties.Name="写入类型"/>
-                                    <TextBlock Text="写值" Style="{StaticResource Caption}"/>
-                                    <TextBox x:Name="GroupValue" Text="{Binding Editor.Value, UpdateSourceTrigger=PropertyChanged}"
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="写值" Style="{StaticResource Caption}"/>
+                                        <TextBox x:Name="GroupValue" Text="{Binding Editor.Value, UpdateSourceTrigger=PropertyChanged}"
                                              Width="94" ToolTip="{Binding Editor.ValueHint}" AutomationProperties.Name="写入值"/>
-                                    <Button x:Name="WriteButton" Content="写入…" IsEnabled="{Binding Editor.CanWrite}" Command="{Binding Editor.Write}"
-                                            Style="{StaticResource Primary}"/>
+                                        <Button x:Name="WriteButton" Content="写入…" IsEnabled="{Binding Editor.CanWrite}" Command="{Binding Editor.Write}"
+                                                Style="{StaticResource Primary}"/>
+                                    </StackPanel>
                                 </WrapPanel>
                                 <TextBlock x:Name="WritePreview" Text="{Binding Editor.Preview}" TextWrapping="Wrap" Foreground="{StaticResource Muted}"/>
                                 <TextBlock Text="{Binding Editor.Result}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>

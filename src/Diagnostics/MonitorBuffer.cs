@@ -78,6 +78,30 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         lock (_sync) return _history.FirstOrDefault(row => row.Capture.Key == key);
     }
 
+    // 仅使用已经留存、关联号明确、会话和原始业务相同的唯一链路确认。相邻时间不构成关联。
+    public MonitorRecord? LinkedConfirmation(MonitorRecord request)
+    {
+        string id = request.Capture.Input.CorrelationId;
+        if (Kind != MonitorKind.Bus || id == "" || request.Frame.Kind != FrameKind.Request || !request.Frame.IsGroup)
+            return null;
+        MonitorRecord? match = null;
+        lock (_sync)
+        {
+            foreach (var row in _history)
+            {
+                if (row.Capture.Session.SessionId != request.Capture.Session.SessionId ||
+                    row.Capture.Input.CorrelationId != id || row.Capture.Sequence <= request.Capture.Sequence ||
+                    row.Frame is not { Kind: FrameKind.Confirmation, Status: ParseStatus.完整,
+                        LinkConfirmation.State: Availability.已提供, AddressKind: AddressKind.Group } ||
+                    row.Frame.Destination.Value != request.Frame.Destination.Value ||
+                    !row.Frame.Apdu.AsSpan().SequenceEqual(request.Frame.Apdu.AsSpan())) continue;
+                if (match != null) return null;
+                match = row;
+            }
+        }
+        return match;
+    }
+
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
 
     public void Append(Frame frame, SampleInterpretation interpretation)

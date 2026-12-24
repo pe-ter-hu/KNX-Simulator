@@ -43,6 +43,7 @@ internal static partial class Program
             click(group, "LocateButton");
             Check(vm.Group.Selected?.Sequence == 7 && grid.SelectedIndex == 6, "按捕获键定位 L07");
             click(group, "CountDptButton");
+            Check(vm.Group.LocationStatus == "", "手选清除旧定位诊断");
             click(group, "TakeButton");
             Check(vm.Group.Selected?.Value == "128 脉冲" && vm.Group.Editor.Dpt == "5.010" &&
                 !ButtonNamed("WriteButton").IsEnabled && ButtonNamed("WriteButton").Command == null, "离线手选带参不能发送");
@@ -66,6 +67,7 @@ internal static partial class Program
             await wait(() => vm.State.Contains("在线就绪") && ButtonNamed("RecordButton").IsEnabled, "群组模拟端口在线");
             vm.RefreshLive();
             layout();
+            Check(vm.Group.ExportStatus == "", "新会话清除前次导出提示");
             click(group, "RecordButton");
             vm.ActiveTab = 1;
             layout();
@@ -105,7 +107,9 @@ internal static partial class Program
             window.MinWidth = 960;
             window.Width = 1024;
             window.Height = 680;
-            grid.SelectedIndex = 3;
+            Type("PositionBox", "5");
+            click(group, "LocateButton");
+            Check(grid.SelectedIndex == 3, "窄窗口使用序号定位已跳过确认的响应");
             layout();
             Snapshot(window, "M4-Response");
             click(window, "EndButton");

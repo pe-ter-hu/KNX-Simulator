@@ -11,6 +11,9 @@ internal static partial class Program
 {
     private static void RegisterDesktop()
     {
+        Tests.Add(("M4-10 无工程写请求按确切发送参数解释，不影响总线和同值响应", SentDpt));
+        Tests.Add(("M4-10 阻塞筛选结果的界面通知仍继续收发分发", HeldRefresh));
+        Add("M4-10 唯一链路确认、歧义及筛选与会话提示重置", Evidence);
         Add("M4-07 群组定位、原始值、带参清值和离线禁发", OfflineEditor);
         Tests.Add(("M4-07 切换保存对话框期间继续接收，保留点击时快照", ExportButtons));
         Tests.Add(("M4-08 读写、APDU 预览、取消与值域复核", WriteEditor));
@@ -18,6 +21,86 @@ internal static partial class Program
         Tests.Add(("M4-08 路由源地址默认只收及显式配置", RouteSource));
         Tests.Add(("M4-09 确认期间修改草稿或切换到离线", ChangedDuringConfirmation));
         Tests.Add(("M4-09 阻止并发及重连后旧命令与选择失效", StaleEditor));
+    }
+
+    private static async Task SentDpt()
+    {
+        var links = new Links();
+        await using var w = new OnlineWorkspace(links, new(Transport.Usb, "模拟"));
+        w.Connect();
+        await Until(() => w.Current != null);
+        w.Record(MonitorKind.Group, true);
+        w.Record(MonitorKind.Bus, true);
+        var s = w.Current!;
+        Check((await w.SendAsync(new(s, Service.组写, "1/2/3", "5.001", 50, 8))).Submitted);
+        Check((await w.SendAsync(new(s, Service.组写, "1/2/3", "5.010", 128, 8))).Submitted);
+        links.Input(Convert.FromHexString("2900BCE011010A0302004080"));
+        await Until(() => w.Group.Count == 3);
+        var rows = w.Group.Visible();
+        Check(rows[0].Frame.RawHex == rows[1].Frame.RawHex);
+        Check(rows[0].Interpretation is { Value: "50.2%", DptSource: "本机写入" } &&
+            rows[1].Interpretation is { Value: "128 脉冲", DptSource: "本机写入" });
+        Check(rows[2].Interpretation.Issue == "DPT缺失" && w.Group.Errors == 1);
+        Check(w.Bus.Visible().All(r => r.Interpretation.Dpt == ""));
+        Check(w.SetSampleDpt(rows[2], "5.001") && w.Group.Visible()[1].Interpretation.Value == "50.2%");
+        Check(w.SetSampleDpt(rows[2], null) && w.Group.Visible()[1].Interpretation.Value == "128 脉冲");
+    }
+
+    private static async Task HeldRefresh()
+    {
+        var links = new Links();
+        await using var w = new OnlineWorkspace(links, new(Transport.Usb, "模拟"));
+        w.Connect();
+        await Until(() => w.Current != null);
+        w.Record(MonitorKind.Group, true);
+        w.Record(MonitorKind.Bus, true);
+        var page = new MonitorViewModel(w, MonitorKind.Group);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var resume = new ManualResetEventSlim();
+        page.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName != "") return;
+            entered.TrySetResult();
+            Check(resume.Wait(TimeSpan.FromSeconds(10)));
+        };
+        links.Input();
+        await Until(() => w.Group.Count == 1);
+        var ui = Task.Run(() => page.Keyword = "00 80 80");
+        try
+        {
+            await entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            for (int i = 0; i < 256; i++) links.Input();
+            await Until(() => w.Group.Count == 257 && w.Bus.Count == 257);
+            Check(!ui.IsCompleted && w.Rx == 257 && w.Parsed == 257 && w.Dropped == 0);
+        }
+        finally { resume.Set(); }
+        await ui;
+        page.Update();
+        Check(page.Rows.Count == 257 && w.Bus.Filter.Keyword == "");
+    }
+
+    private static void Evidence()
+    {
+        var w = Samples();
+        var page = new MonitorViewModel(w, MonitorKind.Group);
+        page.Update();
+        page.Position = "11";
+        page.Locate.Execute(null);
+        Check(page.ConfirmationEvidence.Contains("REQ-01 → 总线 #12") && page.ConfirmationEvidence.Contains("链路肯定"));
+        var confirmed = w.Bus.Visible()[11];
+        w.Bus.Append(confirmed.Frame with { Capture = confirmed.Capture with { Sequence = 18 } }, confirmed.Interpretation);
+        Check(page.ConfirmationEvidence.Contains("未见可唯一关联"));
+        page.Position = "7";
+        page.Locate.Execute(null);
+        Check(page.LocationStatus.Contains("DPT冲突"));
+        page.UseCount.Execute(null);
+        Check(page.LocationStatus == "" && page.ConfirmationEvidence == "");
+        page.Locate.Execute(null);
+        page.Keyword = "L07";
+        Check(page.LocationStatus == "");
+        Check(w.Open(Mode.Link, true, true));
+        page.Update();
+        Check(page.Position == "" && page.LocationStatus == "" && page.Editor.Target == "");
     }
 
     private static void OfflineEditor()
@@ -66,6 +149,9 @@ internal static partial class Program
             page.ExportAll.Execute(null);
             await page.ExportTask;
             Check(page.ExportStatus.Contains("已取消") && w.Bus.Count == 16);
+            Check(w.Open(Mode.Link, true, true));
+            page.Update();
+            Check(page.ExportStatus == "");
         }
         finally { dir.Delete(true); }
     }

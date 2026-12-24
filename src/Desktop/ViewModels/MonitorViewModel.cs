@@ -113,6 +113,9 @@ public sealed partial class MonitorViewModel : Bindable
         set
         {
             if (!Set(ref _selected, value)) return;
+            LocationStatus = "";
+            Notify(nameof(LocationStatus));
+            Notify(nameof(ConfirmationEvidence));
             if (value != null && _notice.Length != 0)
             {
                 _notice = "";
@@ -139,13 +142,14 @@ public sealed partial class MonitorViewModel : Bindable
     private void Reinterpret(string? manual)
     {
         if (!_workspace.SetSampleDpt(Selected!.Record, manual)) return;
-        Parameters = "";
+        Parameters = LocationStatus = "";
         Editor.Reset();
         Update();
     }
 
     private void ApplyFilter()
     {
+        LocationStatus = "";
         Buffer.Filter = new(Address, Service == Services[0] ? "" : Service, Direction == Directions[0] ? "" : Direction, Keyword);
         Update();
     }
@@ -169,6 +173,7 @@ public sealed partial class MonitorViewModel : Bindable
         {
             _buffer = Buffer;
             _rowViews.Clear();
+            if (!_exporting) ExportStatus = "";
             _lastVisible = null;
             _selected = null;
             _notice = Parameters = _address = _keyword = LocationStatus = Position = "";
@@ -188,6 +193,7 @@ public sealed partial class MonitorViewModel : Bindable
             _selected = key == null ? null : Rows.FirstOrDefault(r => r.Record.Capture.Key == key);
             if (key != null && _selected == null)
             {
+                LocationStatus = "";
                 if (!Buffer.Contains(key.Value)) _notice = " · 所选记录已覆盖";
                 Parameters = "";
             }

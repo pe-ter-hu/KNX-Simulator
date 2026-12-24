@@ -9,8 +9,9 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
 {
     public string Candidates { get; init; } = "";
     public string IndexRevision { get; init; } = "";
-    public string Discrepancy => DptSource == "手选" && Candidates != "" && Candidates != Dpt
-        ? $"手选 {Dpt}，索引{(Candidates.Contains('+') ? "冲突" : "不同")} {Candidates}" : "";
+    public string SentDpt { get; private init; } = "";
+    public string Discrepancy => DptSource is "手选" or "本机写入" && Candidates != "" && Candidates != Dpt
+        ? $"{DptSource} {Dpt}，索引{(Candidates.Contains('+') ? "冲突" : "不同")} {Candidates}" : "";
 
     public static SampleInterpretation From(Frame f, bool withIndex, string? manualOverride = null) =>
         FromIndex(f, withIndex ? GroupIndex.Sample : null, manualOverride);
@@ -42,11 +43,18 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
         return f.IsGroup ? result.Resolve(f, manualOverride) : result;
     }
 
+    public SampleInterpretation ForGroup(Frame frame, string? manual, string sentDpt)
+    {
+        if (manual == null && sentDpt == "") return this;
+        var row = sentDpt == "" ? this : this with { SentDpt = sentDpt };
+        return row.Resolve(frame, manual);
+    }
+
     internal SampleInterpretation Resolve(Frame frame, string? manualOverride)
     {
-        var manual = manualOverride ?? frame.Capture.Input.ManualDpt;
+        var manual = manualOverride ?? (SentDpt != "" ? SentDpt : frame.Capture.Input.ManualDpt);
         string dpt = manual != "" ? manual : Candidates.Contains('+') ? "冲突" : Candidates;
-        string origin = manual != "" ? "手选" : Candidates == "" ? "无" :
+        string origin = manualOverride == null && SentDpt != "" ? "本机写入" : manual != "" ? "手选" : Candidates == "" ? "无" :
             frame.Capture.Session.Origin == Origin.Offline ? "样例索引" : "工程索引";
         var (value, issue) = GroupDpt.Decode(frame, dpt);
         return this with { Dpt = dpt, DptSource = origin, Value = value, Issue = issue };

@@ -16,6 +16,17 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     private readonly Lock _state = new(), _dispatch = new();
     public GroupIndex? Index { get; init; }
     private readonly Dictionary<ushort, string> _overrides = [];
+
+    // M3 一次仅允许一笔发送。适配器在返回前交付 TX，接收响应和协议事件不能领取编码信息。
+    private sealed record LocalWrite(GroupCommand Request, ulong After, System.Collections.Immutable.ImmutableArray<byte> Bytes)
+    {
+        public bool Matches(Frame frame) => frame is { Kind: FrameKind.Request, Service: Service.组写 } &&
+            frame.Capture.Input.Direction == Direction.TX && frame.Capture.Sequence > After &&
+            ReferenceEquals(frame.Capture.Session, Request.Expected) &&
+            frame.Destination.Value == (Bytes[6] << 8 | Bytes[7]) && frame.Apdu.AsSpan().SequenceEqual(Bytes.AsSpan()[9..]);
+    }
+
+    private volatile LocalWrite? _outgoing;
     private readonly Queue<SessionSummary> _completed = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _send = new(1, 1);
@@ -113,9 +124,14 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
             if (capture.Session.Capabilities.LinkFrames == Support.Yes) Bus.Append(frame, original);
             if (frame.IsGroup && capture.Session.Capabilities.ParallelViews == Support.Yes)
             {
-                var view = frame.Destination.Value is ushort target && _overrides.TryGetValue(target, out var dpt)
-                    ? SampleInterpretation.FromIndex(frame, Index, dpt) : original;
-                Group.Append(frame, view);
+                var manual = frame.Destination.Value is ushort target ? _overrides.GetValueOrDefault(target) : null;
+                string sent = "";
+                if (_outgoing is { } pending && pending.Matches(frame))
+                {
+                    sent = pending.Request.Dpt;
+                    _outgoing = null;
+                }
+                Group.Append(frame, original.ForGroup(frame, manual, sent));
             }
         }
     }
@@ -137,13 +153,27 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                 string issue = SendPolicy.Validate(Current, command, out var bytes);
                 if (issue != "") return new(false, issue);
                 if (_closing || _adapter == null || _stream == null) return new(false, "会话已关闭。");
+                if (command.Service == Service.组写)
+                    _outgoing = new(command, (ulong)_stream.Rx + (ulong)_stream.Tx, bytes);
                 pending = _adapter.SendAsync(new(_stream, bytes), _stream.Lifetime);
             }
             return await pending.ConfigureAwait(false);
         }
         catch (OperationCanceledException) { return new(false, "会话中断，交付状态未知，不重发。"); }
         catch (Exception error) { return new(false, $"发送异常，不重发。{error.Message}"); }
-        finally { _send.Release(); }
+        finally
+        {
+            try
+            {
+                // 同步返回可能早于消费者。按既有分发顺序处理已入队的 TX 后撤销提示，不跨下一笔请求。
+                if (_outgoing != null)
+                    lock (_dispatch)
+                    {
+                        if (_stream is { } stream && _outgoing != null) Drain(stream);
+                    }
+            }
+            finally { _outgoing = null; _send.Release(); }
+        }
     }
 
     private void Show(ConnectionState state, string reason)
