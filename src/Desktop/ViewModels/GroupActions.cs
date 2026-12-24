@@ -1,5 +1,6 @@
 using Knx.Application;
 using Knx.Core.Contracts;
+using Knx.Diagnostics;
 
 namespace Knx.ViewModels;
 
@@ -32,14 +33,27 @@ public sealed partial class MonitorViewModel
 
     public string DispatchInfo => $"{Pipeline}\n群组自清除后累计追加 {Appended} · 覆盖 {Overwritten} · 留存 {Count} · 画面 {Rows.Count}。无独立呈现时间证据。";
 
+    internal void RefreshConfirmation() => Notify(nameof(ConfirmationEvidence));
+
     public string ConfirmationEvidence
     {
         get
         {
             if (!IsGroup || Selected?.Record is not { Frame.Kind: FrameKind.Request } row) return "";
-            var other = _workspace.Bus.LinkedConfirmation(row);
-            return other == null ? "未见可唯一关联的链路确认，设备状态待查。" :
-                $"关联 {row.Capture.Input.CorrelationId} → 总线 #{other.Capture.Sequence} · {other.LinkResult}。无设备状态结论。";
+            var other = _workspace.Bus.LinkedConfirmation(row, out var status);
+            if (other != null)
+                return $"关联 {row.Capture.Input.CorrelationId} → 总线 #{other.Capture.Sequence} · {other.LinkResult}。无设备状态结论。";
+            return status switch
+            {
+                ConfirmationStatus.未确认 => "未确认。总线留存中未见匹配的后续确认，设备状态待查。",
+                ConfirmationStatus.多个请求 => "关联歧义。多个请求对应同一确认，未见可唯一关联的证据。",
+                ConfirmationStatus.多个确认 => "关联歧义。多个确认对应同一请求，未见可唯一关联的证据。",
+                ConfirmationStatus.请求方向异常 => "请求方向异常。需要明确的 TX 证据，关联待查。",
+                ConfirmationStatus.确认方向异常 => "确认方向异常。需要明确的 RX 证据，关联待查。",
+                ConfirmationStatus.缺少关联号 => "证据不足。请求缺少关联号，不能根据时间推定确认。",
+                ConfirmationStatus.请求未留存 => "证据不足。总线未留存该请求，请核对记录开关、清除和覆盖。",
+                _ => "证据不足。请核对捕获缺口、覆盖及字段可信度，关联待查。"
+            };
         }
     }
 

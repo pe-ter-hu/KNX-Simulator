@@ -69,7 +69,15 @@ public sealed class ShellViewModel : Bindable
     public string Remote { get => field; set => Set(ref field, value); } = "";
     public string UdpPort { get => field; set => Set(ref field, value); } = "3671";
     public bool IncludeIndex { get => field; set => Set(ref field, value); } = true;
-    public int ActiveTab { get => field; set => Set(ref field, value); }
+    public int ActiveTab
+    {
+        get => field;
+        set
+        {
+            // 离线清除总线后可能不再有新输入。切回群组只刷新关联提示，不改选择或记录。
+            if (Set(ref field, value) && value == 0) Group.RefreshConfirmation();
+        }
+    }
     public bool Exclusive => _workspace.Current?.Mode == Mode.BusMonitor;
     public string State => _live != null ? $"{_live.Status.State}  ·  " + (_live.Current?.Capabilities switch
     {

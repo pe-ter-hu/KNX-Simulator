@@ -286,6 +286,7 @@ internal static partial class Program
         Check(provider.Released && g.Items.Count == 1 && live.State.Contains("未连接"), "释放并保留记录");
         Console.WriteLine("通过  M3 WPF 模拟选口、连接、接收、独立记录、断开");
         await VerifyGroupAsync(window, group, bus, g, b, Layout, Click, WaitForAsync);
+        await VerifyConfirmationsAsync(window, group, bus, g, b, Layout, Click);
         window.Close();
     }
 

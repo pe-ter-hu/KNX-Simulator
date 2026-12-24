@@ -1,6 +1,12 @@
+using System.Buffers;
 using Knx.Core.Contracts;
 
 namespace Knx.Diagnostics;
+
+public enum ConfirmationStatus
+{
+    唯一关联, 未确认, 多个请求, 多个确认, 请求方向异常, 确认方向异常, 缺少关联号, 请求未留存, 证据不足
+}
 
 // 每页独立。按交付顺序追加，暂停只持有上次可见的有界快照。
 public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
@@ -10,6 +16,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     private IReadOnlyList<MonitorRecord>? _frozen;
     private IReadOnlyList<MonitorRecord>? _visible;
     private Capture? _previous;
+    private (Frame Request, MonitorRecord? Match, ConfirmationStatus Status)? _lastCheck;
+    // 同一工作区按会话顺序入队。仅保留队首被覆盖的关联号和连续性，不保留帧或建立活动请求索引。
+    private CaptureKey? _covered;
+    private readonly HashSet<string> _coveredIds = new(StringComparer.Ordinal);
+    private bool _incompletePrefix;
     private long _pauseAppended, _pauseOverwritten, _version;
 
     public MonitorKind Kind => kind;
@@ -40,6 +51,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     private void Invalidate()
     {
         _visible = null;
+        _lastCheck = null;
         _version++;
     }
 
@@ -78,28 +90,154 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         lock (_sync) return _history.FirstOrDefault(row => row.Capture.Key == key);
     }
 
-    // 仅使用已经留存、关联号明确、会话和原始业务相同的唯一链路确认。相邻时间不构成关联。
-    public MonitorRecord? LinkedConfirmation(MonitorRecord request)
+    public MonitorRecord? LinkedConfirmation(MonitorRecord request) => LinkedConfirmation(request, out _);
+
+    // 只查询总线的当前留存，不使用筛选结果、暂停画面或群组表的记录开关。
+    public MonitorRecord? LinkedConfirmation(MonitorRecord request, out ConfirmationStatus status)
     {
-        string id = request.Capture.Input.CorrelationId;
-        if (Kind != MonitorKind.Bus || id == "" || request.Frame.Kind != FrameKind.Request || !request.Frame.IsGroup)
+        var frame = request.Frame;
+        status = ConfirmationStatus.证据不足;
+        if (Kind != MonitorKind.Bus || frame.Kind != FrameKind.Request || !frame.IsGroup) return null;
+        if (request.Capture.Input.Direction != Direction.TX)
+        {
+            status = ConfirmationStatus.请求方向异常;
             return null;
-        MonitorRecord? match = null;
+        }
+        if (string.IsNullOrWhiteSpace(request.Capture.Input.CorrelationId))
+        {
+            status = ConfirmationStatus.缺少关联号;
+            return null;
+        }
+
+        MonitorRecord[] snapshot;
+        int count;
+        long version;
+        bool lost;
+        ulong previous;
         lock (_sync)
         {
-            foreach (var row in _history)
+            if (_lastCheck is { } last && ReferenceEquals(last.Request, frame))
             {
-                if (row.Capture.Session.SessionId != request.Capture.Session.SessionId ||
-                    row.Capture.Input.CorrelationId != id || row.Capture.Sequence <= request.Capture.Sequence ||
-                    row.Frame is not { Kind: FrameKind.Confirmation, Status: ParseStatus.完整,
-                        LinkConfirmation.State: Availability.已提供, AddressKind: AddressKind.Group } ||
-                    row.Frame.Destination.Value != request.Frame.Destination.Value ||
-                    !row.Frame.Apdu.AsSpan().SequenceEqual(request.Frame.Apdu.AsSpan())) continue;
-                if (match != null) return null;
-                match = row;
+                status = last.Status;
+                return last.Match;
             }
+            if (_history.Count == 0)
+            {
+                status = ConfirmationStatus.请求未留存;
+                return null;
+            }
+            version = _version;
+            var key = request.Capture.Key;
+            previous = 0;
+            lost = false;
+            if (_covered is { } prefix && prefix.SessionId == key.SessionId && prefix.InterfaceId == key.InterfaceId)
+            {
+                previous = prefix.Sequence;
+                lost = _incompletePrefix || _coveredIds.Contains(request.Capture.Input.CorrelationId);
+            }
+            count = _history.Count;
+            snapshot = ArrayPool<MonitorRecord>.Shared.Rent(count);
+            _history.CopyTo(snapshot, 0);
         }
-        return match;
+
+        try
+        {
+            var match = MatchConfirmation(snapshot.AsSpan(0, count), frame, previous, lost, out status);
+            lock (_sync)
+            {
+                // 清除、覆盖或新输入可能发生在锁外核对期间，不把旧结论带到新版本。
+                if (version != _version)
+                {
+                    status = ConfirmationStatus.证据不足;
+                    return null;
+                }
+                if (status != ConfirmationStatus.请求未留存) _lastCheck = (frame, match, status);
+            }
+            return match;
+        }
+        finally { ArrayPool<MonitorRecord>.Shared.Return(snapshot, clearArray: true); }
+    }
+
+    // 一次按捕获顺序核对两个方向。正向查所选请求之后的所有确认，反向只计该确认之前的请求。
+    private static MonitorRecord? MatchConfirmation(ReadOnlySpan<MonitorRecord> rows, Frame request,
+        ulong previous, bool lost, out ConfirmationStatus status)
+    {
+        var selected = request.Capture;
+        status = ConfirmationStatus.证据不足;
+        if (request.Destination is not { State: Availability.已提供, Value: not null } || request.Apdu.IsDefaultOrEmpty)
+            return null;
+
+        int requests = 0;
+        bool retained = false;
+        MonitorRecord? match = null;
+        foreach (var row in rows)
+        {
+            var frame = row.Frame;
+            var capture = frame.Capture;
+            if (capture.Session != selected.Session) continue;
+            if (capture.Sequence <= previous || (match == null && capture.Sequence != previous + 1)) lost = true;
+            previous = capture.Sequence;
+            if (frame.Kind is not (FrameKind.Request or FrameKind.Confirmation) ||
+                capture.Input.CorrelationId != selected.Input.CorrelationId ||
+                frame.AddressKind != AddressKind.Group || frame.Destination.Value != request.Destination.Value ||
+                !frame.Apdu.AsSpan().SequenceEqual(request.Apdu.AsSpan())) continue;
+
+            if (frame.Kind == FrameKind.Request)
+            {
+                if (match != null) continue;
+                if (capture.Input.Direction != Direction.TX)
+                {
+                    status = ConfirmationStatus.请求方向异常;
+                    return null;
+                }
+                if (!frame.IsGroup || frame.Destination.State != Availability.已提供) return null;
+                if (capture.Sequence == selected.Sequence)
+                {
+                    if (!capture.Input.Bytes.AsSpan().SequenceEqual(selected.Input.Bytes.AsSpan())) return null;
+                    retained = true;
+                }
+                requests++;
+                continue;
+            }
+
+            if (capture.Sequence <= selected.Sequence) continue;
+            if (capture.Input.Direction != Direction.RX)
+            {
+                status = ConfirmationStatus.确认方向异常;
+                return null;
+            }
+            if (frame is not { Status: ParseStatus.完整, Service: Service.链路确认, Destination.State: Availability.已提供,
+                LinkConfirmation: { State: Availability.已提供, Value: not null } }) return null;
+            if (match != null)
+            {
+                status = ConfirmationStatus.多个确认;
+                return null;
+            }
+            match = row;
+        }
+        status = !retained ? ConfirmationStatus.请求未留存 :
+            match == null ? ConfirmationStatus.未确认 :
+            requests > 1 ? ConfirmationStatus.多个请求 :
+            lost ? ConfirmationStatus.证据不足 : ConfirmationStatus.唯一关联;
+        return status == ConfirmationStatus.唯一关联 ? match : null;
+    }
+
+    private void TrackCoverage(Frame removed)
+    {
+        var key = removed.Capture.Key;
+        if (_covered?.SessionId != key.SessionId || _covered?.InterfaceId != key.InterfaceId)
+        {
+            _coveredIds.Clear();
+            _incompletePrefix = false;
+            _covered = null;
+        }
+        if (key.Sequence != (_covered?.Sequence ?? 0) + 1) _incompletePrefix = true;
+        _covered = key;
+        string id = removed.Capture.Input.CorrelationId;
+        if (removed.Kind != FrameKind.Request || string.IsNullOrWhiteSpace(id)) return;
+        // 超过页容量后只报告证据缺口。即使重复请求被挤出，也不能将歧义变成唯一。
+        if (_coveredIds.Count < Capacity) _coveredIds.Add(id);
+        else if (!_coveredIds.Contains(id)) _incompletePrefix = true;
     }
 
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
@@ -118,7 +256,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                 : null;
             var row = new MonitorRecord(frame, interpretation, Kind, delta);
             _previous = next;
-            if (Count == Capacity) _history.Dequeue();
+            if (Count == Capacity)
+            {
+                var removed = _history.Dequeue();
+                if (Kind == MonitorKind.Bus) TrackCoverage(removed.Frame);
+            }
             _history.Enqueue(row);
             Invalidate();
             Appended++;
@@ -155,7 +297,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         {
             _history.Clear();
             Invalidate();
+            // 清除后重新划定本页的记录范围。仅保留序号边界，旧请求不能用新确认补齐。
+            if (Kind == MonitorKind.Bus && _previous != null) _covered = _previous.Key;
             _previous = null;
+            _coveredIds.Clear();
+            _incompletePrefix = false;
             if (Paused) _frozen = Array.Empty<MonitorRecord>();
             Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
             LastResumeLoss = null;

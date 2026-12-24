@@ -64,7 +64,7 @@
                 <WrapPanel Margin="0,2,0,0">
                     <Button x:Name="RecordButton" Content="{Binding RecordLabel}" Command="{Binding Record}" Style="{StaticResource Primary}"/>
                     <Button x:Name="PauseButton" Content="{Binding PauseLabel}" Command="{Binding Pause}" ToolTip="仅冻结画面，记录开关保持原状"/>
-                    <Button Content="清除" Command="{Binding Clear}" ToolTip="清除当前页，不重置本次会话接收数"/>
+                    <Button x:Name="ClearButton" Content="清除" Command="{Binding Clear}" ToolTip="清除当前页，不重置本次会话接收数"/>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
                         <Button x:Name="ExportAllButton" Content="导出全部留存" Command="{Binding ExportAll}"
                                 ToolTip="点击时截取后台留存记录，暂停时也包含新增行"/>
@@ -195,7 +195,7 @@
                         <TextBlock Text="{Binding Selected.Evidence}" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                         <StackPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
                             <TextBox Style="{StaticResource ReadOnlyText}" Text="{Binding Selected.GroupEvidence, Mode=OneWay}"/>
-                            <TextBlock Text="{Binding ConfirmationEvidence}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
+                            <TextBlock x:Name="ConfirmationText" Text="{Binding ConfirmationEvidence}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
                             <TextBlock Text="{Binding DispatchInfo}" Foreground="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel>
                     </StackPanel>
