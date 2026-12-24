@@ -2,6 +2,16 @@
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
 
+## 2026-12-24 — M4 群组监视器第一轮送审（待验证，未发布）
+
+[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 从 [M3 验收基线](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200) 开发。变更仅在 `feature/m4-group-monitor`。复测步骤见[复核单](docs/m4/ACCEPTANCE.md)。
+
+- [M4-01～03](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d0bc709112669d758f7c162348807f14c5f15d9) 校验三类组业务及负载。统一 1.001、5.001、5.010 编解码，按会话隔离手选并保留原始解释，沿用只读索引输入。
+- [M4-04～06](https://github.com/pe-ter-hu/KNX-Simulator/commit/90da3f7b1deaec8edff69b4a7a619cd1ec738fab) 将筛选匹配移出记录追加锁。增加序号定位、时间差、丢弃诊断、全部留存和筛选快照导出。CSV、JSON 输出在后台执行。
+- [M4-07～10](https://github.com/pe-ter-hu/KNX-Simulator/commit/e54f81ee3e0072e49a3cb323c9f53d0f2ce620e4) 接入 WPF 群组详情、参数带入、读写预览、二次确认和会话复核。加入 M4 无窗口工程与实际窗口验证。复用通信引擎，保留 M3-D01。
+- [M4-10～11](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f) 修正无工程时本机写入丢失 DPT 的情况。相同 APDU 可来自不同类型，按单笔请求保留。仅引用唯一匹配的链路确认，重置过期界面提示，补测慢速界面及会话隔离。
+- M4-12 在[统一交接](PROJECT_STATUS.md)登记首轮申请。两平台均通过 66 组自动化，Windows 实际窗口单列。实物接口、目标机、物理禁发和专项性能无验收结论。
+
 ## 2026-12-24 — M3 软件阶段验收（未发布）
 
 [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。仅准备 M4 交接。

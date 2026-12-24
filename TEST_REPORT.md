@@ -2,6 +2,36 @@
 
 更新时间：2026-12-24
 
+## 2026-12-24 · 04 M4 群组监视器第一轮技术审查
+
+[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 待验证。验收基线 [3a73a2f](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200)，实测代码 [c9b2095c6ed0729d1f3aa3b5c1d416719911904f](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f)，Git 树 `062ba6f5dcb9a58731d325ae401957f8fdc7521f`。交接另行提交，仅更新文档。复测入口及逐步预期见[M4 复核单](docs/m4/ACCEPTANCE.md)。以下结果只对应列出的环境和输入。
+
+### 批次及结果
+
+| 代码 | Debian 13 x64 | Windows Server 2025 x64 |
+|---|---|---|
+| [7d0bc70](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d0bc709112669d758f7c162348807f14c5f15d9) | 原 43 组及 M4 6/6 | [原 43 组、实际 WPF 通过](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51509329123)，此时尚未在工作流运行 M4 专项 |
+| [90da3f7](https://github.com/pe-ter-hu/KNX-Simulator/commit/90da3f7b1deaec8edff69b4a7a619cd1ec738fab) | 原 43 组及 M4 13/13 | [原 43 组、实际 WPF 通过](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51509787574)，M4 专项仅本地执行 |
+| [e54f81e](https://github.com/pe-ter-hu/KNX-Simulator/commit/e54f81ee3e0072e49a3cb323c9f53d0f2ce620e4) | 原 43 组及 M4 20/20 | [原 43 组、M4 20/20、实际 WPF 通过](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51510566065) |
+| [c9b2095](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f) | 原 43 组及 M4 23/23。独立目录干净构建和全套重跑一致，另连续三轮 M4 各 23/23 | [原 43 组、M4 23/23、实际 WPF 通过](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689)，见[实际日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/job/159192644822) |
+
+**最终构建。** 两地 .NET SDK 10.0.405。Release 16 个工程，警告视为错误，均 0 警告、0 错误。Linux 从最终 Git 树重新导出到独立目录，以 `dotnet build KNX-Simulator.slnx -c Release -warnaserror -p:EnableWindowsTargeting=true -p:NuGetAudit=false -m:1 -nr:false -p:UseSharedCompilation=false` 跨平台编译。Windows 10.0.26100 使用工作流标准构建。两地各自运行 M2 18/18、M3 25/25、M4 23/23，合计每地 66/66。20 条 × 20 列的 400 项断言及原始字节核对属于 M2。重复跑、字段数和 WPF 均未累加为新测试组。
+
+**失败与修订。** 本地基线首次并行构建非零退出，无明确编译错误，串行重跑成功。首批自测编译发现测试字节推断和未赋值字段问题，修正 CS1929、CS0649 后再提交。第三批代码通过当时的 20 组，另加入同字节写值和慢速界面两个用例后为 21/22。无工程时，对同一目标依次写 5.001 的 50% 与 5.010 的 128，APDU 都为 `00 80 80`，原实现丢失本机写入类型。最终按单笔发送保留 50.2% 和 128 脉冲，撤销手选能恢复，独立 RX 仍提示 DPT 缺失，总线不继承。增补确认歧义及界面提示重置后 23/23。
+
+### 覆盖与观察
+
+| 检查 | 输入及实际结果 | 证据 |
+|---|---|---|
+| OFF-01、02 | L 会话收到 16 条，群组 12 条含解释问题 3，总线 16 条含异常 2。暂停群组 3 行，继续到 L09 后后台 9 条、总线 9 条，恢复 9 行。R 模拟独占群组 0，总线 4。L15、R03 受限标志及原文一致 | [原离线断言](tests/M2.Tests/Program.cs)、[记录测试](tests/M2.Tests/Scenarios.cs) |
+| M4-01～03 | 组读无值，组写及组响应分别校验 APDU、地址和值。9 种异常输入未成为群组业务，保留原文。1.001 两值，5.001 与 5.010 均遍历 256 个字节。超界、错误位宽、未知或冲突回退。手选和撤销不改变总线结果 | [编解码](tests/M4.Tests/Program.cs)、[在线隔离](tests/M4.Tests/Links.cs) |
+| M4-04～05 | 10,000 满缓存暂停后追加 500，冻结首条仍为 1，恢复覆盖 500，末条 10,500。定位区分隐藏、确认、异常、入队丢弃与无证据。L11 唯一匹配才引用 L12，歧义不认定 | [诊断](tests/M4.Tests/Diagnostics.cs)、[关联](tests/M4.Tests/Desktop.cs) |
+| M4-06、10 | 先截取 1 条并挂起输出流，再追加 512 条。接收、解析、两页留存各 513，入队丢弃 0，输出仍为原 1 条。另阻塞带筛选的视图通知，追加 256 条，接收、解析、两页各 257，丢弃 0。CSV 引号、换行、公式前缀，JSON 逐条比对，取消与失败保护通过 | [慢输出及内容](tests/M4.Tests/Diagnostics.cs)、[慢刷新及选路径期间追加](tests/M4.Tests/Desktop.cs) |
+| M4-07～09、OFF-04 子项 | 离线、历史来源、模拟独占、只读、未知能力及错误参数被拒。取消、确认过程中改值或切换、并发和旧会话不能产生额外提交。路由源地址留空只收。原通信回归含超时不重发和恢复期停录 | [命令和会话](tests/M4.Tests/Desktop.cs)、[原 M3 回归](tests/M3.Tests/) |
+| M4-11 | 实际 WPF 窗口通过。L07 手选定位，全部 CSV 12 条另加表头，筛选 JSON 1 条。写值 2 禁用、1 预览 `00 81`，取消无提交，确认后各读写一次。冻结期间累计 RX 3、TX 2，群组 4、总线 5。释放后禁发 | [控件脚本](tests/M2.Windows/GroupWindow.cs)、[7 张截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51511158689/artifacts/17736154257)，保留 14 天。已目视核对其中三张 M4 视图 |
+
+**证据边界。** 本机 IP 回环、模拟 HID 和测试端口未连接现场设备。窗口使用真实 WPF 控件，确认和保存路径由回调提供。重放仅测试来源拒绝，未做 F02-E 文件回放。未验证真实网关或 ABB USB、物理 ACK、设备反馈、独立物理禁发、Windows 11 目标机和原生弹窗。缓存与阻塞用例没有按 50 帧/秒跑满 600 秒，未测 T2 呈现、P95/P99 或八小时稳定性。M3-D01 保留原协议差异。
+
 ## 2026-12-24 · 00 M3 软件阶段验收
 
 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。00 在 Linux x64 使用 SDK 10.0.405 独立复测 819f713，Release 15 个工程零警告、零错误。M2 18/18、M3 25/25，20 条样例 400 项一致。首轮 2db355f 加入六组对照后 15/21，六组均检出原缺陷。Windows Server 2025 实际窗口证据见[运行 #8](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51467665259)。真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
@@ -178,10 +208,10 @@ Inkscape 输出 `PangoFT2FontMap` 和 `GtkRecentManager` 对象封装警告。�
 
 | 编号 | 测试内容 | 预期与依据 | 状态 |
 |---|---|---|---|
-| OFF-01 | 两种监视器记录与显示 | 开始、暂停、恢复、停止、清除、筛选行为符合架构 | 待验证 |
-| OFF-02 | 组读、组写、组响应、DPT 和异常帧解析 | 按 M1-F01 逐字段核对取值、可用状态、原始字节和失败原因，检查后续正常帧 | 待验证 |
+| OFF-01 | 两种监视器记录与显示 | 开始、暂停、恢复、停止、清除、筛选行为符合架构 | 离线及模拟窗口通过，目标机待验证 |
+| OFF-02 | 组读、组写、组响应、DPT 和异常帧解析 | 按 M1-F01 逐字段核对取值、可用状态、原始字节和失败原因，检查后续正常帧 | 已知样例和合成边界通过，现场待验证 |
 | OFF-03 | 延迟与完整性 | 50 帧/秒、10 分钟共 30,000 帧；P95≤100 ms、P99≤200 ms、内部队列丢弃为 0，10,000 条缓存覆盖 20,000 条 | 待验证 |
-| OFF-04 | 离线输入、独占模拟与历史回放 | 按 M1-F02 的 F02-A～E 验证来源、快照和退出，禁止自动连实机及任何真实发送 | 待验证 |
+| OFF-04 | 离线输入、独占模拟与历史回放 | 按 M1-F02 的 F02-A～E 验证来源、快照和退出，禁止自动连实机及任何真实发送 | 来源与切换子项通过，独立物理证据和 F02-E 待验证 |
 | OFF-05 | 工程及产品文件 | 核对正常、空、缺失、冲突、损坏、加密场景，导入失败保留原索引 | 待开发 |
 
 ## 硬件与目标环境实测（计划）
