@@ -4,6 +4,8 @@
 
 长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
 
+当前处于首期 M4 送审阶段。按[长期开发计划](DEVELOPMENT_PLAN.md)在首期内按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
+
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
 ## 交付基线与分支状态
