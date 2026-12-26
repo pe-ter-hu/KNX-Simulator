@@ -59,7 +59,7 @@ public sealed partial class MonitorViewModel
 
     private void LocateRow()
     {
-        var result = GroupLocator.Locate(_workspace, Position);
+        var result = GroupLocator.Locate(_workspace, Position, Buffer.Kind);
         if (result.Key is { } key)
         {
             Update();
@@ -72,14 +72,16 @@ public sealed partial class MonitorViewModel
     }
 
     private ActionCommand ExportCommand(bool filtered) => new(() => ExportTask = ExportAsync(filtered),
-        () => IsGroup && !_exporting && _chooseExport != null && Count > 0);
+        () => !_exporting && _chooseExport != null && Count > 0);
 
     private async Task ExportAsync(bool filtered)
     {
         var source = Buffer;
-        var snapshot = source.Snapshot(filtered);
+        var group = IsGroup ? source.Snapshot(filtered) : null;
+        var bus = IsBus ? source.BusSnapshot(filtered) : null;
+        var taken = group?.Taken ?? bus!.Taken;
         _exporting = true;
-        ExportStatus = "已截取群组快照。";
+        ExportStatus = IsGroup ? "已截取群组快照。" : "已截取总线快照。";
         RefreshExport();
         try
         {
@@ -87,8 +89,8 @@ public sealed partial class MonitorViewModel
             if (string.IsNullOrEmpty(path)) { ExportStatus = "已取消导出。"; return; }
             ExportStatus = "正在后台保存…";
             Notify(nameof(ExportStatus));
-            int count = await snapshot.SaveAsync(path);
-            ExportStatus = $"{snapshot.Taken:HH:mm:ss.fff} {(filtered ? "筛选结果" : "全部留存")}已保存 {count} 条。";
+            int count = await (group?.SaveAsync(path) ?? bus!.SaveAsync(path));
+            ExportStatus = $"{taken:HH:mm:ss.fff} {(filtered ? "筛选结果" : "全部留存")}已保存 {count} 条。";
         }
         catch (Exception e) { ExportStatus = $"导出失败，缓存未改动。{e.Message}"; }
         finally

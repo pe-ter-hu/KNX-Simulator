@@ -25,9 +25,9 @@ public sealed class LinkStream
     public CaptureLoss[] Loss { get { lock (_sync) return _loss.ToArray(); } }
     internal ChannelReader<Capture> Reader => _queue.Reader;
 
-    internal LinkStream(LinkProfile profile, ProtocolLog log, Guid id, CancellationToken token, int capacity)
+    internal LinkStream(LinkProfile profile, ProtocolLog log, Guid id, CancellationToken token, int capacity, Mode mode = Mode.Link)
     {
-        Session = new(profile.Id, id, Origin.Online, Mode.Link, 1, profile.Capabilities) { Evidence = profile.Evidence };
+        Session = new(profile.Id, id, Origin.Online, mode, 1, profile.Capabilities) { Evidence = profile.Evidence };
         Lifetime = token;
         Protocol = log;
         _queue = Channel.CreateBounded<Capture>(new BoundedChannelOptions(capacity)

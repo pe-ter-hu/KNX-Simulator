@@ -14,13 +14,19 @@
                           Fill="#77DFD1" VerticalAlignment="Center" Margin="0,0,10,0"/>
                     <TextBlock Text="KNX Simulator" FontWeight="SemiBold" FontSize="20" Foreground="White"/>
                 </StackPanel>
-                <ComboBox x:Name="SourcePicker" ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex}"
+                <TextBlock Text="{Binding HistoryName}" ToolTip="{Binding HistoryName}" Foreground="White" VerticalAlignment="Center"
+                           MaxWidth="210" TextTrimming="CharacterEllipsis" Margin="0,0,12,0" Visibility="{Binding ShowPlayback, Converter={StaticResource Visible}}"/>
+                <ComboBox x:Name="SourcePicker" Visibility="{Binding ShowSources, Converter={StaticResource Visible}}" ItemsSource="{Binding Sources}" SelectedIndex="{Binding SourceIndex}"
                           MinWidth="146" IsEnabled="{Binding CanSelect}" AutomationProperties.Name="接口类型" ToolTip="选择下一次载入的输入"/>
                 <CheckBox Content="样例索引" IsEnabled="{Binding CanSelect}"
                           Visibility="{Binding ShowIndex, Converter={StaticResource Visible}}" IsChecked="{Binding IncludeIndex}" Foreground="White" VerticalAlignment="Center"
                           Margin="6,0,10,0" ToolTip="载入时使用样例名称及 DPT 候选，取消后按无工程验证"/>
-                <Button x:Name="LoadButton" Content="{Binding LoadLabel}" Command="{Binding Load}" Style="{StaticResource Night}"/>
+                <Button x:Name="LoadButton" Visibility="{Binding ShowSources, Converter={StaticResource Visible}}" Content="{Binding LoadLabel}" Command="{Binding Load}" Style="{StaticResource Night}"/>
                 <Button x:Name="EndButton" Content="结束会话" Command="{Binding End}" Style="{StaticResource Night}"/>
+                <Button x:Name="OpenBusButton" Content="打开历史…" Command="{Binding OpenHistory}" Style="{StaticResource Night}"/>
+                <Button x:Name="ModeButton" Content="{Binding ModeLabel}" Command="{Binding SwitchMode}" Style="{StaticResource Night}"
+                        Visibility="{Binding ShowHardware, Converter={StaticResource Visible}}" ToolTipService.ShowOnDisabled="True"
+                        ToolTip="仅在接口已证实支持原始帧、独占与恢复且提供专用入口时可用"/>
                 <Button x:Name="ExitButton" Content="退出模拟" Command="{Binding ExitExclusive}" Style="{StaticResource Night}"
                         Visibility="{Binding Exclusive, Converter={StaticResource Visible}}"/>
                 <TextBlock Text="{Binding State}" ToolTip="{Binding SessionInfo}" Foreground="#92E3D9"
@@ -93,7 +99,15 @@
                     <Button x:Name="FillButton" Content="输入剩余" Command="{Binding Fill}" ToolTip="输入本段剩余的全部样例"/>
                     <TextBlock Style="{StaticResource Caption}" Text="{Binding Remaining}"/>
                 </StackPanel>
-                <TextBlock Style="{StaticResource Caption}" Text="{Binding Message}" TextWrapping="Wrap"/>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Visibility="{Binding ShowPlayback, Converter={StaticResource Visible}}">
+                    <Button x:Name="PlayButton" Content="{Binding ReplayLabel}" Command="{Binding Play}" Style="{StaticResource Primary}"/>
+                    <Button x:Name="PauseReplayButton" Content="暂停回放" Command="{Binding PauseReplay}"/>
+                    <Button x:Name="StopReplayButton" Content="停止回放" Command="{Binding StopReplay}"/>
+                    <TextBlock Text="倍速" Style="{StaticResource Caption}"/>
+                    <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding Speed}" MinWidth="62" AutomationProperties.Name="历史倍速"/>
+                    <TextBlock Text="{Binding Progress}" Style="{StaticResource Caption}"/>
+                </StackPanel>
+                <TextBlock Style="{StaticResource Caption}" Text="{Binding Message}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Message}"/>
             </DockPanel>
         </Border>
         <!-- 两个视图常驻。切换页签不重建 DataGrid、列或滚动容器。 -->
