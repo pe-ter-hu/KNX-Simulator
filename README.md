@@ -4,15 +4,17 @@
 
 长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
 
+M4 软件阶段已验收，下一节点为 M5 总线监视器。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
+
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
 ## 交付基线与分支状态
 
-当前进度见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 已送审，M4 尚未验收。以下原有 M1～M3 说明按主线 3a73a2f 时点记录。
+当前进度见 [PROJECT_STATUS.md](PROJECT_STATUS.md)。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 已通过 M4 软件阶段验收。以下原有 M1～M3 说明按主线 3a73a2f 时点记录。
 
 [M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 
-**M4 群组监视器首轮有条件认可，已修订并申请 00 第二轮复审**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。仅开发分支，待验证，尚未合并或发布。M5～M23 未启动。实物接口、Windows 11 目标机、独立物理禁发、持续负载和稳定性待验证。
+**M4 群组监视器第二轮复审及软件验收通过**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。尚未发布。M5 待开发。实物接口、Windows 11 目标机、独立物理禁发、持续负载和稳定性待验证。
 
 ## 运行桌面框架
 

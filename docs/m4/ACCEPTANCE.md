@@ -4,7 +4,7 @@
 
 ## 第二轮复审入口
 
-首轮基线及验收步骤保留。00 首轮有条件认可后，[c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 同步 main [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175) 的长期规划。当前应复核[修订产品 9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)、[专项对照](CONFIRMATION_REVIEW.md)和[本轮 Windows 日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/job/159380292117)，以本轮判据复核确认引用。按 [MON-02、MON-03、DIA-01](../../ETS5_PARITY.md) 记录软件证据，M4 尚待验收。
+首轮基线及验收步骤保留。00 首轮有条件认可后，[c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 同步 main [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175) 的长期规划。00 已复核[修订产品 9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)、[专项对照](CONFIRMATION_REVIEW.md)和[本轮 Windows 日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51568265630/job/159380292117)，以本轮判据复核确认引用。按 [MON-02、MON-03、DIA-01](../../ETS5_PARITY.md) 记录软件证据，2026-12-26，用户批准 M4-01～12 软件阶段最终验收，关闭 M4-F01、M4-F02，认可 M4-S01～S04。保留 M3-D01、实物网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟及八小时长稳待验项。
 
 1. 两页记录，原 L11 → 总线 #12 仍为唯一。以 L11、L11、L12 重复输入，两个请求均应提示多个请求。交换为一请求多确认时也须拒绝。总线保留每条报文。
 2. 固定字节与编号，遍历 TX、RX、Unknown。仅 TX 请求配 RX 确认允许确定引用。核对总线确认行自身字段，不能根据单帧推断设备动作。
