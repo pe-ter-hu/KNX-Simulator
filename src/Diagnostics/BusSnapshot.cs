@@ -1,0 +1,135 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Knx.Core;
+using Knx.Core.Contracts;
+
+namespace Knx.Diagnostics;
+
+// 独立于工作区的历史证据。没有适配器配置、命令、授权对象、工程名称或自由输入的筛选词。
+public sealed record BusSnapshot(DateTimeOffset Taken, RecordFilter? Filter, IReadOnlyList<MonitorRecord> Retained)
+{
+    public Task<int> SaveAsync(string path, CancellationToken token = default) => Task.Run(() =>
+    {
+        string destination = Path.GetFullPath(path);
+        if (!Path.GetExtension(destination).Equals(".knxbus", StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("请选择 .knxbus 文件。");
+        string temp = Path.Combine(Path.GetDirectoryName(destination)!, $".bus-{Guid.NewGuid():N}.tmp");
+        try
+        {
+            var rows = Retained.Where(row => Filter?.Matches(row) != false).ToArray();
+            using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                BusHistory.Write(file, Taken, rows, token);
+            token.ThrowIfCancellationRequested();
+            File.Move(temp, destination, true);
+            return rows.Length;
+        }
+        finally { if (File.Exists(temp)) File.Delete(temp); }
+    }, token);
+}
+
+public sealed class BusHistory
+{
+    private const int Version = 1, MaxRows = 10_000, MaxBlock = 64 * 1024, MaxFile = 64 * 1024 * 1024;
+    private static readonly JsonSerializerOptions Options = new()
+    {
+        IgnoreReadOnlyProperties = true, RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        MaxDepth = 10, AllowDuplicateProperties = false
+    };
+
+    private sealed record Entry(Capture Capture, long T1, TimeSpan? Gap, string Candidates);
+    private BusHistory(DateTimeOffset taken, MonitorRecord[] rows) => (Taken, Rows) = (taken, Array.AsReadOnly(rows));
+    public DateTimeOffset Taken { get; }
+    public IReadOnlyList<MonitorRecord> Rows { get; }
+
+    private static void Validate(Entry entry)
+    {
+        var c = entry.Capture;
+        var s = c.Session;
+        var input = c.Input;
+        if (s.SessionId == Guid.Empty || string.IsNullOrWhiteSpace(s.InterfaceId) || s.CapabilityRevision == 0 ||
+            s.Origin is not (Origin.Offline or Origin.Online) || !Enum.IsDefined(s.Mode) ||
+            !Enum.IsDefined(input.Direction) || !Enum.IsDefined(input.Format) || c.Sequence == 0 ||
+            c.Frequency <= 0 || input.RelativeMs < 0 || c.LinkOffset < 0 || c.LinkLength < 0 ||
+            c.LinkOffset > c.RawLength - c.LinkLength || c.RawLength > 4096 ||
+            s.Mode == Mode.BusMonitor != (input.Format == RawFormat.TP1) ||
+            (s.Origin == Origin.Offline && (c.LinkOffset != 0 || c.LinkLength != c.RawLength)) ||
+            s.Capabilities.GetType().GetProperties().Any(p => !Enum.IsDefined((Support)p.GetValue(s.Capabilities)!)))
+            throw new InvalidDataException("捕获字段、模式或原始范围无效。");
+        foreach (string text in new[] { s.InterfaceId, s.Evidence, c.ClockId, input.InputId, input.ManualDpt,
+            input.ProjectDpts, input.CorrelationId, entry.Candidates })
+            if (text.Length > 1024 || text.Any(char.IsControl) ||
+                new[] { "password", "secret", "token=", "key=", "密码", "口令", "密钥" }
+                    .Any(key => text.Contains(key, StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("元数据含敏感标记、控制字符或过长。");
+    }
+
+    internal static void Write(Stream file, DateTimeOffset taken, MonitorRecord[] rows, CancellationToken token)
+    {
+        if (rows.Length is 0 or > MaxRows) throw new InvalidDataException("没有可保存的记录或超出一万条。");
+        using var hash = SHA256.Create();
+        using (var body = new CryptoStream(file, hash, CryptoStreamMode.Write, leaveOpen: true))
+        using (var writer = new BinaryWriter(body))
+        {
+            writer.Write("KNXBUS"u8);
+            writer.Write(Version);
+            writer.Write(taken.UtcTicks);
+            writer.Write(rows.Length);
+            foreach (var row in rows)
+            {
+                token.ThrowIfCancellationRequested();
+                var entry = new Entry(row.Original, row.Frame.T1, row.PreviousGap, row.Interpretation.Candidates);
+                Validate(entry);
+                var block = JsonSerializer.SerializeToUtf8Bytes(entry, Options);
+                if (block.Length > MaxBlock || file.Position + block.Length + 128 > MaxFile)
+                    throw new InvalidDataException("记录或文件超出版本上限。");
+                writer.Write(block.Length);
+                writer.Write(block);
+            }
+        }
+        file.Write(hash.Hash!);
+    }
+
+    public static Task<BusHistory> OpenAsync(string path, CancellationToken token = default) => Task.Run(() =>
+    {
+        using var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (file.Length is < 54 or > MaxFile) throw new InvalidDataException("文件为空、截断或超过 64 MiB。");
+        byte[] data = new byte[(int)file.Length];
+        file.ReadExactly(data);
+        token.ThrowIfCancellationRequested();
+        using var reader = new BinaryReader(new MemoryStream(data, 0, data.Length - 32, false));
+        if (!reader.ReadBytes(6).AsSpan().SequenceEqual("KNXBUS"u8)) throw new InvalidDataException("不是总线历史文件。");
+        if (reader.ReadInt32() != Version) throw new InvalidDataException("不支持此历史文件版本。");
+        if (!SHA256.HashData(data.AsSpan(0, data.Length - 32)).AsSpan().SequenceEqual(data.AsSpan(data.Length - 32)))
+            throw new InvalidDataException("文件校验失败。");
+        var taken = new DateTimeOffset(reader.ReadInt64(), TimeSpan.Zero);
+        int count = reader.ReadInt32();
+        if (count is < 1 or > MaxRows) throw new InvalidDataException("记录数无效。");
+        var rows = new MonitorRecord[count];
+        var seen = new HashSet<Guid>();
+        Capture? previous = null;
+        for (int i = 0; i < rows.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            int length = reader.ReadInt32();
+            if (length is < 1 or > MaxBlock || length > reader.BaseStream.Length - reader.BaseStream.Position)
+                throw new InvalidDataException("记录长度无效。");
+            var e = JsonSerializer.Deserialize<Entry>(reader.ReadBytes(length), Options)
+                ?? throw new InvalidDataException("缺少记录。");
+            Validate(e);
+            var c = e.Capture;
+            if (previous?.Session.SessionId == c.Session.SessionId
+                ? previous.Session != c.Session || previous.Sequence >= c.Sequence : !seen.Add(c.Session.SessionId))
+                throw new InvalidDataException("原会话、快照或捕获顺序异常。");
+            previous = c;
+            // 使用原格式与原切片复核路由 TX 和 HID；任何历史声明都不会成为当前会话能力。
+            var frame = FrameDecoder.Decode(c) with { T1 = e.T1 };
+            var info = SampleInterpretation.From(frame, c.Session.Origin == Origin.Offline);
+            if (frame.IsGroup) info = (info with { Candidates = e.Candidates }).Resolve(frame, null);
+            rows[i] = new(frame, info, MonitorKind.Bus, e.Gap);
+        }
+        if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException("文件尾有多余数据。");
+        return new BusHistory(taken, rows);
+    }, token);
+}

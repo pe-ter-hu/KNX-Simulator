@@ -25,6 +25,20 @@ public partial class App : System.Windows.Application
                     AddExtension = true, OverwritePrompt = true
                 };
                 return dialog.ShowDialog(window) == true ? dialog.FileName : null;
+            },
+            filtered =>
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Filter = "总线历史 v1|*.knxbus", DefaultExt = ".knxbus", OverwritePrompt = true,
+                    FileName = $"总线-{(filtered ? "筛选" : "全部")}-{DateTime.Now:yyyyMMdd-HHmmss}"
+                };
+                return dialog.ShowDialog(window) == true ? dialog.FileName : null;
+            },
+            () =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "总线历史 v1|*.knxbus", CheckFileExists = true };
+                return dialog.ShowDialog(window) == true ? dialog.FileName : null;
             });
         window.Show();
     }

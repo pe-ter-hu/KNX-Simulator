@@ -10,7 +10,7 @@ public sealed record SessionSummary(Session Session, int Rx, int Tx, long Parsed
     long ProtocolEvents, long ProtocolErrors, string? LastProtocolError, RemoteRelease? Release, string EndReason);
 
 // 一次显式连接对应一个工作区。故障恢复只替换链路与会话，不清空两页的历史。
-public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options, int queueCapacity = 2048,
+public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions options, int queueCapacity = 2048,
     TimeSpan? retryDelay = null, int maxRetries = 3) : IMonitorWorkspace, IAsyncDisposable
 {
     private readonly Lock _state = new(), _dispatch = new();
@@ -38,7 +38,7 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     private volatile ProtocolLog _protocol = new();
     public ConnectionStatus Status => _status;
     public Session? Current => Status.Session;
-    public Mode? LastMode => Mode.Link;
+    public Mode? LastMode => _stream?.Session.Mode ?? Mode.Link;
     public MonitorBuffer Group { get; } = new(MonitorKind.Group);
     public MonitorBuffer Bus { get; } = new(MonitorKind.Bus);
     public ProtocolLog Protocol => _protocol;
@@ -77,8 +77,13 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
         }
     }
 
-    public bool CanRecord(MonitorKind monitor) => Current?.Capabilities is { LinkFrames: Support.Yes } cap &&
-        (monitor == MonitorKind.Bus || cap is { GroupReceive: Support.Yes, ParallelViews: Support.Yes });
+    public bool CanRecord(MonitorKind monitor) => Current switch
+    {
+        { Mode: Mode.BusMonitor, Capabilities.RawBusFrames: Support.Yes } => monitor == MonitorKind.Bus,
+        { Mode: Mode.Link, Capabilities.LinkFrames: Support.Yes } link => monitor == MonitorKind.Bus ||
+            link.Capabilities is { GroupReceive: Support.Yes, ParallelViews: Support.Yes },
+        _ => false
+    };
 
     public void Record(MonitorKind monitor, bool enabled)
     {
@@ -121,8 +126,10 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
             Interlocked.Increment(ref _parsed);
             if (frame.Status != ParseStatus.完整) Interlocked.Increment(ref _parseErrors);
             var original = SampleInterpretation.FromIndex(frame, Index);
-            if (capture.Session.Capabilities.LinkFrames == Support.Yes) Bus.Append(frame, original);
-            if (frame.IsGroup && capture.Session.Capabilities.ParallelViews == Support.Yes)
+            if (capture.Session.Mode == Mode.BusMonitor
+                ? capture.Session.Capabilities.RawBusFrames == Support.Yes
+                : capture.Session.Capabilities.LinkFrames == Support.Yes) Bus.Append(frame, original);
+            if (capture.Session.Mode == Mode.Link && frame.IsGroup && capture.Session.Capabilities.ParallelViews == Support.Yes)
             {
                 var manual = frame.Destination.Value is ushort target ? _overrides.GetValueOrDefault(target) : null;
                 string sent = "";
@@ -186,6 +193,9 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
     {
         int failures = 0;
         bool connected = false;
+        Mode mode = Mode.Link;
+        bool entering = false;
+        string fallback = "";
         try
         {
             while (!_stop.IsCancellationRequested)
@@ -195,6 +205,7 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                 LinkStream? stream = null;
                 Task? consumer = null, receiver = null;
                 string reason = "接口停止接收。";
+                var change = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
                 try
                 {
                     if (failures > 0)
@@ -204,17 +215,21 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     }
                     attempt.Token.ThrowIfCancellationRequested();
                     var log = _protocol = new ProtocolLog();
-                    adapter = provider.Create(options);
+                    adapter = mode == Mode.BusMonitor
+                        ? ((IExclusiveProvider)provider).CreateMonitor(options, _returnLink!)
+                        : provider.Create(options);
                     Show(ConnectionState.识别能力, $"{options.Kind} · {options.Remote}");
                     var profile = await adapter.OpenAsync(log, attempt.Token);
                     attempt.Token.ThrowIfCancellationRequested();
-                    stream = new(profile, log, Guid.NewGuid(), attempt.Token, queueCapacity);
+                    if (_returnLink is { } original) CheckMode(profile, original, mode);
+                    stream = new(profile, log, Guid.NewGuid(), attempt.Token, queueCapacity, mode);
                     lock (_dispatch)
                     {
                         _overrides.Clear();
                         _stream = stream;
                         _parsed = _parseErrors = 0;
-                        if (profile.Capabilities.LinkFrames != Support.Yes) Bus.SetRecording(false);
+                        if (mode == Mode.Link && profile.Capabilities.LinkFrames != Support.Yes) Bus.SetRecording(false);
+                        if (mode == Mode.Link && _returnLink != null) Group.SetRecording(_restoreGroup);
                         if (profile.Capabilities is not { LinkFrames: Support.Yes, ParallelViews: Support.Yes,
                             GroupReceive: Support.Yes }) Group.SetRecording(false);
                     }
@@ -226,12 +241,22 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                         attempt.Token.ThrowIfCancellationRequested();
                         if (_closing) return;
                         _adapter = adapter;
-                        if (connected) Recoveries++;
+                        _switch = change;
+                        if (connected && failures > 0) Recoveries++;
+                        if (mode == Mode.Link && _returnLink != null)
+                        {
+                            ModeNotice = fallback + "已重新核实并恢复链路。";
+                            _returnLink = null;
+                            fallback = "";
+                        }
+                        if (mode == Mode.BusMonitor) ModeNotice = "原始总线独占，只听，群组已暂停。";
+                        entering = false;
                         _status = new(ConnectionState.在线就绪, profile.Evidence, stream.Session);
                     }
                     connected = true;
                     failures = 0;
-                    await await Task.WhenAny(receiver, consumer);
+                    await await Task.WhenAny(receiver, consumer, change.Task);
+                    if (change.Task.IsCompleted) reason = "用户切换模式。";
                 }
                 catch (OperationCanceledException) when (_stop.IsCancellationRequested)
                 {
@@ -244,6 +269,7 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     lock (_state)
                     {
                         _adapter = null;
+                        _switch = null;
                         if (!_closing) _status = new(ConnectionState.连接中断, reason);
                     }
                     attempt.Cancel();
@@ -267,7 +293,27 @@ public sealed class OnlineWorkspace(ILinkProvider provider, LinkOptions options,
                     try { if (consumer != null) await consumer; }
                     finally { if (stream != null) Archive(stream, ReleaseFailed ? Status.Detail : reason); }
                 }
-                if (ReleaseFailed) return;
+                if (ReleaseFailed || _stop.IsCancellationRequested) return;
+                if (change.Task.IsCompleted)
+                {
+                    entering = mode == Mode.Link;
+                    mode = entering ? Mode.BusMonitor : Mode.Link;
+                    if (entering) Group.SetRecording(false);
+                    continue;
+                }
+                if (entering)
+                {
+                    fallback = $"独占失败，{reason} ";
+                    ModeNotice = fallback + "正在回退。";
+                    mode = Mode.Link;
+                    entering = false;
+                    continue;
+                }
+                if (mode == Mode.Link && _returnLink != null)
+                {
+                    Show(ConnectionState.故障, $"{fallback}恢复失败，禁止发送。{reason}");
+                    return;
+                }
                 _lastFault = reason;
                 if (!connected || ++failures > maxRetries)
                 {

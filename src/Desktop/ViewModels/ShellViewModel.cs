@@ -4,7 +4,7 @@ using Knx.Diagnostics;
 
 namespace Knx.ViewModels;
 
-public sealed class ShellViewModel : Bindable
+public sealed partial class ShellViewModel : Bindable
 {
     public GroupIndex? Index { get; init; }
     private readonly OfflineWorkspace _workspace;
@@ -18,7 +18,8 @@ public sealed class ShellViewModel : Bindable
     public Task Pending { get; private set; } = Task.CompletedTask;
 
     public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null,
-        Func<bool, string?>? chooseExport = null)
+        Func<bool, string?>? chooseExport = null, Func<bool, string?>? chooseBus = null,
+        Func<string?>? chooseHistory = null)
     {
         _workspace = workspace;
         _confirm = confirm;
@@ -26,10 +27,11 @@ public sealed class ShellViewModel : Bindable
         Sources = provider == null ? ["离线 L · 链路", "离线 R · 模拟独占"] :
             ["离线 L · 链路", "离线 R · 模拟独占", "IP · Tunneling", "IP · Routing", "KNX USB"];
         Group = new(workspace, MonitorKind.Group, confirm, chooseExport);
-        Bus = new(workspace, MonitorKind.Bus);
-        Load = new(() => Pending = SwitchAsync(false), () => !_busy && !_closed && SourceIndex >= 0);
+        Bus = new(workspace, MonitorKind.Bus, confirm, chooseBus);
+        SetupHistory(chooseHistory);
+        Load = new(() => Pending = SwitchAsync(false), () => !_busy && !_closed && SourceIndex >= 0 && !ShowPlayback);
         End = new(() => Pending = SwitchAsync(true), () => !_busy &&
-            (workspace.Current != null || _live != null && _live.Status.State != ConnectionState.未连接));
+            (ShowPlayback || workspace.Current != null || _live != null && _live.Status.State != ConnectionState.未连接));
         RefreshPorts = new(Enumerate, () => SelectingLive && !_busy);
         ExitExclusive = new(Exit, () => Exclusive && !_busy);
         Step = new(() => Inject(1), () => workspace.Remaining > 0);
@@ -61,7 +63,7 @@ public sealed class ShellViewModel : Bindable
     public string RoutingSource { get => field; set => Set(ref field, value); } = "";
     public bool SelectingIp => SourceIndex is 2 or 3;
     public bool ShowIndex => !SelectingLive;
-    public bool ShowOffline => _live == null;
+    public bool ShowOffline => _live == null && _replay == null;
     public string LoadLabel => SelectingLive ? "连接接口" : "载入会话";
     public string EndpointLabel => SourceIndex == 3 ? "组播地址" : "网关地址";
     public IReadOnlyList<PortChoice> Ports { get; private set; } = [];
@@ -79,7 +81,8 @@ public sealed class ShellViewModel : Bindable
         }
     }
     public bool Exclusive => _workspace.Current?.Mode == Mode.BusMonitor;
-    public string State => _live != null ? $"{_live.Status.State}  ·  " + (_live.Current?.Capabilities switch
+    public string State => _replay != null ? (ShowPlayback ? $"历史 · {_replay.State} · 禁止发送" : "未连接 · 禁止发送") :
+        _live != null ? $"{_live.Status.State}  ·  " + (_live.Current?.Capabilities switch
     {
         { GroupRead: Support.Yes, GroupWrite: Support.Yes } => "可手动读写",
         { GroupRead: Support.Yes } => "可手动读取",
@@ -88,7 +91,8 @@ public sealed class ShellViewModel : Bindable
     }) :
         _workspace.Current is not { } s ? "未连接  ·  禁止发送" :
         $"离线就绪  ·  {s.Snapshot}  ·  {(Exclusive ? "模拟独占" : "链路")}  ·  禁止发送";
-    public string SessionInfo => _live != null ?
+    public string SessionInfo => _replay != null ? $"{_replay.Current?.SessionId} · {_replay.Current?.Evidence}{_lastReleaseWarning}" :
+        _live != null ?
         $"{_live.Status.Detail}\n{_live.Current?.SessionId}  ·  最近中断 {_live.LastFault}\n" +
         $"解析 {_live.Parsed}，异常 {_live.ParseErrors}，协议事件 {_live.Protocol.Count}，协议异常 {_live.Protocol.Errors}，恢复 {_live.Recoveries}" +
         PreviousSession(_live) + _lastReleaseWarning :
@@ -103,9 +107,11 @@ public sealed class ShellViewModel : Bindable
             $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
             $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
     }
-    public string IndexState => _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
+    public string IndexState => _replay != null ? "历史证据" : _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
         _workspace.WithIndex ? "样例只读索引" : "无工程";
-    public string Message => _notice != "" ? _notice : _live?.Status.Detail ?? _workspace.Message;
+    public string Message => _notice != "" ? _notice : _live != null ?
+        _live.Current != null && _live.ModeNotice != "" ? _live.ModeNotice : _live.Status.Detail :
+        _replay != null ? ShowPlayback ? "先开启所需页面记录再回放。转在线须先结束会话。" : "历史会话已结束，保留记录。" : _workspace.Message;
     public string Remaining => $"剩余 {_workspace.Remaining} 条";
     public ActionCommand Load { get; }
     public ActionCommand End { get; }
@@ -169,7 +175,7 @@ public sealed class ShellViewModel : Bindable
             if (options is { Kind: Transport.Routing })
                 reminder += options.RoutingSource == 0 ? "路由未填写源地址，仅接收。\n" :
                     $"请确认源物理地址 {Frame.Individual(options.RoutingSource)} 已分配且唯一。\n";
-            if (raw || options != null || _live != null || _workspace.Current != null || _workspace.Group.Count + _workspace.Bus.Count > 0)
+            if (_replay != null || raw || options != null || _live != null || _workspace.Current != null || _workspace.Group.Count + _workspace.Bus.Count > 0)
             {
                 if (!_confirm(reminder + "新会话将重置两页记录、筛选和计数，且默认停止记录。继续载入？"))
                 {
@@ -195,7 +201,8 @@ public sealed class ShellViewModel : Bindable
                     ReleaseOutcome.超时 or ReleaseOutcome.通信异常 } release ? $"\n上次连接已释放本地资源。{release.Detail}" : "";
                 _live = null;
             }
-            if (end) { _workspace.End(); return; }
+            if (end) { _replay?.End(); _workspace.End(); return; }
+            _replay = null;
             if (options != null)
             {
                 _workspace.End();
@@ -235,7 +242,9 @@ public sealed class ShellViewModel : Bindable
 
     public void RefreshLive()
     {
-        if (_live == null || _closed) return;
+        if (_closed) return;
+        if (_replay != null) { PumpHistory(); return; }
+        if (_live == null) return;
         var now = (_live.Status, _live.Parsed, _live.Protocol.Count, _live.Dropped,
             _live.Bus.Appended + _live.Group.Appended, _live.Bus.Recording, _live.Group.Recording);
         if (_last == now) return;
@@ -254,6 +263,11 @@ public sealed class ShellViewModel : Bindable
         ExitExclusive.Refresh();
         Step.Refresh();
         Fill.Refresh();
+        OpenHistory.Refresh();
+        SwitchMode.Refresh();
+        Play.Refresh();
+        StopReplay.Refresh();
+        PauseReplay.Refresh();
     }
 
     public void Close() => CloseAsync().GetAwaiter().GetResult();
@@ -261,8 +275,10 @@ public sealed class ShellViewModel : Bindable
     public async Task CloseAsync()
     {
         _closed = true;
+        _fileStop.Cancel();
+        _replay?.End();
         _workspace.End();
         if (_live != null) await _live.DisposeAsync().ConfigureAwait(false);
-        await Group.ExportTask.ConfigureAwait(false);
+        await Task.WhenAll(Group.ExportTask, Bus.ExportTask).ConfigureAwait(false);
     }
 }

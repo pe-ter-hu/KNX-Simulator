@@ -14,12 +14,14 @@ public static class FrameDecoder
         var raw = online ? capture.Input.Bytes.AsSpan(capture.LinkOffset, capture.LinkLength) : capture.Input.Bytes.AsSpan();
         bool link = capture.Input.Format != RawFormat.TP1;
         Field<bool> noAck = new(null, link ? 接口未提供 : 不适用);
-        if (!link && raw.SequenceEqual([(byte)0xCC]))
+        if (!link && raw.Length == 1 && raw[0] is 0xCC or 0x0C or 0xC0 or 0x00)
             return new(capture, FrameKind.ShortAck, Service.短确认, ParseStatus.完整,
                 new(null, 不适用), new(null, 不适用), AddressKind.Unknown, new(null, 不适用),
-                new(null, 不适用), new(null, 不适用), new(null, 不适用), new(true, 已提供),
+                new(null, 不适用), new(null, 不适用), new(null, 不适用), new(raw[0] == 0xCC, 已提供),
                 null, 1, [], "", "", Stopwatch.GetTimestamp());
 
+        if (!link && (raw.IsEmpty || (raw[0] & 0xD3) != 0x90))
+            return Failed(capture, new(null, 解析失败), "未知短帧或非 TP1 标准数据帧");
         if (link && raw.Length < 2) return Failed(capture, noAck, "链路头不足");
         var kind = !link ? FrameKind.RawData : raw[0] switch
         {

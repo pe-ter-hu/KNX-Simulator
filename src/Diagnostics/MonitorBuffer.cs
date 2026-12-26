@@ -29,6 +29,10 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public bool Recording { get { lock (_sync) return field; } private set; }
     public bool Paused { get { lock (_sync) return _frozen != null; } }
     public long Appended { get { lock (_sync) return field; } private set; }
+    public long ParseFailures { get { lock (_sync) return field; } private set; }
+    public long NegativeLinks { get { lock (_sync) return field; } private set; }
+    public long NegativeBus { get { lock (_sync) return field; } private set; }
+    public long Repeats { get { lock (_sync) return field; } private set; }
     public long Errors { get { lock (_sync) return field; } private set; }
     public long Overwritten { get { lock (_sync) return Appended - Count; } }
     public long AddedWhilePaused => Paused ? Appended - _pauseAppended : 0;
@@ -83,6 +87,12 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         lock (_sync)
             return new(DateTimeOffset.Now, filtered ? Filter : null, Paused, Appended, Errors,
                 Overwritten, Array.AsReadOnly(_history.ToArray()));
+    }
+
+    public BusSnapshot BusSnapshot(bool filtered)
+    {
+        if (Kind != MonitorKind.Bus) throw new InvalidOperationException("只允许截取总线记录。");
+        lock (_sync) return new(DateTimeOffset.Now, filtered ? Filter : null, Array.AsReadOnly(_history.ToArray()));
     }
 
     public MonitorRecord? Find(CaptureKey key)
@@ -175,6 +185,9 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             var frame = row.Frame;
             var capture = frame.Capture;
             if (capture.Session != selected.Session) continue;
+            // 回放序号只是本次播放顺序。筛选、缺失或多原会话不得因重编号变成确定关联。
+            if (selected.Session.Origin == Origin.Replay && (row.Historical is not { } original ||
+                original.Sequence != capture.Sequence || original.Session != rows[0].Historical?.Session)) lost = true;
             if (capture.Sequence <= previous || (match == null && capture.Sequence != previous + 1)) lost = true;
             previous = capture.Sequence;
             if (frame.Kind is not (FrameKind.Request or FrameKind.Confirmation) ||
@@ -242,7 +255,8 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
 
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
 
-    public void Append(Frame frame, SampleInterpretation interpretation)
+    public void Append(Frame frame, SampleInterpretation interpretation, Capture? historical = null,
+        TimeSpan? originalGap = null)
     {
         lock (_sync)
         {
@@ -254,7 +268,8 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                     ? next.T0 >= _previous.T0 ? TimeSpan.FromSeconds((next.T0 - _previous.T0) / (double)next.Frequency) : null
                     : next.OriginalTime - _previous.OriginalTime
                 : null;
-            var row = new MonitorRecord(frame, interpretation, Kind, delta);
+            var row = new MonitorRecord(frame, interpretation, Kind, historical == null ? delta : originalGap)
+                { Historical = historical };
             _previous = next;
             if (Count == Capacity)
             {
@@ -265,6 +280,10 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             Invalidate();
             Appended++;
             if (row.Abnormal) Errors++;
+            if (frame.Status != ParseStatus.完整) ParseFailures++;
+            if (frame.LinkConfirmation.Value == false) NegativeLinks++;
+            if (frame.BusAck.Value == false) NegativeBus++;
+            if (frame.Repeated.Value == true) Repeats++;
         }
     }
 
@@ -303,6 +322,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             _coveredIds.Clear();
             _incompletePrefix = false;
             if (Paused) _frozen = Array.Empty<MonitorRecord>();
+            ParseFailures = NegativeLinks = NegativeBus = Repeats = 0;
             Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
             LastResumeLoss = null;
         }
