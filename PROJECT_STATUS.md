@@ -1,13 +1,23 @@
 # 项目开发进度
 
-更新时间：2026-12-24
+更新时间：2026-12-26
+
+## 00 总控交接 · 长期计划补充送审
+
+2026-12-24，基线 [main d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175) 已合并 PR #6。独立文档分支 [docs/long-term-roadmap 提交记录](https://github.com/pe-ter-hu/KNX-Simulator/commits/docs/long-term-roadmap)。新增 [DEVELOPMENT_PLAN.md](DEVELOPMENT_PLAN.md)，更新 ARCHITECTURE、AGENTS、README、PROJECT_STATUS、COMPATIBILITY、TEST_REPORT、CHANGELOG。2026-12-26 沿用 PR #7，在 CHAT_WORKFLOW 明确唯一调度，补齐 M16 现场验收及跨阶段兼容检查。
+
+- 审查结论为无新增架构 P0。主线 [采集队列](src/Knx.Core/Contracts/LinkStream.cs) 与[发送校验](src/Application/GroupCommand.cs) 支撑当前链路。M4 [GroupIndex](https://github.com/pe-ter-hu/KNX-Simulator/blob/9dae8492e2500df89e61957e206f5919322ec85d/src/Diagnostics/GroupIndex.cs) 按地址提供只读解释，不能承担持久设备身份。无需提前重构。
+- [风险登记](LONG_TERM_COMPATIBILITY.md) 的 P1-01～08 继续有效。M6 先核对索引切换及身份映射，编辑、下载和多来源接入前分别核对变更校验、事务和故障隔离。P2-01～06 随对应功能实施。M3-D01 和硬件、性能限制保留。
+- [复测记录](TEST_REPORT.md) 分列主线和 [M4 修订 9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d)。04 继续使用 PR #5，00 按最新提交独立复审。M4 最终验收、授权合并并复核主线后再交 05。M7 最终验收同轮交接 M8，后续节点尚未启动。
+
+## 主线验收与分支送审记录
 
 - 项目状态：M1 通过；M2 离线桌面框架第二轮技术复审及用户最终验收通过（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
 - 长期路线 V1.0 已批准，规划版本 V2.0～V3.4。M1～M23 中 3 项按范围验收，软件未发布。参见[阶段计划](DEVELOPMENT_ROADMAP.md)。
 - 第一阶段：3/7 个里程碑通过（按节点计约 42.9%，不代表软件功能完成比例）。
 - [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)：2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 - 真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
-- 04 已在 `feature/m4-group-monitor` 完成 M4 软件首轮开发，[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 待 00 第一轮技术审查。未合并、未验收、未发布。M5～M7 未启动。
+- 04 在 `feature/m4-group-monitor` 完成首轮修订。[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 有条件认可后申请第二轮技术复审，待验证。未合并、未验收、未发布。M5～M23 未启动。
 
 ## 第一阶段里程碑
 
