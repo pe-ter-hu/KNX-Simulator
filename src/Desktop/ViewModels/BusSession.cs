@@ -16,6 +16,7 @@ public sealed partial class ShellViewModel
     public ActionCommand PauseReplay { get; private set; } = null!;
     public ActionCommand StopReplay { get; private set; } = null!;
     public ActionCommand SwitchMode { get; private set; } = null!;
+    public string HistoryName { get; private set; } = "";
     public bool ShowPlayback => _replay?.Current != null;
     public bool ShowHardware => _live != null;
     public string ModeLabel => _live?.Current?.Mode == Mode.BusMonitor ? "退出独占" : "申请独占";
@@ -87,6 +88,7 @@ public sealed partial class ShellViewModel
             _workspace.End();
             _replay?.End();
             _replay = next;
+            HistoryName = Path.GetFileName(path);
             _clock.Reset();
             Group.Use(next);
             Bus.Use(next);

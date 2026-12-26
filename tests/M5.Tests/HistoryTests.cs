@@ -179,6 +179,27 @@ internal static partial class Program
         r.Start();
         r.Advance(r.Current!, TimeSpan.FromMinutes(1));
         Check(r.Bus.LinkedConfirmation(r.Group.Visible()[0], out var state) == null && state == ConfirmationStatus.证据不足);
+        // 筛掉第二条确认，即便保留序号完全连续，也不能把原有歧义变成唯一。
+        var con2 = rows[11];
+        var ambiguous = new MonitorBuffer(MonitorKind.Bus);
+        ambiguous.SetRecording(true);
+        ambiguous.Append(req.Frame with { Capture = req.Capture with { Sequence = 1 } }, req.Interpretation);
+        ambiguous.Append(con2.Frame with { Capture = con2.Capture with { Sequence = 2 } }, con2.Interpretation);
+        var extra = con2.Capture with { Sequence = 3, Input = con2.Capture.Input with
+            { Bytes = con2.Capture.Input.Bytes.SetItem(2, 0xBD) } };
+        ambiguous.Append(Knx.Core.FrameDecoder.Decode(extra), con2.Interpretation);
+        Check(ambiguous.LinkedConfirmation(ambiguous.Visible()[0], out state) == null && state == ConfirmationStatus.多个确认);
+        ambiguous.Filter = new(Keyword: "BC E0");
+        Check(await ambiguous.BusSnapshot(true).SaveAsync(path) == 2);
+        for (int i = 0; i < 2; i++)
+        {
+            var replay = new ReplayWorkspace(await BusHistory.OpenAsync(path));
+            replay.Record(MonitorKind.Bus, true);
+            replay.Start();
+            replay.Advance(replay.Current!, TimeSpan.FromSeconds(1));
+            Check(replay.Bus.LinkedConfirmation(replay.Bus.Visible()[0], out state) == null && state == ConfirmationStatus.证据不足);
+            await replay.Bus.BusSnapshot(false).SaveAsync(path);
+        }
         foreach (var direction in Enum.GetValues<Direction>())
         {
             var page = new MonitorBuffer(MonitorKind.Bus);

@@ -32,7 +32,8 @@ public sealed partial class MonitorViewModel : Bindable
         Columns = _standard = IsGroup ? ColumnOption.Group() : ColumnOption.Bus();
         Record = new(() => { _workspace.Record(kind, !Recording); Update(); },
             () => Recording || _workspace.CanRecord(kind));
-        Pause = new(() => { _workspace.Change(Buffer, () => { if (Paused) Buffer.Resume(); else Buffer.Pause(); }); Update(); });
+        // 冻结只取画面快照，慢筛选不持有在线分发锁。
+        Pause = new(() => { if (Paused) Buffer.Resume(); else Buffer.Pause(); Update(); });
         Clear = new(() => { _workspace.Change(Buffer, Buffer.Clear); Selected = null; Parameters = ""; _notice = LocationStatus = Position = ""; Editor.Reset(); Update(); });
         Reset = new(() =>
         {

@@ -25,11 +25,11 @@ public sealed class RowViewModel(MonitorRecord row)
     public string Dpt => Info.Dpt == "" ? "—" : Info.Dpt;
     public string Value => Info.Value + (Info.Issue == "" ? "" : " · " + Info.Issue.Replace("DPT", ""));
     public string SessionId => Capture.Session.SessionId.ToString();
-    public string AddressType => Frame.AddressKind switch
+    public string AddressType => (Frame.AddressKind switch
     {
         AddressKind.Group => "组地址", AddressKind.Individual => "个体地址", AddressKind.Broadcast => "广播",
         _ => Frame.Destination.State.ToString()
-    };
+    }) + (Frame.Destination.Limited ? "*" : "");
     public string LinkResult => row.LinkResult;
     public string PhysicalAck => row.PhysicalAck;
     public string Priority => Frame.Priority.Text + (Frame.Priority.Limited ? "*" : "");
@@ -89,7 +89,7 @@ public sealed class RowViewModel(MonitorRecord row)
         }
     }
     public string Trace => (row.Historical is { } h ?
-        $"回放会话 {SessionId} · #{Sequence} · 禁止发送\n原会话 {h.Session.SessionId} · {h.Session.Snapshot} · 原序号 {h.Sequence} · {h.Session.Origin}/{h.Session.Mode}\n" : "") +
+        $"回放会话 {SessionId} · #{Sequence} · {(row.PartialHistory ? "筛选快照" : "留存快照")} · 禁止发送\n原会话 {h.Session.SessionId} · {h.Session.Snapshot} · 原序号 {h.Sequence} · {h.Session.Origin}/{h.Session.Mode}\n" : "") +
         $"本地捕获 {Capture.CapturedAt:yyyy-MM-dd HH:mm:ss.fff zzz}    {Capture.Session.Origin} / {Capture.Session.Mode}\n" +
         $"单调时钟 {Capture.ClockId}    T0 {Capture.T0}    T1 {Frame.T1}    频率 {Capture.Frequency} Hz\n" +
         $"会话 {Capture.Session.SessionId}    序号 {Sequence}" +

@@ -186,7 +186,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             var capture = frame.Capture;
             if (capture.Session != selected.Session) continue;
             // 回放序号只是本次播放顺序。筛选、缺失或多原会话不得因重编号变成确定关联。
-            if (selected.Session.Origin == Origin.Replay && (row.Historical is not { } original ||
+            if (selected.Session.Origin == Origin.Replay && (row.PartialHistory || row.Historical is not { } original ||
                 original.Sequence != capture.Sequence || original.Session != rows[0].Historical?.Session)) lost = true;
             if (capture.Sequence <= previous || (match == null && capture.Sequence != previous + 1)) lost = true;
             previous = capture.Sequence;
@@ -256,7 +256,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
 
     public void Append(Frame frame, SampleInterpretation interpretation, Capture? historical = null,
-        TimeSpan? originalGap = null)
+        TimeSpan? originalGap = null, bool partialHistory = false)
     {
         lock (_sync)
         {
@@ -269,7 +269,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                     : next.OriginalTime - _previous.OriginalTime
                 : null;
             var row = new MonitorRecord(frame, interpretation, Kind, historical == null ? delta : originalGap)
-                { Historical = historical };
+                { Historical = historical, PartialHistory = partialHistory };
             _previous = next;
             if (Count == Capacity)
             {

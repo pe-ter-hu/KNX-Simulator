@@ -108,11 +108,11 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
             if (capture.Input.Direction == Direction.RX) Rx++;
             var info = row.Interpretation;
             if (frame.Kind == FrameKind.Request) info = info with { Note = "历史请求，禁止发送" };
-            Bus.Append(frame, info, original, row.PreviousGap);
+            Bus.Append(frame, info, original, row.PreviousGap, row.PartialHistory);
             if (frame.IsGroup && CanRecord(MonitorKind.Group))
             {
                 string? manual = frame.Destination.Value is ushort target ? _manual.GetValueOrDefault(target) : null;
-                Group.Append(frame, info.ForGroup(frame, manual, ""), original, row.PreviousGap);
+                Group.Append(frame, info.ForGroup(frame, manual, ""), original, row.PreviousGap, row.PartialHistory);
             }
         }
         if (Received == Total) Stop();

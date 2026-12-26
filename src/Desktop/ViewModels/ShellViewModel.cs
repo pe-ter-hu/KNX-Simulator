@@ -58,11 +58,12 @@ public sealed partial class ShellViewModel : Bindable
         }
     }
     public bool CanSelect => !_busy;
-    public bool SelectingLive => SourceIndex >= 2;
+    public bool ShowSources => !ShowPlayback;
+    public bool SelectingLive => ShowSources && SourceIndex >= 2;
     public bool SelectingRouting => SourceIndex == 3;
     public string RoutingSource { get => field; set => Set(ref field, value); } = "";
     public bool SelectingIp => SourceIndex is 2 or 3;
-    public bool ShowIndex => !SelectingLive;
+    public bool ShowIndex => ShowSources && !SelectingLive;
     public bool ShowOffline => _live == null && _replay == null;
     public string LoadLabel => SelectingLive ? "连接接口" : "载入会话";
     public string EndpointLabel => SourceIndex == 3 ? "组播地址" : "网关地址";
@@ -111,7 +112,7 @@ public sealed partial class ShellViewModel : Bindable
         _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _notice != "" ? _notice : _live != null ?
         _live.Current != null && _live.ModeNotice != "" ? _live.ModeNotice : _live.Status.Detail :
-        _replay != null ? ShowPlayback ? "先开启所需页面记录再回放。转在线须先结束会话。" : "历史会话已结束，保留记录。" : _workspace.Message;
+        _replay != null ? ShowPlayback ? "转在线前请先结束回放会话。" : "历史会话已结束，保留记录。" : _workspace.Message;
     public string Remaining => $"剩余 {_workspace.Remaining} 条";
     public ActionCommand Load { get; }
     public ActionCommand End { get; }

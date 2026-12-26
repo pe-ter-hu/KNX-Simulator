@@ -19,7 +19,7 @@ public sealed record BusSnapshot(DateTimeOffset Taken, RecordFilter? Filter, IRe
         {
             var rows = Retained.Where(row => Filter?.Matches(row) != false).ToArray();
             using (var file = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                BusHistory.Write(file, Taken, rows, token);
+                BusHistory.Write(file, Taken, rows, Filter != null, token);
             token.ThrowIfCancellationRequested();
             File.Move(temp, destination, true);
             return rows.Length;
@@ -38,10 +38,16 @@ public sealed class BusHistory
         MaxDepth = 10, AllowDuplicateProperties = false
     };
 
-    private sealed record Entry(Capture Capture, long T1, TimeSpan? Gap, string Candidates);
+    private sealed record Entry(Capture Capture, long T1, TimeSpan? Gap, string Candidates, bool Partial, bool SampleIndex);
     private BusHistory(DateTimeOffset taken, MonitorRecord[] rows) => (Taken, Rows) = (taken, Array.AsReadOnly(rows));
     public DateTimeOffset Taken { get; }
     public IReadOnlyList<MonitorRecord> Rows { get; }
+
+    private static bool ValidSupport(Capabilities c) =>
+        Enum.IsDefined(c.LinkFrames) && Enum.IsDefined(c.RawBusFrames) && Enum.IsDefined(c.GroupReceive) &&
+        Enum.IsDefined(c.ParallelViews) && Enum.IsDefined(c.ExclusiveRequired) && Enum.IsDefined(c.RepeatInfo) &&
+        Enum.IsDefined(c.LinkConfirmation) && Enum.IsDefined(c.BusAck) && Enum.IsDefined(c.ErrorInfo) &&
+        Enum.IsDefined(c.GroupRead) && Enum.IsDefined(c.GroupWrite) && Enum.IsDefined(c.CanRestoreMode);
 
     private static void Validate(Entry entry)
     {
@@ -55,7 +61,7 @@ public sealed class BusHistory
             c.LinkOffset > c.RawLength - c.LinkLength || c.RawLength > 4096 ||
             s.Mode == Mode.BusMonitor != (input.Format == RawFormat.TP1) ||
             (s.Origin == Origin.Offline && (c.LinkOffset != 0 || c.LinkLength != c.RawLength)) ||
-            s.Capabilities.GetType().GetProperties().Any(p => !Enum.IsDefined((Support)p.GetValue(s.Capabilities)!)))
+            !ValidSupport(s.Capabilities))
             throw new InvalidDataException("捕获字段、模式或原始范围无效。");
         foreach (string text in new[] { s.InterfaceId, s.Evidence, c.ClockId, input.InputId, input.ManualDpt,
             input.ProjectDpts, input.CorrelationId, entry.Candidates })
@@ -65,7 +71,7 @@ public sealed class BusHistory
                 throw new InvalidDataException("元数据含敏感标记、控制字符或过长。");
     }
 
-    internal static void Write(Stream file, DateTimeOffset taken, MonitorRecord[] rows, CancellationToken token)
+    internal static void Write(Stream file, DateTimeOffset taken, MonitorRecord[] rows, bool filtered, CancellationToken token)
     {
         if (rows.Length is 0 or > MaxRows) throw new InvalidDataException("没有可保存的记录或超出一万条。");
         using var hash = SHA256.Create();
@@ -79,7 +85,8 @@ public sealed class BusHistory
             foreach (var row in rows)
             {
                 token.ThrowIfCancellationRequested();
-                var entry = new Entry(row.Original, row.Frame.T1, row.PreviousGap, row.Interpretation.Candidates);
+                var entry = new Entry(row.Original, row.Frame.T1, row.PreviousGap, row.Interpretation.Candidates,
+                    filtered || row.PartialHistory, row.Interpretation.IndexRevision == GroupIndex.Sample.Revision);
                 Validate(entry);
                 var block = JsonSerializer.SerializeToUtf8Bytes(entry, Options);
                 if (block.Length > MaxBlock || file.Position + block.Length + 128 > MaxFile)
@@ -125,9 +132,9 @@ public sealed class BusHistory
             previous = c;
             // 使用原格式与原切片复核路由 TX 和 HID；任何历史声明都不会成为当前会话能力。
             var frame = FrameDecoder.Decode(c) with { T1 = e.T1 };
-            var info = SampleInterpretation.From(frame, c.Session.Origin == Origin.Offline);
+            var info = SampleInterpretation.From(frame, e.SampleIndex && c.Session.Origin == Origin.Offline);
             if (frame.IsGroup) info = (info with { Candidates = e.Candidates }).Resolve(frame, null);
-            rows[i] = new(frame, info, MonitorKind.Bus, e.Gap);
+            rows[i] = new(frame, info, MonitorKind.Bus, e.Gap) { PartialHistory = e.Partial };
         }
         if (reader.BaseStream.Position != reader.BaseStream.Length) throw new InvalidDataException("文件尾有多余数据。");
         return new BusHistory(taken, rows);

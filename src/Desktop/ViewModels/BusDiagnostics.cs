@@ -58,8 +58,10 @@ public sealed partial class MonitorViewModel
             var events = online.Protocol.Snapshot();
             var ack = events.LastOrDefault(e => e.ProtocolAck.HasValue);
             var error = events.LastOrDefault(e => e.Error);
+            var result = ack?.ProtocolAck switch { true => "肯定", false => "否定", _ => "" };
+            var status = events.LastOrDefault(e => e.Description.StartsWith("Routing Busy", StringComparison.Ordinal));
             return $"本会话协议异常 {online.Protocol.Errors} · {error?.Description ?? "未见错误"}\n" +
-                $"最近协议应答 {ack?.Description ?? "未提供"} · 不与所选行自动关联。发送结果见群组页，设备反馈需独立报文。";
+                $"{status?.Description} 最近协议应答 {ack?.Description ?? "未提供"} {result} · 不与所选行自动关联。发送结果见群组页，设备反馈需独立报文。";
         }
     }
 }

@@ -41,7 +41,7 @@ internal static partial class Program
             click(window, "OpenBusButton");
             await vm.Pending.WaitAsync(TimeSpan.FromSeconds(5));
             layout();
-            Check(vm.ShowPlayback && grid.Items.Count == 0 && !vm.Load.CanExecute(null), "独立历史会话");
+            Check(vm.ShowPlayback && !vm.ShowSources && vm.HistoryName == "总线.knxbus" && grid.Items.Count == 0 && !vm.Load.CanExecute(null), "独立历史会话");
             click(bus, "RecordButton");
             vm.Speed = 0.25;
             click(window, "PlayButton");
@@ -50,6 +50,7 @@ internal static partial class Program
             click(window, "PlayButton");
             await wait(() => grid.Items.Count == 16 && vm.State.Contains("离线就绪"), "历史读完");
             grid.SelectedIndex = 10;
+            grid.ScrollIntoView(grid.Items[10]);
             layout();
             Check(vm.Bus.Selected?.Direction == "TX 历史" && vm.Bus.Selected.Trace.Contains("原会话")
                 && ((Button)group.FindName("WriteButton")).Command == null, "原始 TX 和禁发");

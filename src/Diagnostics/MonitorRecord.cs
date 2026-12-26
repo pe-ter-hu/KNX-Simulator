@@ -9,6 +9,7 @@ public sealed record MonitorRecord(Frame Frame, SampleInterpretation Interpretat
 {
     public Capture Capture => Frame.Capture;
     public Capture? Historical { get; init; }
+    public bool PartialHistory { get; init; }
     public Capture Original => Historical ?? Capture;
     public string OriginalIssue { get; init; } = Monitor == MonitorKind.Group ? Interpretation.Issue : "";
     public string Source => Frame.Source.Value is ushort s ? Frame.Individual(s) : Frame.Source.Text;
