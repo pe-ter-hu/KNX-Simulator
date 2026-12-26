@@ -42,3 +42,6 @@ jobs:
       - name: 验证 M3 本机回环及模拟 USB
         if: always() && !cancelled() && steps.build.outcome == 'success'
         run: dotnet run --project tests/M3.Tests -c Release --no-build
+      - name: 验证 M4 群组诊断、导出与发送边界
+        if: always() && !cancelled() && steps.build.outcome == 'success'
+        run: dotnet run --project tests/M4.Tests -c Release --no-build

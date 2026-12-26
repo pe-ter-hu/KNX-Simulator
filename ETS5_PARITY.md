@@ -1,10 +1,10 @@
 # ETS5 功能对标清单 · 长期规划 V1.0
 
-2026-12-24 · [长期路线与审查结论](LONG_TERM_COMPATIBILITY.md) · [正式架构](ARCHITECTURE.md)
+2026-12-26 · [长期路线与审查结论](LONG_TERM_COMPATIBILITY.md) · [正式架构](ARCHITECTURE.md)
 
-按本项目目标建立的初始范围。尚未逐菜单核验 ETS5 版本、设备和厂商差异，不能据此声明功能等同。以下状态指本项目对应范围。M4 仅记录分支证据。待开发项均无通过证据。
+按本项目目标建立的初始范围。尚未逐菜单核验 ETS5 版本、设备和厂商差异，不能据此声明功能等同。以下状态指本项目对应范围。M4 仅通过软件验收，实物另验。待开发项均无通过证据。
 
-证据 A 为 [主线测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/3a73a2f772f6de234f602d74eda76a80d25af200/TEST_REPORT.md)，B 为 [M4 分支测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/dca3a3f33973f51fbae0f8c0b3fed43432e9cc3c/TEST_REPORT.md)，C 为 [设备限制](COMPATIBILITY.md)。
+证据 A 为 [主线测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/3a73a2f772f6de234f602d74eda76a80d25af200/TEST_REPORT.md)，B 为 [M4 验收测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/846a26a0b66699a8664b63f36bab1c43c30f9b57/TEST_REPORT.md)，C 为 [设备限制](COMPATIBILITY.md)。
 
 | ID | 能力与归属 | 阶段 | 状态及限制 | 最小核验场景 |
 |---|---|---|---|---|
@@ -12,9 +12,9 @@
 | COM-01 | IP 隧道 | M3 | 软件通过 A，实机待验证 C | 建链、收发、心跳、断开恢复，记录 D01 |
 | COM-02 | IP 路由 | M3 | 软件通过 A，实机待验证 C | 指定网卡、入退组、同机收发计数 |
 | COM-03 | USB | M3 | 模拟通过 A，ABB 待验证 C | 型号、能力、收发、拔插恢复 |
-| MON-02 | 群组监视、读写响应 | M4 | 待验证 B | 请求、确认和反馈分开，取消零提交 |
-| MON-03 | DPT 解释和原始值 | M4 | 待验证 B，仅 1.001、5.001、5.010 | 冲突、错长、手选及 HEX 回退 |
-| DIA-01 | 筛选、定位和导出 | M4 | 待验证 B | 原始记录、显示、筛选快照逐条比对 |
+| MON-02 | 群组监视、读写响应 | M4 | 软件通过 B | 请求、确认和反馈分开，取消零提交 |
+| MON-03 | DPT 解释和原始值 | M4 | 软件通过 B，仅 1.001、5.001、5.010 | 冲突、错长、手选及 HEX 回退 |
+| DIA-01 | 筛选、定位和导出 | M4 | 软件通过 B | 原始记录、显示、筛选快照逐条比对 |
 | MON-04 | 总线监视与独占 | M5 | 待开发 | 能力切换、原始帧、异常、退出恢复 |
 | DIA-02 | 历史回放 | M5 | 待开发 | 保留来源，独立观察零物理发送 |
 | PRJ-01 | 工程只读解析 | M6 | 待开发 | 核对名称、地址、对象、DPT，失败保留旧索引 |

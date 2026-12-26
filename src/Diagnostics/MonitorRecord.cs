@@ -8,6 +8,7 @@ public sealed record MonitorRecord(Frame Frame, SampleInterpretation Interpretat
     TimeSpan? PreviousGap)
 {
     public Capture Capture => Frame.Capture;
+    public string OriginalIssue { get; init; } = Monitor == MonitorKind.Group ? Interpretation.Issue : "";
     public string Source => Frame.Source.Value is ushort s ? Frame.Individual(s) : Frame.Source.Text;
     public string Target => Frame.Destination.Value is not ushort d ? Frame.Destination.Text :
         Frame.AddressKind switch
@@ -44,6 +45,8 @@ public sealed record MonitorRecord(Frame Frame, SampleInterpretation Interpretat
 
 public sealed record RecordFilter(string Address = "", string Service = "", string Direction = "", string Keyword = "")
 {
+    internal bool IsEmpty => Address == "" && Service == "" && Direction == "" && Keyword == "";
+
     public bool Matches(MonitorRecord row)
     {
         var address = Address.Trim();

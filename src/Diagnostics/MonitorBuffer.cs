@@ -1,6 +1,12 @@
+using System.Buffers;
 using Knx.Core.Contracts;
 
 namespace Knx.Diagnostics;
+
+public enum ConfirmationStatus
+{
+    唯一关联, 未确认, 多个请求, 多个确认, 请求方向异常, 确认方向异常, 缺少关联号, 请求未留存, 证据不足
+}
 
 // 每页独立。按交付顺序追加，暂停只持有上次可见的有界快照。
 public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
@@ -10,16 +16,21 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     private IReadOnlyList<MonitorRecord>? _frozen;
     private IReadOnlyList<MonitorRecord>? _visible;
     private Capture? _previous;
-    private long _pauseAppended, _pauseOverwritten;
+    private (Frame Request, MonitorRecord? Match, ConfirmationStatus Status)? _lastCheck;
+    // 同一工作区按会话顺序入队。仅保留队首被覆盖的关联号和连续性，不保留帧或建立活动请求索引。
+    private CaptureKey? _covered;
+    private readonly HashSet<string> _coveredIds = new(StringComparer.Ordinal);
+    private bool _incompletePrefix;
+    private long _pauseAppended, _pauseOverwritten, _version;
 
     public MonitorKind Kind => kind;
     public int Capacity => capacity;
     public int Count { get { lock (_sync) return _history.Count; } }
     public bool Recording { get { lock (_sync) return field; } private set; }
-    public bool Paused => _frozen != null;
-    public long Appended { get; private set; }
-    public long Errors { get; private set; }
-    public long Overwritten => Appended - Count;
+    public bool Paused { get { lock (_sync) return _frozen != null; } }
+    public long Appended { get { lock (_sync) return field; } private set; }
+    public long Errors { get { lock (_sync) return field; } private set; }
+    public long Overwritten { get { lock (_sync) return Appended - Count; } }
     public long AddedWhilePaused => Paused ? Appended - _pauseAppended : 0;
     public long CoveredWhilePaused => Paused ? Overwritten - _pauseOverwritten : 0;
     public long? LastResumeLoss { get; private set; }
@@ -32,17 +43,201 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             {
                 if (field == value) return;
                 field = value;
-                _visible = null;
+                Invalidate();
             }
         }
     } = new();
 
-    // 没有数据或条件变化时复用只读快照。冻结快照与实时缓存分别失效。
+    private void Invalidate()
+    {
+        _visible = null;
+        _lastCheck = null;
+        _version++;
+    }
+
+    // 临界区只复制有界的不可变引用。字符串匹配及 HEX 格式化不占用追加锁。
     public IReadOnlyList<MonitorRecord> Visible()
     {
-        lock (_sync) return _frozen ?? (_visible ??=
-        Array.AsReadOnly(Filter is { Address: "", Service: "", Direction: "", Keyword: "" }
-            ? _history.ToArray() : _history.Where(Filter.Matches).ToArray()));
+        MonitorRecord[] rows;
+        RecordFilter filter;
+        long version;
+        lock (_sync)
+        {
+            if ((_frozen ?? _visible) is { } cached) return cached;
+            rows = _history.ToArray();
+            filter = Filter;
+            version = _version;
+        }
+        var snapshot = Array.AsReadOnly(filter.IsEmpty ? rows : rows.Where(filter.Matches).ToArray());
+        lock (_sync)
+        {
+            if (_frozen != null) return _frozen;
+            // 期间有追加时，下次刷新重新取数，不能把旧快照当成新版本。
+            return version == _version ? _visible ??= snapshot : snapshot;
+        }
+    }
+
+    public GroupSnapshot Snapshot(bool filtered)
+    {
+        if (Kind != MonitorKind.Group) throw new InvalidOperationException("只允许截取群组记录。");
+        lock (_sync)
+            return new(DateTimeOffset.Now, filtered ? Filter : null, Paused, Appended, Errors,
+                Overwritten, Array.AsReadOnly(_history.ToArray()));
+    }
+
+    public MonitorRecord? Find(CaptureKey key)
+    {
+        lock (_sync) return _history.FirstOrDefault(row => row.Capture.Key == key);
+    }
+
+    public MonitorRecord? LinkedConfirmation(MonitorRecord request) => LinkedConfirmation(request, out _);
+
+    // 只查询总线的当前留存，不使用筛选结果、暂停画面或群组表的记录开关。
+    public MonitorRecord? LinkedConfirmation(MonitorRecord request, out ConfirmationStatus status)
+    {
+        var frame = request.Frame;
+        status = ConfirmationStatus.证据不足;
+        if (Kind != MonitorKind.Bus || frame.Kind != FrameKind.Request || !frame.IsGroup) return null;
+        if (request.Capture.Input.Direction != Direction.TX)
+        {
+            status = ConfirmationStatus.请求方向异常;
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(request.Capture.Input.CorrelationId))
+        {
+            status = ConfirmationStatus.缺少关联号;
+            return null;
+        }
+
+        MonitorRecord[] snapshot;
+        int count;
+        long version;
+        bool lost;
+        ulong previous;
+        lock (_sync)
+        {
+            if (_lastCheck is { } last && ReferenceEquals(last.Request, frame))
+            {
+                status = last.Status;
+                return last.Match;
+            }
+            if (_history.Count == 0)
+            {
+                status = ConfirmationStatus.请求未留存;
+                return null;
+            }
+            version = _version;
+            var key = request.Capture.Key;
+            previous = 0;
+            lost = false;
+            if (_covered is { } prefix && prefix.SessionId == key.SessionId && prefix.InterfaceId == key.InterfaceId)
+            {
+                previous = prefix.Sequence;
+                lost = _incompletePrefix || _coveredIds.Contains(request.Capture.Input.CorrelationId);
+            }
+            count = _history.Count;
+            snapshot = ArrayPool<MonitorRecord>.Shared.Rent(count);
+            _history.CopyTo(snapshot, 0);
+        }
+
+        try
+        {
+            var match = MatchConfirmation(snapshot.AsSpan(0, count), frame, previous, lost, out status);
+            lock (_sync)
+            {
+                // 清除、覆盖或新输入可能发生在锁外核对期间，不把旧结论带到新版本。
+                if (version != _version)
+                {
+                    status = ConfirmationStatus.证据不足;
+                    return null;
+                }
+                if (status != ConfirmationStatus.请求未留存) _lastCheck = (frame, match, status);
+            }
+            return match;
+        }
+        finally { ArrayPool<MonitorRecord>.Shared.Return(snapshot, clearArray: true); }
+    }
+
+    // 一次按捕获顺序核对两个方向。正向查所选请求之后的所有确认，反向只计该确认之前的请求。
+    private static MonitorRecord? MatchConfirmation(ReadOnlySpan<MonitorRecord> rows, Frame request,
+        ulong previous, bool lost, out ConfirmationStatus status)
+    {
+        var selected = request.Capture;
+        status = ConfirmationStatus.证据不足;
+        if (request.Destination is not { State: Availability.已提供, Value: not null } || request.Apdu.IsDefaultOrEmpty)
+            return null;
+
+        int requests = 0;
+        bool retained = false;
+        MonitorRecord? match = null;
+        foreach (var row in rows)
+        {
+            var frame = row.Frame;
+            var capture = frame.Capture;
+            if (capture.Session != selected.Session) continue;
+            if (capture.Sequence <= previous || (match == null && capture.Sequence != previous + 1)) lost = true;
+            previous = capture.Sequence;
+            if (frame.Kind is not (FrameKind.Request or FrameKind.Confirmation) ||
+                capture.Input.CorrelationId != selected.Input.CorrelationId ||
+                frame.AddressKind != AddressKind.Group || frame.Destination.Value != request.Destination.Value ||
+                !frame.Apdu.AsSpan().SequenceEqual(request.Apdu.AsSpan())) continue;
+
+            if (frame.Kind == FrameKind.Request)
+            {
+                if (match != null) continue;
+                if (capture.Input.Direction != Direction.TX)
+                {
+                    status = ConfirmationStatus.请求方向异常;
+                    return null;
+                }
+                if (!frame.IsGroup || frame.Destination.State != Availability.已提供) return null;
+                if (capture.Sequence == selected.Sequence)
+                {
+                    if (!capture.Input.Bytes.AsSpan().SequenceEqual(selected.Input.Bytes.AsSpan())) return null;
+                    retained = true;
+                }
+                requests++;
+                continue;
+            }
+
+            if (capture.Sequence <= selected.Sequence) continue;
+            if (capture.Input.Direction != Direction.RX)
+            {
+                status = ConfirmationStatus.确认方向异常;
+                return null;
+            }
+            if (frame is not { Status: ParseStatus.完整, Service: Service.链路确认, Destination.State: Availability.已提供,
+                LinkConfirmation: { State: Availability.已提供, Value: not null } }) return null;
+            if (match != null)
+            {
+                status = ConfirmationStatus.多个确认;
+                return null;
+            }
+            match = row;
+        }
+        status = !retained ? ConfirmationStatus.请求未留存 :
+            match == null ? ConfirmationStatus.未确认 :
+            requests > 1 ? ConfirmationStatus.多个请求 :
+            lost ? ConfirmationStatus.证据不足 : ConfirmationStatus.唯一关联;
+        return status == ConfirmationStatus.唯一关联 ? match : null;
+    }
+
+    private void TrackCoverage(Frame removed)
+    {
+        var key = removed.Capture.Key;
+        if (_covered?.SessionId != key.SessionId || _covered?.InterfaceId != key.InterfaceId)
+        {
+            _coveredIds.Clear();
+            _incompletePrefix = false;
+            _covered = null;
+        }
+        if (key.Sequence != (_covered?.Sequence ?? 0) + 1) _incompletePrefix = true;
+        _covered = key;
+        string id = removed.Capture.Input.CorrelationId;
+        if (removed.Kind != FrameKind.Request || string.IsNullOrWhiteSpace(id)) return;
+        // 超过页容量后只报告证据缺口。即使重复请求被挤出，也不能将歧义变成唯一。
+        if (_coveredIds.Count < Capacity) _coveredIds.Add(id);
+        else if (!_coveredIds.Contains(id)) _incompletePrefix = true;
     }
 
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
@@ -54,16 +249,20 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             if (!Recording || (Kind == MonitorKind.Group && !frame.IsGroup)) return;
             var next = frame.Capture;
             TimeSpan? delta = _previous != null && _previous.Session.SessionId == next.Session.SessionId
-                && _previous.ClockId == next.ClockId && _previous.Frequency == next.Frequency
+                && _previous.ClockId == next.ClockId && _previous.Frequency == next.Frequency && next.Frequency > 0
                 ? next.Session.Origin == Origin.Online
                     ? next.T0 >= _previous.T0 ? TimeSpan.FromSeconds((next.T0 - _previous.T0) / (double)next.Frequency) : null
                     : next.OriginalTime - _previous.OriginalTime
                 : null;
             var row = new MonitorRecord(frame, interpretation, Kind, delta);
             _previous = next;
-            if (Count == Capacity) _history.Dequeue();
+            if (Count == Capacity)
+            {
+                var removed = _history.Dequeue();
+                if (Kind == MonitorKind.Bus) TrackCoverage(removed.Frame);
+            }
             _history.Enqueue(row);
-            _visible = null;
+            Invalidate();
             Appended++;
             if (row.Abnormal) Errors++;
         }
@@ -71,10 +270,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
 
     public void Pause()
     {
+        var visible = Visible();
         lock (_sync)
         {
             if (Paused) return;
-            _frozen = Visible();
+            _frozen = visible;
             _pauseAppended = Appended;
             _pauseOverwritten = Overwritten;
             LastResumeLoss = null;
@@ -96,18 +296,30 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         lock (_sync)
         {
             _history.Clear();
-            _visible = null;
+            Invalidate();
+            // 清除后重新划定本页的记录范围。仅保留序号边界，旧请求不能用新确认补齐。
+            if (Kind == MonitorKind.Bus && _previous != null) _covered = _previous.Key;
             _previous = null;
+            _coveredIds.Clear();
+            _incompletePrefix = false;
             if (Paused) _frozen = Array.Empty<MonitorRecord>();
             Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
             LastResumeLoss = null;
         }
     }
 
-    public bool Contains(CaptureKey key) { lock (_sync) return _history.Any(row => row.Capture.Key == key); }
+    public bool Contains(CaptureKey key) => Find(key) != null;
 
     // 仅刷新显示解释。累计异常反映追加当时的诊断，原始字段与记录顺序不变。
-    public void Reinterpret(ushort target, bool withIndex, string? manual)
+    public void Reinterpret(ushort target, bool withIndex, string? manual) =>
+        Replace(target, row => row.Capture.Session.Origin == Origin.Offline
+            ? SampleInterpretation.From(row.Frame, withIndex, manual) : row.Interpretation);
+
+    public void Reinterpret(Session session, ushort target, string? manual) =>
+        Replace(target, row => ReferenceEquals(row.Capture.Session, session)
+            ? row.Interpretation.Resolve(row.Frame, manual) : row.Interpretation);
+
+    private void Replace(ushort target, Func<MonitorRecord, SampleInterpretation> interpret)
     {
         lock (_sync)
         {
@@ -118,11 +330,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                 var row = _history.Dequeue();
                 if (row.Frame.Destination.Value == target)
                 {
-                    var next = SampleInterpretation.From(row.Frame, withIndex, manual);
+                    var next = interpret(row);
                     if (next != row.Interpretation)
                     {
                         row = row with { Interpretation = next };
-                        _visible = null;
+                        Invalidate();
                     }
                 }
                 _history.Enqueue(row);

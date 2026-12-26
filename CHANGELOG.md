@@ -1,5 +1,15 @@
 # 版本更新记录
 
+## 2026-12-26 — 长期计划补充及 M4 软件阶段验收
+
+PR #7 已合入 cee7e94。2026-12-26，用户批准 M4-01～12 软件阶段最终验收，关闭 M4-F01、M4-F02，认可 M4-S01～S04。保留 M3-D01、实物网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟及八小时长稳待验项。 同步对标证据，未发布软件。
+
+## 2026-12-24 — M4 第二轮技术复审（待验证，未发布）
+
+- [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 首轮有条件认可。[c065289](https://github.com/pe-ter-hu/KNX-Simulator/commit/c06528996f7a994b879b6a767168f3df9080d386) 仅在原开发分支同步 main 的长期规划 [d1e6b54](https://github.com/pe-ter-hu/KNX-Simulator/commit/d1e6b548d2294f4cbc499e19cb5c12b2c802c175)，保留首轮交接。架构、模块依赖、通信契约及 M1 样例未改。
+- [9dae849](https://github.com/pe-ter-hu/KNX-Simulator/commit/9dae8492e2500df89e61957e206f5919322ec85d) 修订 M4-F01、F02。总线留存双向检查候选，要求请求 TX、确认 RX。重复帧、原始方向、编号和确认自身状态保留。歧义、证据缺口、未知或矛盾方向均不建立确定关联。
+- M4-S01～S04 分列诊断原因，切回群组时刷新提示。锁外核对有界快照，复用最近一次同版本查询。新增 26 组无窗口回归及独立窗口脚本，保留原 66 组。两地各 92/92，详见[实测及开销](docs/m4/CONFIRMATION_REVIEW.md)。仅申请复审，关闭和验收结论待 00 与用户确认。
+
 ## 2026-12-24 — 长期规划 V1.0（仅文档，无产品发布）
 
 - 正式引用总体架构、阶段路线和首期实施计划。保留 M1～M7 全部原要求，明确 M7 至 M8 自动交接及 M8～M23 依赖和验收。
@@ -13,6 +23,16 @@
 - 2026-12-26 复用 PR #7，补充主机直发 TP 的 MQTT 验收、五类状态区分、画布数据转换、持续兼容审查和 00 唯一调度。与 PR #5 分开记录交接。
 
 软件版本按 [ARCHITECTURE.md](ARCHITECTURE.md) 的规划节点管理；规划版本不代表实际发行版本。
+
+## 2026-12-24 — M4 群组监视器第一轮送审（待验证，未发布）
+
+[PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 从 [M3 验收基线](https://github.com/pe-ter-hu/KNX-Simulator/commit/3a73a2f772f6de234f602d74eda76a80d25af200) 开发。变更仅在 `feature/m4-group-monitor`。复测步骤见[复核单](docs/m4/ACCEPTANCE.md)。
+
+- [M4-01～03](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d0bc709112669d758f7c162348807f14c5f15d9) 校验三类组业务及负载。统一 1.001、5.001、5.010 编解码，按会话隔离手选并保留原始解释，沿用只读索引输入。
+- [M4-04～06](https://github.com/pe-ter-hu/KNX-Simulator/commit/90da3f7b1deaec8edff69b4a7a619cd1ec738fab) 将筛选匹配移出记录追加锁。增加序号定位、时间差、丢弃诊断、全部留存和筛选快照导出。CSV、JSON 输出在后台执行。
+- [M4-07～10](https://github.com/pe-ter-hu/KNX-Simulator/commit/e54f81ee3e0072e49a3cb323c9f53d0f2ce620e4) 接入 WPF 群组详情、参数带入、读写预览、二次确认和会话复核。加入 M4 无窗口工程与实际窗口验证。复用通信引擎，保留 M3-D01。
+- [M4-10～11](https://github.com/pe-ter-hu/KNX-Simulator/commit/c9b2095c6ed0729d1f3aa3b5c1d416719911904f) 修正无工程时本机写入丢失 DPT 的情况。相同 APDU 可来自不同类型，按单笔请求保留。仅引用唯一匹配的链路确认，重置过期界面提示，补测慢速界面及会话隔离。
+- M4-12 在[统一交接](PROJECT_STATUS.md)登记首轮申请。两平台均通过 66 组自动化，Windows 实际窗口单列。实物接口、目标机、物理禁发和专项性能无验收结论。
 
 ## 2026-12-24 — M3 软件阶段验收（未发布）
 

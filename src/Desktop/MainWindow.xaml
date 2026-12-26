@@ -42,6 +42,12 @@
                     <TextBox Text="{Binding UdpPort, UpdateSourceTrigger=PropertyChanged}" Width="72"
                              AutomationProperties.Name="端口"/>
                 </StackPanel>
+                <StackPanel Orientation="Horizontal" Visibility="{Binding SelectingRouting, Converter={StaticResource Visible}}">
+                    <TextBlock Style="{StaticResource Caption}" Text="路由源地址"/>
+                    <TextBox x:Name="RoutingSourceBox" Text="{Binding RoutingSource, UpdateSourceTrigger=PropertyChanged}"
+                             Width="110" AutomationProperties.Name="路由源物理地址" ToolTip="仅填写已分配且唯一的物理地址，留空只收"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="留空只收"/>
+                </StackPanel>
             </WrapPanel>
         </Border>
         <Border DockPanel.Dock="Top" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="15,3,10,3">

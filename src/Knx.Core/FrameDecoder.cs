@@ -49,7 +49,7 @@ public static class FrameDecoder
             error = !header || raw.Length < declared ? "长度不足" : "长度超出";
             reason = header ? $"声明整帧 {declared} 字节，实收 {raw.Length} 字节" : "帧头不完整";
         }
-        else if (online && (!ValidAdditionalInfo(raw[2..ctrl]) || (control & 0x40) != 0 ||
+        else if (link && (!ValidAdditionalInfo(raw[2..ctrl]) || (control & 0x40) != 0 ||
                  (raw[routing] & 15) != 0 || ((control & 0x80) != 0 && raw[start - 1] > 15)))
         {
             error = "链路格式错误";
@@ -80,10 +80,11 @@ public static class FrameDecoder
                 if (service == Service.解析失败 && (addressKind != AddressKind.Group ||
                     (apdu.Length >= 2 && (apdu[0] != 0 || (apdu[1] & 0xC0) == 0xC0))))
                     service = Service.其他;
-                if (apdu.Length < 2 && addressKind == AddressKind.Group ||
-                    apdu.Length > 2 && service is (Service.组写 or Service.组响应) && (apdu[1] & 0x3F) != 0)
-                    service = Service.解析失败;
             }
+            // 长负载与低六位嵌入值互斥。离线与在线使用相同的业务校验。
+            if (apdu.Length < 2 && addressKind == AddressKind.Group ||
+                apdu.Length > 2 && service is (Service.组写 or Service.组响应) && (apdu[1] & 0x3F) != 0)
+                service = Service.解析失败;
             if (service == Service.解析失败)
             {
                 error = "服务解析失败";

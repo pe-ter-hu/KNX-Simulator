@@ -106,12 +106,12 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
 
     public bool SetSampleDpt(MonitorRecord row, string? manual)
     {
-        if (manual is not (null or "5.001" or "1.001") || row.Monitor != MonitorKind.Group ||
-            !row.Frame.IsGroup || row.Capture.Session != Current || Group.Paused ||
+        if ((manual != null && GroupDpt.Bits(manual) == null) || row.Monitor != MonitorKind.Group ||
+            !row.Frame.IsGroup || !ReferenceEquals(row.Capture.Session, Current) || Group.Paused ||
             !Group.Contains(row.Capture.Key) || row.Frame.Destination.Value is not ushort target) return false;
         if (manual == null) _overrides.Remove(target);
         else _overrides[target] = manual;
-        Group.Reinterpret(target, WithIndex, manual);
+        Group.Reinterpret(row.Capture.Session, target, manual);
         return true;
     }
 

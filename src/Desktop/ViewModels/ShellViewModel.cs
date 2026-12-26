@@ -6,6 +6,7 @@ namespace Knx.ViewModels;
 
 public sealed class ShellViewModel : Bindable
 {
+    public GroupIndex? Index { get; init; }
     private readonly OfflineWorkspace _workspace;
     private readonly Func<string, bool> _confirm;
     private readonly ILinkProvider? _provider;
@@ -16,14 +17,15 @@ public sealed class ShellViewModel : Bindable
     private (ConnectionStatus?, long, long, long, long, bool, bool) _last;
     public Task Pending { get; private set; } = Task.CompletedTask;
 
-    public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null)
+    public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null,
+        Func<bool, string?>? chooseExport = null)
     {
         _workspace = workspace;
         _confirm = confirm;
         _provider = provider;
         Sources = provider == null ? ["离线 L · 链路", "离线 R · 模拟独占"] :
             ["离线 L · 链路", "离线 R · 模拟独占", "IP · Tunneling", "IP · Routing", "KNX USB"];
-        Group = new(workspace, MonitorKind.Group);
+        Group = new(workspace, MonitorKind.Group, confirm, chooseExport);
         Bus = new(workspace, MonitorKind.Bus);
         Load = new(() => Pending = SwitchAsync(false), () => !_busy && !_closed && SourceIndex >= 0);
         End = new(() => Pending = SwitchAsync(true), () => !_busy &&
@@ -47,6 +49,7 @@ public sealed class ShellViewModel : Bindable
             SelectedPort = null;
             Remote = value == 3 ? "224.0.23.12" : "";
             UdpPort = "3671";
+            RoutingSource = "";
             _notice = "";
             Notify("");
             RefreshPorts.Refresh();
@@ -54,6 +57,8 @@ public sealed class ShellViewModel : Bindable
     }
     public bool CanSelect => !_busy;
     public bool SelectingLive => SourceIndex >= 2;
+    public bool SelectingRouting => SourceIndex == 3;
+    public string RoutingSource { get => field; set => Set(ref field, value); } = "";
     public bool SelectingIp => SourceIndex is 2 or 3;
     public bool ShowIndex => !SelectingLive;
     public bool ShowOffline => _live == null;
@@ -64,9 +69,23 @@ public sealed class ShellViewModel : Bindable
     public string Remote { get => field; set => Set(ref field, value); } = "";
     public string UdpPort { get => field; set => Set(ref field, value); } = "3671";
     public bool IncludeIndex { get => field; set => Set(ref field, value); } = true;
-    public int ActiveTab { get => field; set => Set(ref field, value); }
+    public int ActiveTab
+    {
+        get => field;
+        set
+        {
+            // 离线清除总线后可能不再有新输入。切回群组只刷新关联提示，不改选择或记录。
+            if (Set(ref field, value) && value == 0) Group.RefreshConfirmation();
+        }
+    }
     public bool Exclusive => _workspace.Current?.Mode == Mode.BusMonitor;
-    public string State => _live != null ? $"{_live.Status.State}  ·  桌面仅监视" :
+    public string State => _live != null ? $"{_live.Status.State}  ·  " + (_live.Current?.Capabilities switch
+    {
+        { GroupRead: Support.Yes, GroupWrite: Support.Yes } => "可手动读写",
+        { GroupRead: Support.Yes } => "可手动读取",
+        { GroupWrite: Support.Yes } => "可手动写入",
+        _ => "禁止发送"
+    }) :
         _workspace.Current is not { } s ? "未连接  ·  禁止发送" :
         $"离线就绪  ·  {s.Snapshot}  ·  {(Exclusive ? "模拟独占" : "链路")}  ·  禁止发送";
     public string SessionInfo => _live != null ?
@@ -84,7 +103,7 @@ public sealed class ShellViewModel : Bindable
             $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
             $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
     }
-    public string IndexState => _live != null ? "无工程" : _workspace.Current == null ? "未载入" :
+    public string IndexState => _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
         _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _notice != "" ? _notice : _live?.Status.Detail ?? _workspace.Message;
     public string Remaining => $"剩余 {_workspace.Remaining} 条";
@@ -109,6 +128,17 @@ public sealed class ShellViewModel : Bindable
         Update();
     }
 
+    private static bool TrySource(string text, out ushort source)
+    {
+        source = 0;
+        if (text.Length == 0) return true;
+        if (text.Split('.') is not [var area, var line, var device] ||
+            !byte.TryParse(area, out var a) || a > 15 || !byte.TryParse(line, out var l) || l > 15 ||
+            !byte.TryParse(device, out var d) || d == 0) return false;
+        source = (ushort)(a << 12 | l << 8 | d);
+        return text == Frame.Individual(source);
+    }
+
     private async Task SwitchAsync(bool end)
     {
         LinkOptions? options = null;
@@ -126,10 +156,19 @@ public sealed class ShellViewModel : Bindable
                     Update();
                     return;
                 }
-                options = new(Kind, SelectedPort.Id, Remote, port);
+                if (!TrySource(SelectingRouting ? RoutingSource : "", out ushort source))
+                {
+                    _notice = "路由源物理地址须为 0～15.0～15.1～255，留空仅接收。";
+                    Update();
+                    return;
+                }
+                options = new(Kind, SelectedPort.Id, Remote, port, source);
             }
             string reminder = raw ? "R 仅模拟总线独占，群组页将停止接收。\n" :
-                options != null ? $"将连接 {SelectedPort!.Label} {options.Remote}，桌面仅监视。\n" : "";
+                options != null ? $"将连接 {SelectedPort!.Label} {options.Remote}。\n" : "";
+            if (options is { Kind: Transport.Routing })
+                reminder += options.RoutingSource == 0 ? "路由未填写源地址，仅接收。\n" :
+                    $"请确认源物理地址 {Frame.Individual(options.RoutingSource)} 已分配且唯一。\n";
             if (raw || options != null || _live != null || _workspace.Current != null || _workspace.Group.Count + _workspace.Bus.Count > 0)
             {
                 if (!_confirm(reminder + "新会话将重置两页记录、筛选和计数，且默认停止记录。继续载入？"))
@@ -160,7 +199,7 @@ public sealed class ShellViewModel : Bindable
             if (options != null)
             {
                 _workspace.End();
-                _live = new(_provider!, options);
+                _live = new(_provider!, options) { Index = Index };
                 Group.Use(_live);
                 Bus.Use(_live);
                 _live.Connect();
@@ -224,5 +263,6 @@ public sealed class ShellViewModel : Bindable
         _closed = true;
         _workspace.End();
         if (_live != null) await _live.DisposeAsync().ConfigureAwait(false);
+        await Group.ExportTask.ConfigureAwait(false);
     }
 }

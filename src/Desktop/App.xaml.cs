@@ -13,8 +13,19 @@ public partial class App : System.Windows.Application
         var window = new MainWindow();
         var workspace = new OfflineWorkspace(new SampleSource());
         window.DataContext = new ShellViewModel(workspace, prompt =>
-            MessageBox.Show(window, prompt, "KNX Simulator · 切换接口",
-                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes, new DesktopLinks());
+            MessageBox.Show(window, prompt, "KNX Simulator · 操作确认",
+                MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) == MessageBoxResult.Yes, new DesktopLinks(),
+            filtered =>
+            {
+                var dialog = new Microsoft.Win32.SaveFileDialog
+                {
+                    Filter = "JSON 群组快照|*.json|CSV 群组记录|*.csv",
+                    Title = filtered ? "导出群组筛选结果" : "导出全部群组留存记录",
+                    FileName = $"群组-{(filtered ? "筛选" : "全部")}-{DateTime.Now:yyyyMMdd-HHmmss}",
+                    AddExtension = true, OverwritePrompt = true
+                };
+                return dialog.ShowDialog(window) == true ? dialog.FileName : null;
+            });
         window.Show();
     }
 }
