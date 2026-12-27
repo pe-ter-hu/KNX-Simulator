@@ -1,22 +1,30 @@
-# M5 总线监视器 · 第三轮技术复审单
+# M5 总线监视器 · 软件阶段最终验收
+
+2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，统一交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267)。[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)通过，无新增必须修改项，无须调整长期架构。合并结果及主线复测见 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 的总控记录。
+
+- M5-F01 独占停录意图、F02 队尾丢弃与历史缺口、F03 DPT 来源与群组导出、F04 普通缓存会话隔离均已复核。S01 跨原会话手选、S02 诊断提示、S03 模拟性能均认可，交替查询性能继续观察。
+- 保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。详见[兼容限制](../../COMPATIBILITY.md)。
+- Windows 11 目标机、真实 KNX 网关、ABB USB、实物独占与恢复、物理 ACK 与设备反馈、独立物理禁发、真实持续负载、T2/P95/P99 及八小时长稳均待验证。软件及模拟证据见[测试报告](../../TEST_REPORT.md)。
+
+## 05 送审依据（历史）
 
 05 → 00，2026-12-27。基线 [main 7ab66e2](https://github.com/pe-ter-hu/KNX-Simulator/commit/7ab66e2358ac923cbb87b8e13093ef625cccb46b)，分支 `feature/m5-bus-monitor`。对应 MON-04、DIA-02。阶段待验证，未合并。以 [M1 批准方案](../m1/M1_REVIEW.md)、[样例](../m1/OFFLINE_CASES.csv)、[M4 复审](../m4/CONFIRMATION_REVIEW.md)为判据。
 
-## 第三轮复审入口
+## 第三轮复审核对结果（00）
 
-[00 第二轮复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)已关闭 F01、F03，认可 S01～S03。请 00 以 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) 独立复审以下项目。见[第三轮复审材料](THIRD_REVIEW.md)及[测试报告](../../TEST_REPORT.md)。
+[00 第二轮复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)已关闭 F01、F03，认可 S01～S03。00 已以 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) 完成以下复审。见[第三轮复审材料](THIRD_REVIEW.md)及[测试报告](../../TEST_REPORT.md)。
 
-- [ ] F02 在容量 2 和 64 的离线队列对调肯否次序。最后一帧丢弃后，当前群组不引用唯一确认。单帧仍保留，断开保存、重开及三次重存均可见缺口。
-- [ ] F02 模拟在线队列容量 2 和 2,048。核对入队丢弃与归档计数，检查消费者排空前、断开后和首次关联查询后截取的快照。正常 QP/QN 仍唯一，QPN/QNP 仍为多个确认。
-- [ ] F04 在普通缓存里漏录 A 后改用同接口或异接口的会话 B，容量 2 和 10,000 各验。留存的 A 不能误认唯一，B 的完整对保持唯一。A 全覆盖后不能污染 B。
-- [ ] 复跑原 119 组和新增 14 组、Windows 实窗及 600 秒模拟。分别记录计数、迟到与待验证事项。确认 M3-D01 和 M4 双向唯一及方向校验保留。
+- [x] F02 在容量 2 和 64 的离线队列对调肯否次序。最后一帧丢弃后，当前群组不引用唯一确认。单帧仍保留，断开保存、重开及三次重存均可见缺口。
+- [x] F02 模拟在线队列容量 2 和 2,048。核对入队丢弃与归档计数，检查消费者排空前、断开后和首次关联查询后截取的快照。正常 QP/QN 仍唯一，QPN/QNP 仍为多个确认。
+- [x] F04 在普通缓存里漏录 A 后改用同接口或异接口的会话 B，容量 2 和 10,000 各验。留存的 A 不能误认唯一，B 的完整对保持唯一。A 全覆盖后不能污染 B。
+- [x] 复跑原 119 组和新增 14 组、Windows 实窗及 600 秒模拟。分别记录计数、迟到与待验证事项。确认 M3-D01 和 M4 双向唯一及方向校验保留。
 
 ## 第二轮复审入口（历史）
 
 第一轮结论为有条件认可。请 00 以 [5ae0dce](https://github.com/pe-ter-hu/KNX-Simulator/commit/5ae0dce6fa55bd691c579c7d476b543cda207bdd) 独立复核。原送审对照、16 种留存组合、三轮重存、方向矩阵及建议项处理详见[第二轮复审记录](SECOND_REVIEW.md)。以下为当时的送审范围，结论见上方第二轮正式复审。
 
 - [x] F01 在模拟旧接口释放阻塞期间分别停录，核对独占退出、回退、恢复失败、拔插、旧回调和手动重启。
-- [ ] F02 对调肯否顺序，前两行或只漏中间一行均不能唯一关联。分别核对当前页面和重开文件。完整源仍区分唯一与歧义。
+- [x] F02 对调肯否顺序，前两行或只漏中间一行均不能唯一关联。分别核对当前页面和重开文件。完整源仍区分唯一与歧义。
 - [x] F03 L01/L05 撤销后恢复样例索引。在线历史群组 CSV/JSON 保留原捕获序号，样例专有时间为空，筛选后当前 1 对应原 3。
 - [x] S01～S03 核查跨会话手选、可见模式与字段可信度、最终代码的 600 秒模拟负载和未验证边界。
 

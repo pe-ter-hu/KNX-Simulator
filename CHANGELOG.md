@@ -1,6 +1,10 @@
 # 版本更新记录
 
-## 2026-12-27 · M5 第三轮修订（待验证，未发布）
+## 2026-12-27 · M5 软件阶段最终验收通过（未发布）
+
+2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，专项交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267)。[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)通过。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。软硬件边界见[兼容性清单](COMPATIBILITY.md)。
+
+## 2026-12-27 · M5 第三轮修订（送审时记录）
 
 - [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) 修订 F02。已知队列丢弃使受影响的关联失效，当前页面提示缺口，保存、断开后导出和重存保留部分标志。未改变 v2 布局。[旧文件判定限制](COMPATIBILITY.md)。
 - 修订 F04。普通总线缓存按留存会话隔离缺口。同接口重连与更换接口后，完整的新会话可独立判定。未清除旧记录，未放松原有双向唯一和方向检查。

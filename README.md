@@ -4,11 +4,11 @@
 
 长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
 
-M4 软件阶段已验收，本分支 M5 总线监视器已提交[第三轮技术复审](docs/m5/THIRD_REVIEW.md)。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
+M1～M5 已按各自范围验收。M5 总线监视器通过[软件阶段最终验收](docs/m5/ACCEPTANCE.md)，M6 文件只读解析待开发。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
-## M5 总线诊断与历史回放（分支待审）
+## M5 总线诊断与历史回放（软件阶段通过）
 
 1. 载入 L 或确认载入模拟独占 R，在总线页开始记录并输入样例。打开「诊断列」核对方向、间隔、会话和两层确认。悬停视图标题可查看能力。Tunneling、Routing 和当前 USB 只提供链路视图。
 2. 选择帧型、确认、重复标志或「仅异常」，可与地址、方向、服务、关键字叠加。输入序号定位。暂停显示仍在记录，停止记录不补录。
@@ -23,7 +23,7 @@ M4 软件阶段已验收，本分支 M5 总线监视器已提交[第三轮技术
 
 [M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 
-**M4 群组监视器第二轮复审及软件验收通过**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。尚未发布。M5 待验证。实物接口、Windows 11 目标机、独立物理禁发、真实负载和八小时稳定性待验证。
+**M4 群组监视器第二轮复审及软件验收通过**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。[M5 总线监视器](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 已通过软件阶段验收。尚未发布。实物接口、Windows 11 目标机、独立物理禁发、真实负载和八小时稳定性待验证。
 
 ## 运行桌面框架
 
@@ -75,7 +75,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [通信测试](tests/M3.Tests/)、[现场工具](tests/M3.Probe/) | 本机 UDP 回环、模拟 HID 及交互式现场收发验证 |
 | [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 在线会话、发送校验、离线切换、记录、筛选、解释、分段计数与有界缓存 |
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
-| [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
+| [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[总线专项](tests/M5.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 
 ## 第一阶段范围
 
@@ -99,6 +99,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [AGENTS.md](AGENTS.md) | AI 开发规则及 GitHub 管理约束 |
 | [M1 技术方案](docs/m1/M1_REVIEW.md) | 五项审查决定、两张静态布局图、[离线输入与预期](docs/m1/OFFLINE_CASES.csv)及验收方法 |
 | [M4 群组监视器](docs/m4/ACCEPTANCE.md) | 编解码范围、操作复测、在线保护与待验证项 |
+| [M5 总线监视器](docs/m5/ACCEPTANCE.md) | 独占恢复、证据缺口、回放禁发与兼容限制 |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前里程碑、任务及进度 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本与变更记录 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 离线验证与硬件实测记录 |

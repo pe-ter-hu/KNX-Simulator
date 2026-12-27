@@ -2,7 +2,16 @@
 
 更新时间：2026-12-27
 
-## 2026-12-27 · M5 第三轮修订实测
+## 2026-12-27 · 00 独立复审与用户最终验收
+
+2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267)。[验收单](docs/m5/ACCEPTANCE.md)与[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)可追溯。以下为合并前独立验证，合并后的实际提交及复测另记于 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8)。
+
+- Debian 13 x64、SDK 10.0.405，17 工程 Release 编译零警告零错误，31 条工程引用无环。M2 18、M3 25、M4 49、M5 41，共 133/133。20 条离线样例 400 项断言及原始字节一致。新增 14 组三轮对照每轮旧版 1/14、新版 14/14。Windows Server 2025 实际窗口由 00 核查 Actions 日志、控件脚本与截图归档。
+- 00 独立模拟 50 帧/秒，600.017 秒输入 30,000 帧，解析 30,000、解析异常 0、入队丢弃 0。每页覆盖 20,000、留存 10,000，序号 20,001～30,000。并发保存读回 10,000 条，含核验 600.78 秒。调度迟到至少 20 ms 共 236 次，最大 228.67 ms。此为输入调度偏差，不能推断界面呈现延迟。
+- 普通缓存补测 6,000 个连续会话，5,142 次快照和 25,589 次留存查询符合预期。新旧程序实际写出 16 份 v2，重开并各重存三轮。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。以上独立探针不累计入 133 组。
+- Windows 11 目标机、真实 KNX 网关、ABB USB、实物独占与恢复、物理 ACK 与设备反馈、独立物理禁发、真实持续负载、T2/P95/P99 及八小时长稳均待验证。
+
+## 2026-12-27 · 05 第三轮修订实测（送审时记录）
 
 最终程序 [3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，原送审程序 5ae0dce，验收主线 7ab66e2。使用 [00 复审中给出的复现条件](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)，[断言和复测步骤](docs/m5/THIRD_REVIEW.md)可独立重跑。以下单次统计不累加两平台、重复批次或窗口测试。
 
