@@ -173,6 +173,15 @@ internal static partial class Program
         Check(File.ReadAllBytes(path).SequenceEqual(bytes) && editor.Dirty);
         Check(!Dir.EnumerateFiles("*.tmp").Any());
         Pass("临时文件回读后替换失败，原件逐字节不变");
+        File.Copy(copy, path + ".bak");
+        Reject(() => editor.Save());
+        Check(File.ReadAllBytes(path + ".bak").SequenceEqual(File.ReadAllBytes(copy)));
+        File.Delete(path + ".bak");
+        File.WriteAllText(path + ".bak", "其他文件");
+        Reject(() => editor.Save());
+        Check(File.ReadAllText(path + ".bak") == "其他文件" && File.ReadAllBytes(path).SequenceEqual(bytes));
+        File.Delete(path + ".bak");
+        Pass("同名异工程备份与非工程文件不覆盖");
         File.WriteAllBytes(path + ".残留.tmp", [1,2]);
         File.WriteAllBytes(path, File.ReadAllBytes(copy));
         Reject(() => editor.Save());
@@ -196,11 +205,15 @@ internal static partial class Program
             var digest = Convert.ToHexString(SHA256.HashData(payload));
             File.WriteAllText(bad, $$"""{"Version":{{version}},"Digest":"{{digest}}","Project":{{Encoding.UTF8.GetString(payload)}}}""");
         }
+        WriteVersion(2, new { saved.Id, saved.Revision, saved.Name, saved.Notes,
+            Nodes = new[] { new { b.Id, b.Kind, b.Name, b.Location, b.Model, b.Dpt, b.Number } },
+            Links = Array.Empty<SourceLink>() });
+        Reject(() => editor.Open(bad));
         WriteVersion(2, saved with { Nodes = saved.Nodes.Add(g) });
         Reject(() => editor.Open(bad));
         WriteVersion(2, saved with { Links = [saved.Links[0] with { Group = Guid.NewGuid() }] });
         Reject(() => editor.Open(bad));
-        Pass("有效摘要内的重复身份与悬空引用拒绝");
+        Pass("有效摘要内的缺字段、重复身份与悬空引用拒绝");
         WriteVersion(1, new { saved.Id, saved.Revision, saved.Name, Nodes = saved.Nodes.Remove(moved), saved.Links });
         Reject(() => editor.Open(bad));
         WriteVersion(1, new { saved.Id, saved.Revision, saved.Name, saved.Nodes, saved.Links });
@@ -214,6 +227,11 @@ internal static partial class Program
         editor.Save();
         editor.Open(bad);
         Check(!editor.Dirty && Data().Id == saved.Id);
+        Apply(editor.Info("迁移后", "第二次保存"));
+        editor.Save();
+        editor.Save();
+        Check(ProjectStore.Read(bad + ".bak").Data.Name == "迁移后" &&
+            File.ReadAllBytes(bad + ".v1.bak").SequenceEqual(old));
         Pass("合成 v1 迁移、备份冲突、迁移失败及 v2 重开");
         editor.Close();
         Receive();

@@ -116,7 +116,15 @@ public static class ProjectStore
                 var prior = Decode(Bytes(path));
                 if (prior.Stamp != expected || prior.Data.Id != data.Id)
                     throw new IOException("原工程已被修改，请另存为或重新打开。");
-                File.Replace(tmp, path, path + ".bak");
+                string backup = path + ".bak";
+                if (File.Exists(backup))
+                {
+                    var previous = Decode(Bytes(backup));
+                    if (previous.Data.Id != prior.Data.Id || previous.Data.Revision > prior.Data.Revision ||
+                        previous.Data.Revision == prior.Data.Revision && previous.Stamp != prior.Stamp && !previous.Migrated)
+                        throw new IOException("已有备份不属于当前工程历史，请先保留备份并另存。");
+                }
+                File.Replace(tmp, path, backup);
             }
         });
         return stamp;

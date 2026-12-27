@@ -1,13 +1,16 @@
 using System.Collections.Immutable;
 using System.Text.RegularExpressions;
+using System.Text.Json.Serialization;
 
 namespace Knx.Projects;
 
 public enum Kind { 建筑, 楼层, 房间, 空间, 区域, 线路, 设备, 主组, 中组, 组地址 }
 
 // Number 只存本级编号。改上级或移动时无法遗留旧前缀。
-public sealed record Node(Guid Id, Kind Kind, string Name, Guid Parent = default, int Number = 0,
-    Guid Location = default, string Model = "", string Dpt = "")
+public sealed record Node(Guid Id, Kind Kind, string Name,
+    [property: JsonRequired] Guid Parent = default, [property: JsonRequired] int Number = 0,
+    [property: JsonRequired] Guid Location = default, [property: JsonRequired] string Model = "",
+    [property: JsonRequired] string Dpt = "")
 {
     public static Kind? ParentKind(Kind kind) => kind switch
     {
