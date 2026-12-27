@@ -2,9 +2,9 @@
 
 面向 KNX 研发测试人员和现场调试工程师的中文 Windows x64 桌面工具，目标为离线可用、模块化、可独立诊断和逐项验证。
 
-长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
+长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M6 最终验收、授权合并及主线复核通过后，00 直接交接 09｜M8 工程管理。M8～M23 依次开发和验收，M13 后保留 ETS5 核心专项复核。M23 后由 07、08、07 完成集成、集中修复和发布验收。
 
-M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终验收](docs/m5/ACCEPTANCE.md)，M6 文件只读解析通过[软件阶段最终验收](docs/m6/ACCEPTANCE.md)。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
+M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终验收](docs/m5/ACCEPTANCE.md)，M6 文件只读解析通过[软件阶段最终验收](docs/m6/ACCEPTANCE.md)。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，M6 主线复核后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
@@ -86,7 +86,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
 | [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[总线专项](tests/M5.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 
-## 第一阶段范围
+## 原第一阶段功能范围（M7 在 M23 后执行）
 
 - Windows 桌面程序
 - 独立 KNX 通信引擎（KNXnet/IP 隧道、路由、KNX USB，优先验证 ABB USB，支持离线输入）
