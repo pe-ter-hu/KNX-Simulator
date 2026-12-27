@@ -62,7 +62,7 @@ public sealed record RecordFilter(string Address = "", string Service = "", stri
     public bool Matches(MonitorRecord row)
     {
         if (ErrorsOnly && !row.Abnormal || Type != "" && Type != row.FrameType ||
-            Ack != "" && Ack != row.Confirmation || Repeated != "" && Repeated != row.Repeat) return false;
+            Ack != "" && Ack != row.Confirmation || Repeated != "" && Repeated != (row.Frame.Repeated.Limited ? "可信度受限" : row.Repeat)) return false;
         var address = Address.Trim();
         if (address != "" && row.Source != address && row.Target != address) return false;
         if (Service != "" && row.Frame.Service.ToString() != Service) return false;

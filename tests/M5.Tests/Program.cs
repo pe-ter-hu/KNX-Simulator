@@ -20,6 +20,8 @@ internal static partial class Program
     private sealed class Port : IExclusiveProvider
     {
         public int Sends, Opens, Releases;
+        public TaskCompletionSource? HoldRelease;
+        public readonly TaskCompletionSource Disposing = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public bool FailEnter = false, FailRestore = false;
         public Capabilities Link = Capabilities.ForSample(Mode.Link) with
         {
@@ -62,7 +64,15 @@ internal static partial class Program
             port.Stream.Deliver(Direction.TX, RawFormat.cEMI, bytes.AsSpan(), 0, bytes.Length);
             return Task.FromResult(new SendResult(true, "模拟", true));
         }
-        public ValueTask DisposeAsync() { port.Releases++; return ValueTask.CompletedTask; }
+        public ValueTask DisposeAsync()
+        {
+            if (++port.Releases == 1 && port.HoldRelease is { } gate)
+            {
+                port.Disposing.TrySetResult();
+                return new(gate.Task);
+            }
+            return ValueTask.CompletedTask;
+        }
     }
 
     private static async Task Main(string[] args)
@@ -83,12 +93,21 @@ internal static partial class Program
             ("会话来源隔离及双向唯一", Association),
             ("双页持续追加、覆盖与并发快照", () => Load(false))
         ];
+        cases = args.Contains("--review") ? Revisions : [.. cases, .. Revisions];
+        int passed = 0;
         foreach (var test in cases)
         {
-            await test.Test().WaitAsync(TimeSpan.FromSeconds(45));
+            try { await test.Test().WaitAsync(TimeSpan.FromSeconds(45)); }
+            catch (Exception error)
+            {
+                Console.Error.WriteLine($"失败  {test.Name} · {error}");
+                continue;
+            }
+            passed++;
             Console.WriteLine("通过  " + test.Name);
         }
-        Console.WriteLine($"M5 总线专项 {cases.Length}/{cases.Length}，未接硬件。");
+        Console.WriteLine($"M5 总线专项 {passed}/{cases.Length}，未接硬件。");
+        if (passed != cases.Length) Environment.ExitCode = 1;
     }
 
     // 旁路仅做软件级输入、捕获和双页核对，不将 T1、刷新或文件写入当作 T2。
@@ -136,6 +155,7 @@ internal static partial class Program
                     if (i % 5000 == 0) Console.WriteLine($"{sw.Elapsed.TotalSeconds:F2}s 输入 {i}，覆盖 {w.Bus.Overwritten}，入队丢弃 {w.Dropped}");
                 }
             }
+            Console.WriteLine($"输入结束 {sw.Elapsed.TotalSeconds:F3}s，RX {w.Rx}，解析 {w.Parsed}，解析异常 {w.ParseErrors}，入队丢弃 {w.Dropped}");
             Check(await save! == 10000 && (await BusHistory.OpenAsync(path)).Rows.Count == 10000);
             Check(w.Parsed == 30000 && w.Rx == 30000 && w.Dropped == 0 && w.ParseErrors == 0);
             foreach (var b in new[] { w.Bus, w.Group })

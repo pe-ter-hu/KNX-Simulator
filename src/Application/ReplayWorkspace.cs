@@ -10,12 +10,13 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
 {
     private readonly BusHistory _file;
     private readonly Capabilities _caps;
-    private readonly Dictionary<ushort, string> _manual = [];
+    private readonly Dictionary<(Session Source, ushort Target), string> _manual = [];
     private double _credit;
     private bool _started;
     public ReplayWorkspace(BusHistory file)
     {
         _file = file;
+        Bus = NewBus();
         bool raw = file.Rows.Any(r => r.Capture.Session.Mode == Mode.BusMonitor);
         bool parallel = !raw && file.Rows.All(r => r.Capture.Session.Capabilities is
             { ParallelViews: Support.Yes, GroupReceive: Support.Yes, LinkFrames: Support.Yes });
@@ -30,7 +31,8 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
     public Session? Current { get; private set; }
     public Mode? LastMode { get; }
     public MonitorBuffer Group { get; private set; } = new(MonitorKind.Group);
-    public MonitorBuffer Bus { get; private set; } = new(MonitorKind.Bus);
+    public MonitorBuffer Bus { get; private set; }
+    private MonitorBuffer NewBus() => new(MonitorKind.Bus, replayLength: Total);
     public int Rx { get; private set; }
     public int Tx { get; private set; }
     public int Received { get; private set; }
@@ -55,7 +57,7 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
             bool group = Group.Recording, bus = Bus.Recording;
             Current = NewSession();
             Group = new(MonitorKind.Group);
-            Bus = new(MonitorKind.Bus);
+            Bus = NewBus();
             Record(MonitorKind.Group, group);
             Record(MonitorKind.Bus, bus);
             _manual.Clear();
@@ -111,7 +113,7 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
             Bus.Append(frame, info, original, row.PreviousGap, row.PartialHistory);
             if (frame.IsGroup && CanRecord(MonitorKind.Group))
             {
-                string? manual = frame.Destination.Value is ushort target ? _manual.GetValueOrDefault(target) : null;
+                string? manual = frame.Destination.Value is ushort target ? _manual.GetValueOrDefault((original.Session, target)) : null;
                 Group.Append(frame, info.ForGroup(frame, manual, ""), original, row.PreviousGap, row.PartialHistory);
             }
         }
@@ -125,9 +127,10 @@ public sealed class ReplayWorkspace : IMonitorWorkspace
             row.Monitor != MonitorKind.Group || !Group.Contains(row.Capture.Key) ||
             row.Frame.Destination.Value is not ushort target || manual != null && Core.GroupDpt.Bits(manual) == null)
             return false;
-        if (manual == null) _manual.Remove(target);
-        else _manual[target] = manual;
-        Group.Reinterpret(Current, target, manual);
+        var source = row.Original.Session;
+        if (manual == null) _manual.Remove((source, target));
+        else _manual[(source, target)] = manual;
+        Group.Reinterpret(Current, target, manual, source);
         return true;
     }
 }

@@ -52,6 +52,8 @@ public sealed partial class MonitorViewModel
                 ConfirmationStatus.确认方向异常 => "确认方向异常。需要明确的 RX 证据，关联待查。",
                 ConfirmationStatus.缺少关联号 => "证据不足。请求缺少关联号，不能根据时间推定确认。",
                 ConfirmationStatus.请求未留存 => "证据不足。总线未留存该请求，请核对记录开关、清除和覆盖。",
+                ConfirmationStatus.证据不足 when _workspace is ReplayWorkspace && _workspace.Bus.Incomplete =>
+                    "历史证据不完整。请核实回放进度、停录、清除、筛选及文件版本，不能确定唯一关联。",
                 _ => "证据不足。请核对捕获缺口、覆盖及字段可信度，关联待查。"
             };
         }

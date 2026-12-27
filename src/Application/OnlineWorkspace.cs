@@ -85,13 +85,22 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
         _ => false
     };
 
+    // 两页各自的最后一次有效操作由 _dispatch 串行化。独占只是暂停群组分发。
+    private bool _groupRequested, _busRequested;
+
     public void Record(MonitorKind monitor, bool enabled)
     {
         var page = monitor == MonitorKind.Group ? Group : Bus;
-        Change(page, () => { if (!enabled || CanRecord(monitor)) page.SetRecording(enabled); });
+        Change(page, () =>
+        {
+            if (enabled && !CanRecord(monitor)) return;
+            if (monitor == MonitorKind.Group) _groupRequested = enabled;
+            else _busRequested = enabled;
+            page.SetRecording(enabled);
+        });
     }
 
-    // 记录开关、清除及冻结和分发共用顺序边界。按操作时队长排空，避免补录已停止期间的报文。
+    // 记录开关、清除和分发共用顺序边界。按操作时队长排空，避免补录已停止期间的报文。
     public void Change(MonitorBuffer page, Action change)
     {
         lock (_dispatch)
@@ -228,10 +237,14 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
                         _overrides.Clear();
                         _stream = stream;
                         _parsed = _parseErrors = 0;
-                        if (mode == Mode.Link && profile.Capabilities.LinkFrames != Support.Yes) Bus.SetRecording(false);
-                        if (mode == Mode.Link && _returnLink != null) Group.SetRecording(_restoreGroup);
-                        if (profile.Capabilities is not { LinkFrames: Support.Yes, ParallelViews: Support.Yes,
-                            GroupReceive: Support.Yes }) Group.SetRecording(false);
+                        if (mode == Mode.Link)
+                        {
+                            if (profile.Capabilities.LinkFrames != Support.Yes) _busRequested = false;
+                            if (profile.Capabilities is not { LinkFrames: Support.Yes, ParallelViews: Support.Yes,
+                                GroupReceive: Support.Yes }) _groupRequested = false;
+                        }
+                        Group.SetRecording(mode == Mode.Link && _groupRequested);
+                        Bus.SetRecording(_busRequested);
                     }
                     consumer = ConsumeAsync(stream);
                     receiver = adapter.RunAsync(stream, attempt.Token);
@@ -298,7 +311,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
                 {
                     entering = mode == Mode.Link;
                     mode = entering ? Mode.BusMonitor : Mode.Link;
-                    if (entering) Group.SetRecording(false);
+                    if (entering) lock (_dispatch) Group.SetRecording(false);
                     continue;
                 }
                 if (entering)

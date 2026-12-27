@@ -13,7 +13,6 @@ public sealed partial class OnlineWorkspace
 {
     private TaskCompletionSource? _switch;
     private Session? _returnLink;
-    private bool _restoreGroup;
     public string ModeNotice { get; private set; } = "";
 
     public bool CanEnterExclusive => provider is IExclusiveProvider && Current is
@@ -32,11 +31,7 @@ public sealed partial class OnlineWorkspace
                 target == expected.Mode || _send.CurrentCount == 0 ||
                 (target == Mode.BusMonitor ? !CanEnterExclusive : target != Mode.Link || _returnLink == null))
                 return false;
-            if (target == Mode.BusMonitor)
-            {
-                _returnLink = expected;
-                _restoreGroup = Group.Recording;
-            }
+            if (target == Mode.BusMonitor) _returnLink = expected;
             ModeNotice = target == Mode.Link ? "正在恢复链路" : "正在切换独占";
             _status = new(ConnectionState.识别能力, ModeNotice);
             return _switch.TrySetResult();

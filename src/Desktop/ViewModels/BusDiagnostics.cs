@@ -8,7 +8,7 @@ public sealed partial class MonitorViewModel
     public bool IsBus => !IsGroup;
     public string[] Types { get; } = ["全部帧型", "L_Data.ind", "L_Data.req", "L_Data.con", "原始数据帧", "原始短帧", "异常帧"];
     public string[] Acks { get; } = ["全部确认", "链路肯定", "链路否定", "ACK", "NAK", "BUSY", "NAK + BUSY", "不适用", "接口未提供", "解析失败"];
-    public string[] Repeats { get; } = ["全部重复标志", "是", "否", "不适用", "解析失败"];
+    public string[] Repeats { get; } = ["全部重复标志", "是", "否", "可信度受限", "不适用", "接口未提供", "解析失败"];
     private string _type = "全部帧型", _ack = "全部确认", _repeat = "全部重复标志";
     private bool _errorsOnly;
     public string Type { get => _type; set { if (value != null && Set(ref _type, value)) ApplyFilter(); } }

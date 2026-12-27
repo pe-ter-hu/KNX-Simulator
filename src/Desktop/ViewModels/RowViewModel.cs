@@ -16,7 +16,7 @@ public sealed class RowViewModel(MonitorRecord row)
     public ulong Sequence => Capture.Sequence;
     private bool Live => Capture.Session.Origin == Origin.Online;
     public string Time => row.Original.Session.Origin == Origin.Online ? row.Original.CapturedAt.ToString("HH:mm:ss.fff") : DateTime.Today.Add(Capture.OriginalTime).ToString("HH:mm:ss.fff");
-    public string Direction => !Live && Input.Direction == Core.Contracts.Direction.TX ? "TX 历史" : Input.Direction.ToString();
+    public string Direction => Input.Direction == Core.Contracts.Direction.Unknown ? "未知" : !Live && Input.Direction == Core.Contracts.Direction.TX ? "TX 历史" : Input.Direction.ToString();
     public string Source => row.Source + (Frame.Source.Limited ? "*" : "");
     public string Target => row.Target + (Frame.Destination.Limited ? "*" : "");
     public string SourceName => Info.SourceName;
@@ -89,7 +89,7 @@ public sealed class RowViewModel(MonitorRecord row)
         }
     }
     public string Trace => (row.Historical is { } h ?
-        $"回放会话 {SessionId} · #{Sequence} · {(row.PartialHistory ? "筛选快照" : "留存快照")} · 禁止发送\n原会话 {h.Session.SessionId} · {h.Session.Snapshot} · 原序号 {h.Sequence} · {h.Session.Origin}/{h.Session.Mode}\n" : "") +
+        $"回放会话 {SessionId} · #{Sequence} · {(row.PartialHistory ? "证据不完整" : "留存快照")} · 禁止发送\n原会话 {h.Session.SessionId} · {h.Session.Snapshot} · 原序号 {h.Sequence} · {h.Session.Origin}/{h.Session.Mode}\n" : "") +
         $"本地捕获 {Capture.CapturedAt:yyyy-MM-dd HH:mm:ss.fff zzz}    {Capture.Session.Origin} / {Capture.Session.Mode}\n" +
         $"单调时钟 {Capture.ClockId}    T0 {Capture.T0}    T1 {Frame.T1}    频率 {Capture.Frequency} Hz\n" +
         $"会话 {Capture.Session.SessionId}    序号 {Sequence}" +

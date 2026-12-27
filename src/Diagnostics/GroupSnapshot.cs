@@ -118,12 +118,16 @@ public sealed record GroupSnapshot(DateTimeOffset Taken, RecordFilter? Filter, b
         var c = r.Capture;
         var input = c.Input;
         var session = c.Session;
-        bool online = session.Origin == Origin.Online;
+        bool online = r.Original.Session.Origin == Origin.Online;
+        // 在线 Sample 的两个零是占位。直接在线导出保持原格式，回放另报原始捕获序号。
+        string originalSequence = online
+            ? r.Historical == null ? "" : Number(r.Original.Sequence)
+            : Number(input.OriginalSequence);
         static string Number(object? value) => Convert.ToString(value, CultureInfo.InvariantCulture) ?? "";
         string[] fields =
         [
             session.SessionId.ToString(), session.InterfaceId, Number(c.Sequence), session.Origin.ToString(), session.Mode.ToString(),
-            Number(session.CapabilityRevision), input.InputId, online ? "" : Number(input.OriginalSequence),
+            Number(session.CapabilityRevision), input.InputId, originalSequence,
             online ? "" : Number(input.RelativeMs), c.CapturedAt.ToString("O", CultureInfo.InvariantCulture),
             c.ClockId, Number(c.Frequency), Number(c.T0), Number(f.T1), Number(r.PreviousGap?.TotalMilliseconds),
             input.Direction.ToString(), r.FrameType, f.Service.ToString(), r.Source, info.SourceName, r.Target, info.TargetName,
