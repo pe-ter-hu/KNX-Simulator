@@ -1,5 +1,11 @@
 # 版本更新记录
 
+## 2026-12-27 · M6 首轮技术审查申请（未合并）
+
+- [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d) 增加工程与产品文件的受限只读加载、实例与定义分离、组地址和物理地址查询、对象及 DPT 来源。按 P1-01、P1-02 保留身份、版本和切换边界。未改 Knx.Core、适配器或发送策略。
+- WPF 增加导入、进度、取消、卸载及错误提示。群组导出增加五项工程字段，总线含工程注释时写 v3，继续读取 v1/v2。回退与数据保护见[M6 复核单](docs/m6/ACCEPTANCE.md)。
+- 解决方案增加 Knx.Projects 与 M6.Tests，纳入 42 组专项及 Windows 实窗检查。两份公开样本仅本地只读核对，分开记录[测试证据](TEST_REPORT.md)。
+
 ## 2026-12-27 · M5 软件阶段最终验收通过（未发布）
 
 2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，专项交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267)。[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)通过。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。软硬件边界见[兼容性清单](COMPATIBILITY.md)。
