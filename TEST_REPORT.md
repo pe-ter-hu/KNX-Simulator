@@ -2,6 +2,21 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · M9 第一轮分支自测
+
+[PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · [代码 f922e85](https://github.com/pe-ter-hu/KNX-Simulator/commit/f922e85fc4c2c34ac46fe6174e800a87afe61abf) · [样本、测试分组和限制](docs/m9/ACCEPTANCE.md)。以下为分支自测，尚未验收。
+
+| SDK 10.0.405 · Release | 工程 | 警告 / 错误 | M2 | M3 | M4 | M5 | M6 | M8 | M9 | 合计 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Debian 13 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 37 | 49 | 286/286 |
+| [Windows Server 2025 x64](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52177307124/job/161346291849) | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 37 | 49 | 286/286 |
+
+- 初次 Linux 并行构建无具体错误退出。使用本地 WindowsDesktop 10.0.16 引用包、单进程、禁用共享编译，完成解决方案 Release 构建，警告视为错误。各平台依次运行 tests/M2.Tests 至 M6.Tests 的 Release 宿主，M6 宿主包含 M8 和 M9。原 237 组保留，含 M8-F01～F05。两端离线 20 × 20 项和原始字节一致。检查 19 项引用图无环，Projects 无项目依赖，工程引用、通信驱动、KNX 核心、诊断、ProjectSession 和 v2 模型及存储无差异。
+- [首次 Windows 作业 7a663fb](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52176974701/job/161345207710)的实窗失败。打开工程管理时 ProgressBar 默认双向绑定只读 ImportProgress，WPF 抛 InvalidOperationException。显式单向绑定后重跑全部作业通过，补充两组边界测试。两次日志均通过 M3-F02 模拟重连，未复现上阶段“新会话就绪”超时，未改该断言、等待或通信实现。
+- 最终 Windows 实窗验证管理入口、模态差异明细、取消、确认、保存、重开及零发送。复核 [M9-Preview 和 M9-Imported 截图所在归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52177307124/artifacts/18003051298)，合成 13 个节点、2 个对象、3 条关联。归档按现有工作流保存 14 天。文件路径为注入，非原生选择框或 Windows 11 目标机。
+- 模拟在线五帧，两页名称依次为甲灯、导入灯、另一灯、另一灯、甲灯。接收和解析各 5，发送和丢弃各 0。Linux 对两份公开文件分别运行 M6 的 `--verify-sample`，另对 Test2 执行 `--m9-sample`、保存重开及独立 ZIP/XML 对照。公开文件不随仓库提交。
+- 未验证真实硬件、独立物理禁发、断电、外部并发写、多厂家及多版本工程或现场负载。样本和平台补证按[复核单](docs/m9/ACCEPTANCE.md)登记。
+
 ## 2026-12-28 · 00｜M8 软件阶段最终验收通过
 
 [PR #11](https://github.com/pe-ter-hu/KNX-Simulator/pull/11) · 00 合并前独立复审。Debian 13、SDK 10.0.405，19 工程 Release 零警告零错误，237/237，离线 400 项及两份公开样本通过。相同用例首轮 0/5，修订后 5/5。另跑 M6 与 M8 宿主三次均通过，补测连续保存 12 次、来源隔离、同名位置、文本和非法类型通过。复核 Windows 作业及截图，未独立重跑 Windows 实窗。合并后主线结果见原 PR。
