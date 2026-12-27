@@ -93,7 +93,8 @@ internal static partial class Program
             ("会话来源隔离及双向唯一", Association),
             ("双页持续追加、覆盖与并发快照", () => Load(false))
         ];
-        cases = args.Contains("--review") ? Revisions : [.. cases, .. Revisions];
+        cases = args.Contains("--input-loss") ? InputCases :
+            args.Contains("--review") ? Revisions : [.. cases, .. Revisions, .. InputCases];
         int passed = 0;
         foreach (var test in cases)
         {

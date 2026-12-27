@@ -65,11 +65,13 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
         WithIndex = withIndex;
         _overrides.Clear();
         _inputs = next;
+        Bus.FinishInput();
         Rx = Tx = _cursor = 0;
         Dropped = 0;
         _loss.Clear();
         Group = new(MonitorKind.Group, historyCapacity);
         Bus = new(MonitorKind.Bus, historyCapacity);
+        Bus.WatchInput(Current, () => Dropped);
         Message = "请先在需要的页签开始记录，再逐条输入或输入剩余。";
         return true;
     }
@@ -83,6 +85,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
 
     public void End()
     {
+        Bus.FinishInput();
         Current = null;
         _returnLinkWithIndex = null;
         _inputs = [];

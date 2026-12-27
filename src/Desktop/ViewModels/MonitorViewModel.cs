@@ -82,8 +82,9 @@ public sealed partial class MonitorViewModel : Bindable
             return Recording ? "正在记录" : "已停止记录";
         }
     }
-    public string DisplayState => (_workspace is ReplayWorkspace && _workspace.Bus.Incomplete
-        ? "历史证据不完整，不能确定唯一关联 · " : "") + (Paused ?
+    private string GapHint => !_workspace.Bus.Incomplete ? "" : _workspace is ReplayWorkspace
+        ? "历史证据不完整，不能确定唯一关联 · " : "总线留存有缺口，受影响会话不能确定唯一关联 · ";
+    public string DisplayState => GapHint + (Paused ?
         $"画面已暂停，新增 {Buffer.AddedWhilePaused}，覆盖 {Buffer.CoveredWhilePaused}。筛选在恢复后生效。" :
         "实时显示" + (Buffer.LastResumeLoss is long n ? $" · 暂停期间覆盖 {n}" : "") + _notice);
     public string ViewLabel => IsGroup ? "群组监视器" : _workspace is ReplayWorkspace ?

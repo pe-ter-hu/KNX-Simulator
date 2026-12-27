@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using Knx.Application;
+using Knx.Core.Contracts;
 using Knx.Desktop;
 using Knx.Offline;
 using Knx.ViewModels;
@@ -84,5 +85,39 @@ internal static partial class Program
             Console.WriteLine("通过  M5 WPF 总线扩展列、确认筛选、定位、保存、回放缺口提示、撤销恢复样例索引及禁发");
         }
         finally { await vm.CloseAsync(); dir.Delete(true); }
+
+        var samples = new SampleSource().Load(Mode.Link, true);
+        var q = samples.Single(x => x.InputId == "L11");
+        var positive = samples.Single(x => x.InputId == "L12");
+        var negative = positive with { Bytes = positive.Bytes.SetItem(2, 0xBD) };
+        var workspace = new OfflineWorkspace(new ConfirmationSource([q, positive, negative]), inputCapacity: 2);
+        var overflow = new ShellViewModel(workspace, _ => true);
+        window.DataContext = overflow;
+        layout();
+        try
+        {
+            click(window, "LoadButton");
+            overflow.ActiveTab = 0;
+            layout();
+            click(group, "RecordButton");
+            overflow.ActiveTab = 1;
+            layout();
+            click(bus, "RecordButton");
+            click(window, "FillButton");
+            Check(grid.Items.Count == 2 && overflow.Bus.Dropped == 1 && overflow.Bus.DisplayState.Contains("缺口"),
+                "入队尾弃与缺口提示");
+            grid.SelectedIndex = 1;
+            layout();
+            Check(overflow.Bus.Selected?.Confirmation == "链路肯定", "单帧确认保留");
+            overflow.ActiveTab = 0;
+            layout();
+            ((DataGrid)group.FindName("Records")).SelectedIndex = 0;
+            layout();
+            var evidence = ((TextBlock)group.FindName("ConfirmationText")).Text;
+            Check(evidence.Contains("证据不足") && !evidence.Contains("→"), "尾部丢弃不引用唯一确认");
+            Snapshot(window, "M5-InputLoss");
+            Console.WriteLine("通过  M5 WPF 入队尾弃、单帧肯定和群组证据不足");
+        }
+        finally { await overflow.CloseAsync(); }
     }
 }

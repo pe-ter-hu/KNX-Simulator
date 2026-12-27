@@ -57,6 +57,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
     // 先排空消费者、处理断开响应，再归档。仅保留摘要，不跨会话持有报文字节或协议日志。
     private void Archive(LinkStream stream, string reason)
     {
+        Bus.FinishInput();
         var log = stream.Protocol;
         var lastError = log.Snapshot().LastOrDefault(e => e.Error)?.Description;
         lock (_state)
@@ -235,6 +236,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
                     lock (_dispatch)
                     {
                         _overrides.Clear();
+                        Bus.WatchInput(stream.Session, () => stream.Dropped);
                         _stream = stream;
                         _parsed = _parseErrors = 0;
                         if (mode == Mode.Link)
