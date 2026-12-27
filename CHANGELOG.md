@@ -1,9 +1,16 @@
 # 版本更新记录
 
+## 2026-12-27 · M5 第二轮修订（待验证，未发布）
+
+- F01 在释放和恢复期间保留两页最新记录意图，独占临时暂停群组分发。
+- F02 修正历史截尾、漏录和多次保存后误判唯一关联。新写入 `.knxbus` v2，保守读取 v1。单帧证据仍可查看。
+- F03 修正撤销手选后的来源及回放群组 CSV/JSON 原始序号。S01 按原会话和目标隔离手选，S02 补充未知方向、受限状态和缺口提示。
+- [5ae0dce](https://github.com/pe-ter-hu/KNX-Simulator/commit/5ae0dce6fa55bd691c579c7d476b543cda207bdd) 新增 15 组回归与 Windows 实窗步骤。[原版对照](docs/m5/SECOND_REVIEW.md)和 [S03 模拟负载记录](TEST_REPORT.md)供独立复核。保留 M3-D01 与 M4 双向唯一及方向校验。
+
 ## 2026-12-26 · M5 总线诊断（待验证，未发布）
 
 - 复用在线维护循环，增加独占确认、失败回退和重开校验。三个实际适配器仍限链路。补充 TP1 短确认、异常统计、诊断筛选、列与定位。
-- 增加总线 v1 全量或筛选留存、校验导入与离线回放。[bc7e6ad](https://github.com/pe-ter-hu/KNX-Simulator/commit/bc7e6adcba5fe077b141cfb08d8abe5ebb06b2cc) 保留筛选缺口及样例索引范围，重存也不能把歧义确认升级为唯一。补充 12 组测试、WPF 窗口脚本及 Windows 工作流。
+- 增加总线 v1 全量或筛选留存、校验导入与离线回放。[bc7e6ad](https://github.com/pe-ter-hu/KNX-Simulator/commit/bc7e6adcba5fe077b141cfb08d8abe5ebb06b2cc) 保留筛选缺口及样例索引范围，显式筛选后重存保留该限制。首轮审查另发现未完整回放等路径仍会误判，见上方 F02。补充 12 组测试、WPF 窗口脚本及 Windows 工作流。
 - M1 样例、M3 发送授权及隐式重传限制、M4 群组导出格式和原 92 组测试保留。见[审查步骤](docs/m5/ACCEPTANCE.md)。
 
 ## 2026-12-26 — 长期计划补充及 M4 软件阶段验收
