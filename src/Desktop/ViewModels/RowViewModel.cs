@@ -56,6 +56,8 @@ public sealed class RowViewModel(MonitorRecord row)
             string id = Input.CorrelationId == "" ? "" : $"    关联号 {Input.CorrelationId}";
             string info = Info.Note == "" ? "" : $"    {Info.Note}";
             if (Info.SentDpt != "") info += $"    本机编码 {Info.SentDpt}";
+            if (Info.Project is { } p)
+                info += $"    工程 {p.Name} · {p.Revision}    {SourceName} → {TargetName} {p.Detail?.Display}    {p.Detail?.Objects} {p.Detail?.Evidence} {p.Detail?.Problem}";
             string dpt = IsGroup && Info.Candidates != "" ? $"    索引候选 {Info.Candidates}" : "";
             return $"{Input.Format} / {Length} 字节    {Capture.Session.Snapshot}{info}{id}{dpt}";
         }

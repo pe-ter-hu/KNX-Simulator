@@ -7,7 +7,7 @@
 | 层次 | 范围与约束 | 判定依据 |
 |---|---|---|
 | M1～M3 软件基线 | M1 边界及样例、M2 WPF/MVVM 离线双页、M3 隧道、路由和 USB 软件链路 | [验收记录](TEST_REPORT.md)，硬件另验 |
-| 监视器与首期后续 | M4 只读索引与手选隔离，M5 按能力诊断、独占模拟和只读回放。M6 只读导入、M7 集成发布待开发 | [M4](https://github.com/pe-ter-hu/KNX-Simulator/pull/5)、[M5](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 软件阶段通过，实物及专项性能另验 |
+| 监视器与首期后续 | M4 只读索引与手选隔离，M5 按能力诊断、独占模拟和只读回放。[M6 只读导入](docs/m6/ACCEPTANCE.md)软件阶段通过，M7 集成发布待开发 | [M4](https://github.com/pe-ter-hu/KNX-Simulator/pull/5)、[M5](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 软件阶段通过，实物及专项性能另验 |
 | 未来规划 | M8 起建设可编辑工程、管理与下载，逐步开放受控扩展。以下模型及接口为设计约束 | [逐项路线](DEVELOPMENT_ROADMAP.md)，不得据此宣称已实现 |
 | 待验证 | 实机收发、ABB USB、独立观测禁发、Windows 11、持续负载、完整性和绘制延迟 | [兼容矩阵](COMPATIBILITY.md)，须给出型号、版本及实测条件 |
 

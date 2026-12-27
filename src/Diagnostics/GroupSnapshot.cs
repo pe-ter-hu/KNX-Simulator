@@ -108,13 +108,16 @@ public sealed record GroupSnapshot(DateTimeOffset Taken, RecordFilter? Filter, b
         "目标组地址", "目标名称", "优先级", "路由计数", "重复", "APDU", "原始值", "语义位宽", "DPT", "DPT来源",
         "索引版本", "索引候选", "索引差异", "解析值", "解释诊断", "追加时诊断", "备注", "关联号", "链路确认", "物理ACK",
         "帧解析", "源状态", "目标状态", "优先级状态", "路由状态", "重复状态", "链路确认状态", "物理ACK状态",
-        "原始格式", "实收长度", "链路偏移", "链路长度", "声明长度", "控制偏移", "原始HEX", "帧错误", "原因", "本机写入DPT"
+        "原始格式", "实收长度", "链路偏移", "链路长度", "声明长度", "控制偏移", "原始HEX", "帧错误", "原因", "本机写入DPT",
+        "工程名称", "工程组址", "关联对象", "候选来源", "索引异常"
     ];
 
     private static string[] Values(MonitorRecord r)
     {
         var f = r.Frame;
         var info = r.Interpretation;
+        ProjectLabels.Validate(info.Project);
+        if (info.Project != null) ProjectLabels.ValidateField(info.Candidates, "工程候选");
         var c = r.Capture;
         var input = c.Input;
         var session = c.Session;
@@ -138,7 +141,9 @@ public sealed record GroupSnapshot(DateTimeOffset Taken, RecordFilter? Filter, b
             f.Source.State.ToString(), f.Destination.State.ToString(), f.Priority.State.ToString(), f.HopCount.State.ToString(),
             f.Repeated.State.ToString(), f.LinkConfirmation.State.ToString(), f.BusAck.State.ToString(), input.Format.ToString(),
             Number(c.RawLength), Number(c.LinkOffset), Number(c.LinkLength), Number(f.DeclaredLength), Number(f.ControlOffset),
-            f.RawHex, f.Error, f.Reason, info.SentDpt
+            f.RawHex, f.Error, f.Reason, info.SentDpt,
+            info.Project?.Name ?? "", info.Project?.Detail?.Display ?? "", info.Project?.Detail?.Objects ?? "",
+            info.Project?.Detail?.Evidence ?? "", info.Project?.Detail?.Problem ?? ""
         ];
         if (fields.Length != Headings.Length) throw new InvalidDataException("群组记录字段数不一致。");
         return fields;

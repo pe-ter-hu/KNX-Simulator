@@ -30,14 +30,23 @@ public partial class App : System.Windows.Application
             {
                 var dialog = new Microsoft.Win32.SaveFileDialog
                 {
-                    Filter = "总线历史 v2|*.knxbus", DefaultExt = ".knxbus", OverwritePrompt = true,
+                    Filter = "总线历史（含工程时 v3）|*.knxbus", DefaultExt = ".knxbus", OverwritePrompt = true,
                     FileName = $"总线-{(filtered ? "筛选" : "全部")}-{DateTime.Now:yyyyMMdd-HHmmss}"
                 };
                 return dialog.ShowDialog(window) == true ? dialog.FileName : null;
             },
             () =>
             {
-                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "总线历史 v1 / v2|*.knxbus", CheckFileExists = true };
+                var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "总线历史 v1 ～ v3|*.knxbus", CheckFileExists = true };
+                return dialog.ShowDialog(window) == true ? dialog.FileName : null;
+            },
+            () =>
+            {
+                var dialog = new Microsoft.Win32.OpenFileDialog
+                {
+                    Filter = "ETS 只读文件|*.knxproj;*.knxprod|工程|*.knxproj|产品|*.knxprod",
+                    Title = "载入未加密工程或产品 · 仅影响后续记录", CheckFileExists = true
+                };
                 return dialog.ShowDialog(window) == true ? dialog.FileName : null;
             });
         window.Show();

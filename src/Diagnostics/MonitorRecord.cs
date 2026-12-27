@@ -76,7 +76,7 @@ public sealed record RecordFilter(string Address = "", string Service = "", stri
         return row.Monitor == MonitorKind.Bus && (Has(row.Frame.Reason) || Has(row.Original.Session.InterfaceId)
                 || Has(row.Original.Session.SessionId.ToString()) || Has(input.Format.ToString())) ||
             Has(input.InputId) || Has(row.Source) || Has(row.Target) || Has(info.SourceName) ||
-            Has(info.TargetName) || Has(row.FrameType) || Has(row.Frame.Service.ToString()) ||
+            Has(info.TargetName) || Has(info.Project?.Detail?.Objects ?? "") || Has(info.Project?.Name ?? "") || Has(row.FrameType) || Has(row.Frame.Service.ToString()) ||
             Has(row.Confirmation) || Has(row.Issue) || Has(input.CorrelationId) || Has(info.Note) ||
             Has(info.Dpt) || Has(info.Value) || Has(input.Direction.ToString()) || Has(row.Frame.RawHex);
     }

@@ -288,6 +288,7 @@ internal static partial class Program
         await VerifyGroupAsync(window, group, bus, g, b, Layout, Click, WaitForAsync);
         await VerifyConfirmationsAsync(window, group, bus, g, b, Layout, Click);
         await VerifyBusAsync(window, group, bus, b, Layout, Click, WaitForAsync);
+        await VerifyProjectAsync(window, group, bus, g, b, Layout, Click);
         window.Close();
     }
 

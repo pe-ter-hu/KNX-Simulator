@@ -14,6 +14,10 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
     TimeSpan? retryDelay = null, int maxRetries = 3) : IMonitorWorkspace, IAsyncDisposable
 {
     private readonly Lock _state = new(), _dispatch = new();
+    public ProjectSession Projects { get; init; } = new();
+    // 分界点为取得队列计数的时刻。已入队记录先按旧工程分发，协议接收仍可入队。
+    internal void ChangeIndex(Action publish) => Change(Bus, publish);
+
     public GroupIndex? Index { get; init; }
     private readonly Dictionary<ushort, string> _overrides = [];
 
@@ -74,6 +78,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
         {
             if (_worker != null || _closing) throw new InvalidOperationException("请为新连接建立工作区。");
             _status = new(ConnectionState.连接中, options.Kind.ToString());
+            Projects.Attach(this);
             _worker = Task.Run(MaintainAsync);
         }
     }
@@ -135,7 +140,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
             var frame = FrameDecoder.Decode(capture);
             Interlocked.Increment(ref _parsed);
             if (frame.Status != ParseStatus.完整) Interlocked.Increment(ref _parseErrors);
-            var original = SampleInterpretation.FromIndex(frame, Index);
+            var original = SampleInterpretation.FromIndex(frame, Projects.Current.Index ?? Index);
             if (capture.Session.Mode == Mode.BusMonitor
                 ? capture.Session.Capabilities.RawBusFrames == Support.Yes
                 : capture.Session.Capabilities.LinkFrames == Support.Yes) Bus.Append(frame, original);
@@ -363,6 +368,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
     private async Task FinishAsync()
     {
         if (_worker != null) await _worker.ConfigureAwait(false);
+        Projects.Detach(this);
         _stop.Dispose();
         if (!ReleaseFailed)
             _status = new(ConnectionState.未连接, $"本地资源已释放，保留记录与计数。{Protocol.Release?.Detail}");

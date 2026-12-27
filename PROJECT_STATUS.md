@@ -2,7 +2,31 @@
 
 更新时间：2026-12-27
 
-## 00 总控 · M5 最终验收与 M6 交接
+## 00 总控 · M6 软件阶段最终验收通过
+
+2026-12-27，用户批准 M6-01～M6-12 软件阶段最终验收及 [PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9) 合并。关闭 M6-F01～F03，认可 M6-S01～S02。PRJ-01、PRD-01、OFF-05 仅在已验证软件范围内通过。
+
+基线 6f94427，分支 feature/m6-ets-parser，最终代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，交接 [413844b](https://github.com/pe-ter-hu/KNX-Simulator/commit/413844b5b23b3d1074eb7aec05e6c926da3a8dde)。[00 第二轮独立复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6520259898)通过。
+
+P1-01 认可只读身份映射，M8 仍需验证可编辑工程的持久身份。P1-02 版本与切换保护通过。限已测文件与静态对象，配套多版本实样待补。中英文混合名称如“Password keypad面板”可能被拒绝导出。保留 v3 旧程序不可读、旧 v2 缺口及同会话清除观察、M3-D01 禁止隐式重传。Windows 11 目标机、原生选择框、实物网关及 ABB USB、独占与恢复、物理 ACK、反馈、独立禁发、真实负载、T2/P95/P99 和八小时长稳仍待验证。
+
+仅更新验收及状态文档。19 工程、200/200 回归通过，合并提交与合并后复测另记于 PR #9。主线复核后交 07 开展 M7 集成测试与候选发布。以下交接申请按历史状态保留。
+
+## 06 → 00 · M6 第二轮独立正式技术复审申请
+
+[首轮审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6519848865)有条件认可。M6 在 `feature/m6-ets-parser` 待验证，主线 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee) 仍为首期 5/7、长期 5/23。未变更核心契约或依赖方向。未合并，未启动 M7。
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-27 | 06 · M6 修订，PRJ-01、PRD-01 待验证 | F01 错层保旧、F02 内嵌与外部版本冲突、F03 业务名称保存，S01 对象别名、S02 公开样本核对 | [7 份程序和 5 份测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/12b8861868b2ffb3ef5b61fc9b80cc3b6ea60c98...e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，五份根文档、[验收单](docs/m6/ACCEPTANCE.md)和[第二轮材料](docs/m6/SECOND_REVIEW.md) | 原 PR #9，首轮 6a93732 / 12b8861，本轮代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，本文所在提交统一交接，SHA 登记在 PR | [两平台各 200/200、三轮对照、两份实样与持续模拟](TEST_REPORT.md)，[Windows 实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52077070726/job/161024820072) | 仅覆盖所列结构、静态对象与标签词表，实物及长稳待验 | 请 00 在[原 PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9)独立复审 F01～F03、S01～S02 和 P1-01/02 |
+
+## 06 → 00 · M6 第一轮独立正式技术审查申请（历史）
+
+M6-01～12 已在 `feature/m6-ets-parser` 提交实现和验证材料，状态为待验证。基线 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee)，代码 [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本次文档提交为统一交接，完整 SHA 在 PR 正文登记。
+
+[专项复核单](docs/m6/ACCEPTANCE.md)覆盖 PRJ-01、PRD-01 和 P1-01、P1-02。请 00 重点复核产品引用、同址切换、候选冲突、历史 v3 和取消竞态。未发现需要变更 KNX 核心契约或依赖方向的 P0。未合并，主线 5/7、长期 5/23 不变。未启动 M7。
+
+## 00 总控 · M5 最终验收与 M6 交接（历史）
 
 2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。验收依据为[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)、[验收单](docs/m5/ACCEPTANCE.md)和[测试报告](TEST_REPORT.md)。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。
 
@@ -14,7 +38,7 @@
 | 待验证 | Windows 11 目标机、真实 KNX 网关、ABB USB、实物独占与恢复、物理 ACK 与设备反馈、独立物理禁发、真实持续负载、T2/P95/P99 及八小时长稳均待验证。 |
 | 下一步 | 00 复核合并主线后交 06。M6 仅做未加密工程与产品文件只读解析和索引关联，落实 P1-01、P1-02，核实样本使用授权。M6 尚未启动 |
 
-以下申请、审查与交接按当时状态保留。当前里程碑以本节及下方汇总表为准。
+以下申请、审查与交接按当时状态保留。当前里程碑以上方 M6 申请及下方汇总表为准。
 
 ## 05 → 00 · M5 第三轮独立正式技术复审申请（历史）
 
@@ -57,11 +81,11 @@
 ## 主线验收与分支送审记录
 
 - 项目状态：M1 通过；M2 离线桌面框架第二轮技术复审及用户最终验收通过（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
-- 长期路线 V1.0 已批准，规划版本 V2.0～V3.4。M1～M23 中 5 项按范围验收，软件未发布。参见[阶段计划](DEVELOPMENT_ROADMAP.md)。
-- 第一阶段：5/7 个里程碑通过（按节点计约 71.4%，不代表软件功能完成比例）。
+- 长期路线 V1.0 已批准，规划版本 V2.0～V3.4。M1～M23 中 6 项按范围验收，软件未发布。参见[阶段计划](DEVELOPMENT_ROADMAP.md)。
+- 第一阶段：6/7 个里程碑通过（按节点计约 85.7%，不代表软件功能完成比例）。
 - [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)：2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 - 真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
-- M4 群组监视器、M5 总线监视器软件阶段通过。M6～M23 未启动。
+- M4 群组监视器、M5 总线监视器软件阶段通过。M6 软件阶段通过，M7～M23 未启动。
 
 ## 第一阶段里程碑
 
@@ -72,7 +96,7 @@
 | M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 软件阶段通过，实机待验证 |
 | M4 | 群组读写响应、DPT、原始值、定位和导出 | 已知报文逐字段核对，暂停时接收计数仍增长 | 软件阶段通过，实机及性能待验证 |
 | M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 软件阶段通过，实机及专项性能待验证 |
-| M6 | 工程与产品文件只读解析及索引关联 | 正常、空工程、缺地址、冲突、损坏和加密场景核对 | 待开发 |
+| M6 | 工程与产品文件只读解析及索引关联 | 正常、空工程、缺地址、冲突、损坏和加密场景核对 | 软件阶段通过 |
 | M7 | Windows x64 集成、性能、现场对照、长时间运行与发布 | 候选 EXE、兼容清单、测试结果、限制和版本记录齐全 | 待开发 |
 
 ## 长期路线
@@ -80,7 +104,7 @@
 | 规划版本 | 目标 | 状态 |
 |---|---|---|
 | V2.0 | 桌面框架、独立通信、群组监视器 | 软件阶段通过，未发布 |
-| V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | M5 软件阶段通过，M6 待开发，未发布 |
+| V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | M5 软件阶段通过，M6 软件阶段通过，未发布 |
 | V2.2 | 工程管理、建筑、拓扑和组地址编辑 | 待开发 |
 | V2.3 | ETS5 工程导入扩展 | 待开发 |
 | V2.4 | 产品数据库管理 | 待开发 |
@@ -121,6 +145,7 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-27 | 06 · M6-01～12 | ETS 只读、产品对象、工程切换、双页及历史 | [程序、解决方案、测试和 CI 共 28 个文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/6f94427d1e79318687f4dc595ba3c2d615dfabee...6a9373204fe9bb3b276b166437468f559f692c3d)，六份根文档及[M6 复核单](docs/m6/ACCEPTANCE.md) | feature/m6-ets-parser · [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本文所在提交统一交接 | [双平台各 175/175、实窗、样本与 600 秒模拟](TEST_REPORT.md) | 格式覆盖、历史版本、实物和性能限制见[兼容清单](COMPATIBILITY.md) | 仅申请 00 首轮独立技术审查 |
 | 2026-12-23 | 项目管理（非软件开发） | 建立多对话分工及交接规则 | CHAT_WORKFLOW.md | main / 本次多文件文档提交（以 GitHub 提交历史为准） | 软件测试未执行；仅文档变更 | ChatGPT 项目聊天需用户建立；M1 未开始 | 启动 M1 边界确认 |
 | 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [首稿资料核对](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)，未执行软件测试 | 首轮有条件认可 | 修订 M1-F01 和 M1-F02 后复审 |
 | 2026-12-23 | 01 · M1-F01、M1-F02 | 异常字段状态及离线独占模拟边界，提交第二轮复审 | M1_REVIEW.md、OFFLINE_CASES.csv、bus-view.svg 及五份根文档 | `docs/m1-boundary-review` / [`0303329`](https://github.com/pe-ter-hu/KNX-Simulator/commit/0303329d4c1436db80b9b8c2e220aa396f5eba2b)（技术修订，未合并） | [20 条静态核对与图示记录](TEST_REPORT.md)，未执行软件测试 | 00 复审与用户确认待完成 | 仅复审，M1 待验证 |
