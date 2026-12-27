@@ -1,6 +1,6 @@
 # M8 工程管理 · 第二轮复核单
 
-分支 `feature/m8-project-management`，基线 [a6c7846](https://github.com/pe-ter-hu/KNX-Simulator/commit/a6c7846f3436819de776e930141619ce707a4f0c)。V2.2 为规划标识。下述能力为分支实现，待 00 独立审查与用户验收。[测试记录](../../TEST_REPORT.md)按环境区分证据。
+分支 `feature/m8-project-management`，基线 [a6c7846](https://github.com/pe-ter-hu/KNX-Simulator/commit/a6c7846f3436819de776e930141619ce707a4f0c)。V2.2 为规划标识。2026-12-28 经 00 独立复审、用户软件阶段最终验收通过，F01～F05 关闭。[测试记录](../../TEST_REPORT.md)按环境区分证据。
 
 ## 00 首轮审查后的修订
 
