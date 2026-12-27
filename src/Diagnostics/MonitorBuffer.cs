@@ -9,7 +9,7 @@ public enum ConfirmationStatus
 }
 
 // 每页独立。按交付顺序追加，暂停只持有上次可见的有界快照。
-public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
+public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000, int? replayLength = null)
 {
     private readonly Lock _sync = new();
     private readonly Queue<MonitorRecord> _history = new(capacity > 0 ? capacity : throw new ArgumentOutOfRangeException(nameof(capacity)));
@@ -21,6 +21,59 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     private CaptureKey? _covered;
     private readonly HashSet<string> _coveredIds = new(StringComparer.Ordinal);
     private bool _incompletePrefix;
+    // 各会话依次分发。只记仍有留存的会话，不能用整页的缺口否定另一会话。
+    private readonly HashSet<Session> _gaps = [];
+    private Session? _input;
+    private Func<long>? _dropped;
+    private long _dropBaseline;
+
+    // 只读取当前输入的计数。生产者无需取得分发锁或缓存锁，也不用等待下一帧出队。
+    public void WatchInput(Session session, Func<long> dropped)
+    {
+        lock (_sync)
+        {
+            RefreshLoss();
+            _input = session;
+            _dropped = dropped;
+            _dropBaseline = 0;
+        }
+    }
+
+    public void FinishInput()
+    {
+        lock (_sync)
+        {
+            RefreshLoss();
+            _input = null;
+            _dropped = null;
+        }
+    }
+
+    private void RefreshLoss()
+    {
+        if (_input != null && _previous?.Session == _input && _dropped != null && _dropped() > _dropBaseline)
+            MarkGap(_input);
+    }
+
+    private void MarkGap(Session session)
+    {
+        if (_gaps.Add(session)) Invalidate();
+    }
+
+    private bool ReplayIncomplete => replayLength is int total && _history.Count != total;
+
+    // 即使最后一条从未进入缓存，也能区分完整文件与连续前缀。暂停显示不改变留存数。
+    public bool Incomplete
+    {
+        get
+        {
+            lock (_sync)
+            {
+                RefreshLoss();
+                return _gaps.Count > 0 || ReplayIncomplete;
+            }
+        }
+    }
     private long _pauseAppended, _pauseOverwritten, _version;
 
     public MonitorKind Kind => kind;
@@ -29,6 +82,10 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     public bool Recording { get { lock (_sync) return field; } private set; }
     public bool Paused { get { lock (_sync) return _frozen != null; } }
     public long Appended { get { lock (_sync) return field; } private set; }
+    public long ParseFailures { get { lock (_sync) return field; } private set; }
+    public long NegativeLinks { get { lock (_sync) return field; } private set; }
+    public long NegativeBus { get { lock (_sync) return field; } private set; }
+    public long Repeats { get { lock (_sync) return field; } private set; }
     public long Errors { get { lock (_sync) return field; } private set; }
     public long Overwritten { get { lock (_sync) return Appended - Count; } }
     public long AddedWhilePaused => Paused ? Appended - _pauseAppended : 0;
@@ -85,6 +142,20 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                 Overwritten, Array.AsReadOnly(_history.ToArray()));
     }
 
+    public BusSnapshot BusSnapshot(bool filtered)
+    {
+        if (Kind != MonitorKind.Bus) throw new InvalidOperationException("只允许截取总线记录。");
+        lock (_sync)
+        {
+            // 只在被覆盖的会话仍占据队首时，才有该会话的残缺前缀需要随文件保留。
+            bool covered = Overwritten > 0 && _covered is { } key && _history.TryPeek(out var first)
+                && first.Capture.Session.SessionId == key.SessionId && first.Capture.Session.InterfaceId == key.InterfaceId;
+            bool incomplete = Incomplete || covered;
+            return new(DateTimeOffset.Now, filtered ? Filter : null, Array.AsReadOnly(_history.ToArray()))
+                { Incomplete = incomplete };
+        }
+    }
+
     public MonitorRecord? Find(CaptureKey key)
     {
         lock (_sync) return _history.FirstOrDefault(row => row.Capture.Key == key);
@@ -116,6 +187,7 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         ulong previous;
         lock (_sync)
         {
+            RefreshLoss();
             if (_lastCheck is { } last && ReferenceEquals(last.Request, frame))
             {
                 status = last.Status;
@@ -129,11 +201,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             version = _version;
             var key = request.Capture.Key;
             previous = 0;
-            lost = false;
+            lost = ReplayIncomplete || _gaps.Contains(request.Capture.Session);
             if (_covered is { } prefix && prefix.SessionId == key.SessionId && prefix.InterfaceId == key.InterfaceId)
             {
                 previous = prefix.Sequence;
-                lost = _incompletePrefix || _coveredIds.Contains(request.Capture.Input.CorrelationId);
+                lost |= _incompletePrefix || _coveredIds.Contains(request.Capture.Input.CorrelationId);
             }
             count = _history.Count;
             snapshot = ArrayPool<MonitorRecord>.Shared.Rent(count);
@@ -142,10 +214,11 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
 
         try
         {
-            var match = MatchConfirmation(snapshot.AsSpan(0, count), frame, previous, lost, out status);
+            var match = MatchConfirmation(snapshot.AsSpan(0, count), request, previous, lost, out status);
             lock (_sync)
             {
                 // 清除、覆盖或新输入可能发生在锁外核对期间，不把旧结论带到新版本。
+                RefreshLoss();
                 if (version != _version)
                 {
                     status = ConfirmationStatus.证据不足;
@@ -159,9 +232,10 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
     }
 
     // 一次按捕获顺序核对两个方向。正向查所选请求之后的所有确认，反向只计该确认之前的请求。
-    private static MonitorRecord? MatchConfirmation(ReadOnlySpan<MonitorRecord> rows, Frame request,
+    private static MonitorRecord? MatchConfirmation(ReadOnlySpan<MonitorRecord> rows, MonitorRecord selectedRow,
         ulong previous, bool lost, out ConfirmationStatus status)
     {
+        var request = selectedRow.Frame;
         var selected = request.Capture;
         status = ConfirmationStatus.证据不足;
         if (request.Destination is not { State: Availability.已提供, Value: not null } || request.Apdu.IsDefaultOrEmpty)
@@ -175,8 +249,14 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             var frame = row.Frame;
             var capture = frame.Capture;
             if (capture.Session != selected.Session) continue;
-            if (capture.Sequence <= previous || (match == null && capture.Sequence != previous + 1)) lost = true;
+            // 首个匹配之后的缺号也可能隐藏竞争确认。回放顺序和原会话身份分别核对。
+            if (capture.Sequence != previous + 1) lost = true;
             previous = capture.Sequence;
+            if (selected.Session.Origin == Origin.Replay)
+            {
+                if (row.PartialHistory || row.Historical == null || selectedRow.Historical == null) lost = true;
+                if (row.Original.Session != selectedRow.Original.Session) continue;
+            }
             if (frame.Kind is not (FrameKind.Request or FrameKind.Confirmation) ||
                 capture.Input.CorrelationId != selected.Input.CorrelationId ||
                 frame.AddressKind != AddressKind.Group || frame.Destination.Value != request.Destination.Value ||
@@ -242,11 +322,19 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
 
     public void SetRecording(bool recording) { lock (_sync) Recording = recording; }
 
-    public void Append(Frame frame, SampleInterpretation interpretation)
+    public void Append(Frame frame, SampleInterpretation interpretation, Capture? historical = null,
+        TimeSpan? originalGap = null, bool partialHistory = false)
     {
         lock (_sync)
         {
-            if (!Recording || (Kind == MonitorKind.Group && !frame.IsGroup)) return;
+            if (!Recording)
+            {
+                if (Kind == MonitorKind.Bus && _previous?.Session == frame.Capture.Session)
+                    MarkGap(frame.Capture.Session);
+                return;
+            }
+            if (Kind == MonitorKind.Group && !frame.IsGroup) return;
+            if (partialHistory) MarkGap(frame.Capture.Session);
             var next = frame.Capture;
             TimeSpan? delta = _previous != null && _previous.Session.SessionId == next.Session.SessionId
                 && _previous.ClockId == next.ClockId && _previous.Frequency == next.Frequency && next.Frequency > 0
@@ -254,17 +342,28 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
                     ? next.T0 >= _previous.T0 ? TimeSpan.FromSeconds((next.T0 - _previous.T0) / (double)next.Frequency) : null
                     : next.OriginalTime - _previous.OriginalTime
                 : null;
-            var row = new MonitorRecord(frame, interpretation, Kind, delta);
+            var row = new MonitorRecord(frame, interpretation, Kind, historical == null ? delta : originalGap)
+                { Historical = historical, PartialHistory = partialHistory };
             _previous = next;
             if (Count == Capacity)
             {
                 var removed = _history.Dequeue();
-                if (Kind == MonitorKind.Bus) TrackCoverage(removed.Frame);
+                if (Kind == MonitorKind.Bus)
+                {
+                    TrackCoverage(removed.Frame);
+                    var old = removed.Capture.Session;
+                    if (old != next.Session && (!_history.TryPeek(out var first) || first.Capture.Session != old))
+                        _gaps.Remove(old);
+                }
             }
             _history.Enqueue(row);
             Invalidate();
             Appended++;
             if (row.Abnormal) Errors++;
+            if (frame.Status != ParseStatus.完整) ParseFailures++;
+            if (frame.LinkConfirmation.Value == false) NegativeLinks++;
+            if (frame.BusAck.Value == false) NegativeBus++;
+            if (frame.Repeated.Value == true) Repeats++;
         }
     }
 
@@ -300,9 +399,12 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
             // 清除后重新划定本页的记录范围。仅保留序号边界，旧请求不能用新确认补齐。
             if (Kind == MonitorKind.Bus && _previous != null) _covered = _previous.Key;
             _previous = null;
+            _gaps.Clear();
+            _dropBaseline = _dropped?.Invoke() ?? 0;
             _coveredIds.Clear();
             _incompletePrefix = false;
             if (Paused) _frozen = Array.Empty<MonitorRecord>();
+            ParseFailures = NegativeLinks = NegativeBus = Repeats = 0;
             Appended = Errors = _pauseAppended = _pauseOverwritten = 0;
             LastResumeLoss = null;
         }
@@ -315,9 +417,10 @@ public sealed class MonitorBuffer(MonitorKind kind, int capacity = 10_000)
         Replace(target, row => row.Capture.Session.Origin == Origin.Offline
             ? SampleInterpretation.From(row.Frame, withIndex, manual) : row.Interpretation);
 
-    public void Reinterpret(Session session, ushort target, string? manual) =>
-        Replace(target, row => ReferenceEquals(row.Capture.Session, session)
-            ? row.Interpretation.Resolve(row.Frame, manual) : row.Interpretation);
+    public void Reinterpret(Session session, ushort target, string? manual, Session? original = null) =>
+        Replace(target, row => ReferenceEquals(row.Capture.Session, session) &&
+            (original == null || row.Original.Session == original)
+            ? row.Interpretation.Resolve(row.Frame, manual, row.Original.Session.Origin) : row.Interpretation);
 
     private void Replace(ushort target, Func<MonitorRecord, SampleInterpretation> interpret)
     {

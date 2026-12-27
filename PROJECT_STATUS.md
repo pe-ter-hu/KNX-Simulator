@@ -1,6 +1,44 @@
 # 项目开发进度
 
-更新时间：2026-12-26
+更新时间：2026-12-27
+
+## 00 总控 · M5 最终验收与 M6 交接
+
+2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。验收依据为[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)、[验收单](docs/m5/ACCEPTANCE.md)和[测试报告](TEST_REPORT.md)。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。
+
+| 项目 | 记录 |
+|---|---|
+| 版本 | 原 main 7ab66e2，分支 `feature/m5-bus-monitor`，最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，统一交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267) |
+| 本次变更 | 仅更新 README、架构状态摘要、项目进度、变更、测试、兼容、对标及 M5 验收单。程序、测试与依赖不变 |
+| 验收证据 | 17 工程 Release 零警告零错误，133/133，20 条样例 400 项断言及原始字节一致。Windows Server 2025 实窗证据与 600 秒模拟分列。合并提交及主线独立复测见 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 的 00 复核记录 |
+| 待验证 | Windows 11 目标机、真实 KNX 网关、ABB USB、实物独占与恢复、物理 ACK 与设备反馈、独立物理禁发、真实持续负载、T2/P95/P99 及八小时长稳均待验证。 |
+| 下一步 | 00 复核合并主线后交 06。M6 仅做未加密工程与产品文件只读解析和索引关联，落实 P1-01、P1-02，核实样本使用授权。M6 尚未启动 |
+
+以下申请、审查与交接按当时状态保留。当前里程碑以本节及下方汇总表为准。
+
+## 05 → 00 · M5 第三轮独立正式技术复审申请（历史）
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-27 | M5，MON-04、DIA-02 待验证 | 修订 F02 队尾缺口和 F04 普通缓存会话隔离 | [4 个产品文件和 3 个测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/d2f1c85406b9d2a11861442f5fe320fc6ec83da8...3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)、六份根文档、[验收单](docs/m5/ACCEPTANCE.md)、第二轮记录及[第三轮复审材料](docs/m5/THIRD_REVIEW.md) | feature/m5-bus-monitor，main 7ab66e2，第二轮 5ae0dce / d2f1c85，本轮代码 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) | [本地三轮对照、两平台各 133/133、600 秒模拟](TEST_REPORT.md)，[Windows 实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52036355041/job/160894608607) | 旧 v2 连续前缀无从追溯未标记的尾弃，实物、目标机和长稳仍待验 | 请 00 在[原 PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8)独立复审 F02、F04 |
+
+[第二轮正式意见](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)已关闭 F01、F03，认可 S01～S03。保留 M3-D01、M4 双向唯一、方向校验及性能观察。本节所在提交为第三轮统一交接，完整提交号登记在 PR #8。未修改模块依赖，无新增需协调架构调整的 P0。未验收、未合并、未启动后续阶段。主线首期 4/7、长期 4/23。下列为历次交接，按各自时点保留。
+
+## 05 → 00 · M5 第二轮独立正式技术复审申请
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-27 | M5 修订，MON-04、DIA-02 待验证 | F01 停录、F02 缺口及重存、F03 撤销与导出来源，逐项处理 S01～S03 | [13 个产品及 3 个测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/20120b75ec93d4e7fd42c60dc65dc19d4fe8ec19...5ae0dce6fa55bd691c579c7d476b543cda207bdd)、六份根文档、[验收单](docs/m5/ACCEPTANCE.md)和[复审记录](docs/m5/SECOND_REVIEW.md) | feature/m5-bus-monitor，main 7ab66e2，首轮代码 bc7e6ad、交接 20120b7，第二轮代码 [5ae0dce](https://github.com/pe-ter-hu/KNX-Simulator/commit/5ae0dce6fa55bd691c579c7d476b543cda207bdd) | [新旧版三轮对照、两平台各 119/119、600 秒模拟](TEST_REPORT.md)，[实际 WPF](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52030793413/job/160876510948) | 旧文件保守读取，实际接口仅链路，目标机、实物、独立物理禁发及长稳待验 | 请 00 在[原 PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8)独立复审 |
+
+本节所在的文档提交为第二轮统一交接，完整提交号记录在 PR #8。第一轮有条件认可，F01～F03 待总控复核。保留 M3-D01、M4 双向唯一及方向校验。无新增需调整架构的 P0。未验收、未合并，主线仍为首期 4/7、长期 4/23。以下为历次交接记录。
+
+## 05 → 00 · M5 第一轮技术审查申请
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-26 | M5-01～12，MON-04、DIA-02 | 能力门禁、独占恢复、分层诊断、快照与禁发回放 | [源码及测试差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/7ab66e2...bc7e6adcba5fe077b141cfb08d8abe5ebb06b2cc)、六份根文档及[审查单](docs/m5/ACCEPTANCE.md) | feature/m5-bus-monitor，基线 7ab66e2，首次实现 [d5ad541](https://github.com/pe-ter-hu/KNX-Simulator/commit/d5ad541fa0b1cd6566c5d1506edeaf902efce806)，送审代码 [bc7e6ad](https://github.com/pe-ter-hu/KNX-Simulator/commit/bc7e6adcba5fe077b141cfb08d8abe5ebb06b2cc) | [本地报告](TEST_REPORT.md)及[Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/51933662005/job/160568172804)各 104/104，实际窗口另验通过 | 真实独占未开放，网关、ABB USB、独立物理禁发、目标机和完整性能待验证 | 请 00 独立审查，未合并、未验收 |
+
+文档交接提交以[分支记录](https://github.com/pe-ter-hu/KNX-Simulator/commits/feature/m5-bus-monitor)与 PR 说明为准。保留 M3-D01。无新增需改动既定架构的 P0，无其他模块并行改核心文件的需要。请重点复核中断与失效回退、筛选快照不能确立唯一确认、历史 TX 禁发及切换文件。首期仍为 4/7，长期 4/23。
 
 ## 00 总控 · M4 验收与 M5 交接
 
@@ -19,11 +57,11 @@
 ## 主线验收与分支送审记录
 
 - 项目状态：M1 通过；M2 离线桌面框架第二轮技术复审及用户最终验收通过（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。
-- 长期路线 V1.0 已批准，规划版本 V2.0～V3.4。M1～M23 中 4 项按范围验收，软件未发布。参见[阶段计划](DEVELOPMENT_ROADMAP.md)。
-- 第一阶段：4/7 个里程碑通过（按节点计约 57.1%，不代表软件功能完成比例）。
+- 长期路线 V1.0 已批准，规划版本 V2.0～V3.4。M1～M23 中 5 项按范围验收，软件未发布。参见[阶段计划](DEVELOPMENT_ROADMAP.md)。
+- 第一阶段：5/7 个里程碑通过（按节点计约 71.4%，不代表软件功能完成比例）。
 - [PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4)：2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 - 真实 KNX 网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟和稳定性均待验证。
-- M4 群组监视器软件阶段通过。M5 待开发，M6～M23 未启动。
+- M4 群组监视器、M5 总线监视器软件阶段通过。M6～M23 未启动。
 
 ## 第一阶段里程碑
 
@@ -33,7 +71,7 @@
 | M2 | 桌面框架、工作区、接口选择、工具栏、详情和离线输入 | 无硬件验证暂停、恢复、停止、清除、筛选与列显示 | 通过 |
 | M3 | 隧道、路由、ABB USB、收发计数、时间戳和断连处理 | 每种接口独立给出收发、断开和恢复证据 | 软件阶段通过，实机待验证 |
 | M4 | 群组读写响应、DPT、原始值、定位和导出 | 已知报文逐字段核对，暂停时接收计数仍增长 | 软件阶段通过，实机及性能待验证 |
-| M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 待开发 |
+| M5 | 总线监视、能力识别、独占切换、原始帧、异常和回放 | 支持接口核对原始字节，其他接口明确限制 | 软件阶段通过，实机及专项性能待验证 |
 | M6 | 工程与产品文件只读解析及索引关联 | 正常、空工程、缺地址、冲突、损坏和加密场景核对 | 待开发 |
 | M7 | Windows x64 集成、性能、现场对照、长时间运行与发布 | 候选 EXE、兼容清单、测试结果、限制和版本记录齐全 | 待开发 |
 
@@ -42,7 +80,7 @@
 | 规划版本 | 目标 | 状态 |
 |---|---|---|
 | V2.0 | 桌面框架、独立通信、群组监视器 | 软件阶段通过，未发布 |
-| V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | 待开发 |
+| V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | M5 软件阶段通过，M6 待开发，未发布 |
 | V2.2 | 工程管理、建筑、拓扑和组地址编辑 | 待开发 |
 | V2.3 | ETS5 工程导入扩展 | 待开发 |
 | V2.4 | 产品数据库管理 | 待开发 |

@@ -4,9 +4,18 @@
 
 长期目标为本地可用的独立 KNX 工程软件，优先对标 ETS5。设备模拟、实物联动、MQTT、手机端、可视化逻辑和 AI 编程按阶段接入。M7 结束首期并自动衔接 M8。
 
-M4 软件阶段已验收，下一节点为 M5 总线监视器。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
+M1～M5 已按各自范围验收。M5 总线监视器通过[软件阶段最终验收](docs/m5/ACCEPTANCE.md)，M6 文件只读解析待开发。按[长期开发计划](DEVELOPMENT_PLAN.md)在各阶段按需审查兼容性，首期验收后连续推进工程编辑、设备编程和扩展。功能范围与软硬件证据见[对标明细](COMPATIBILITY.md)。
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
+
+## M5 总线诊断与历史回放（软件阶段通过）
+
+1. 载入 L 或确认载入模拟独占 R，在总线页开始记录并输入样例。打开「诊断列」核对方向、间隔、会话和两层确认。悬停视图标题可查看能力。Tunneling、Routing 和当前 USB 只提供链路视图。
+2. 选择帧型、确认、重复标志或「仅异常」，可与地址、方向、服务、关键字叠加。输入序号定位。暂停显示仍在记录，停止记录不补录。
+3. 用总线页「导出全部留存」或「导出筛选结果」保存本地 `.knxbus`。点击「打开历史…」并确认结束现有会话，先开始记录，再开始回放。暂停回放停止推进，停止或读完仍保持离线。转在线须先结束历史会话并显式连接。
+4. 新文件保存为 v2。已知入队丢弃会随快照保留。v1、筛选快照和已知不完整的历史仍可核对单帧，不据此判定唯一关联。3ecd17a 之前的 v2 可能没有标记队尾丢弃，复核时请结合原会话计数。若只需暂停画面并保留后续输入，请用「暂停显示」。
+5. 历史群组手选 DPT 只作用于同一原会话的同一目标，撤销后按原来源恢复。在线历史导出的原序号取自原捕获，原相对毫秒留空。
+6. 群组 CSV/JSON 不能当作总线历史文件。原始报文及地址属于现场数据，文件未加密，请妥善保管。详见[格式、验证和回退](docs/m5/ACCEPTANCE.md)。
 
 ## 交付基线与分支状态
 
@@ -14,7 +23,7 @@ M4 软件阶段已验收，下一节点为 M5 总线监视器。按[长期开发
 
 [M1 技术方案](docs/m1/M1_REVIEW.md) 已于 2026-12-23 通过最终验收。M1-01～M1-05 推荐方案全部获用户批准，M1-F01、M1-F02 正式关闭。M2 于 2026-12-24 通过离线桌面框架最终验收（[PR #3](https://github.com/pe-ter-hu/KNX-Simulator/pull/3)）。M2-F01、M2-F02 正式关闭，M2-S01～S04 全部认可。[PR #4](https://github.com/pe-ter-hu/KNX-Simulator/pull/4) 2026-12-24 用户批准 M3 软件实现与模拟验证范围的最终验收。M3-F01～F03 正式关闭，M3-S01～S04 全部认可。M3-D01 保留禁止隐式重传策略及协议符合性限制。
 
-**M4 群组监视器第二轮复审及软件验收通过**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。尚未发布。M5 待开发。实物接口、Windows 11 目标机、独立物理禁发、持续负载和稳定性待验证。
+**M4 群组监视器第二轮复审及软件验收通过**，见 [PR #5](https://github.com/pe-ter-hu/KNX-Simulator/pull/5) 和[技术说明与复核单](docs/m4/ACCEPTANCE.md)。[M5 总线监视器](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 已通过软件阶段验收。尚未发布。实物接口、Windows 11 目标机、独立物理禁发、真实负载和八小时稳定性待验证。
 
 ## 运行桌面框架
 
@@ -33,7 +42,7 @@ dotnet run --project src/Desktop -c Release --no-build
 
 在总线页输入关键字 `5.001`。启用样例索引并输入完整 L 后，应仅有 L05、L08、L09。群组页手选或撤销 DPT 不会改变总线结果。关闭索引后重新载入并录完 L，仅 L09 自带此 DPT。
 
-[离线验收步骤与测试命令](docs/m2/ACCEPTANCE.md)覆盖列显示、筛选、异常帧、计数以及独立性。内置样例没有真实发送通道。历史文件回放与工程导入尚未开放。
+[离线验收步骤与测试命令](docs/m2/ACCEPTANCE.md)覆盖列显示、筛选、异常帧、计数以及独立性。内置样例没有真实发送通道。总线历史回放见上方操作说明。工程导入尚未开放。
 
 ## 群组监视器
 
@@ -66,7 +75,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [通信测试](tests/M3.Tests/)、[现场工具](tests/M3.Probe/) | 本机 UDP 回环、模拟 HID 及交互式现场收发验证 |
 | [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 在线会话、发送校验、离线切换、记录、筛选、解释、分段计数与有界缓存 |
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
-| [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
+| [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[总线专项](tests/M5.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 
 ## 第一阶段范围
 
@@ -90,6 +99,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [AGENTS.md](AGENTS.md) | AI 开发规则及 GitHub 管理约束 |
 | [M1 技术方案](docs/m1/M1_REVIEW.md) | 五项审查决定、两张静态布局图、[离线输入与预期](docs/m1/OFFLINE_CASES.csv)及验收方法 |
 | [M4 群组监视器](docs/m4/ACCEPTANCE.md) | 编解码范围、操作复测、在线保护与待验证项 |
+| [M5 总线监视器](docs/m5/ACCEPTANCE.md) | 独占恢复、证据缺口、回放禁发与兼容限制 |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | 当前里程碑、任务及进度 |
 | [CHANGELOG.md](CHANGELOG.md) | 版本与变更记录 |
 | [TEST_REPORT.md](TEST_REPORT.md) | 离线验证与硬件实测记录 |

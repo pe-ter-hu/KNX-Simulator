@@ -27,6 +27,7 @@ public partial class MonitorView : UserControl
 
     private void OnPageChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(MonitorViewModel.Columns)) BindColumns(sender as MonitorViewModel);
         if (e.PropertyName is "" or nameof(MonitorViewModel.Rows) or nameof(MonitorViewModel.Selected))
             SyncGrid(sender as MonitorViewModel);
         if (e.PropertyName == nameof(MonitorViewModel.LocationStatus) &&

@@ -1,5 +1,28 @@
 # 版本更新记录
 
+## 2026-12-27 · M5 软件阶段最终验收通过（未发布）
+
+2026-12-27，用户批准 M5-01～M5-12 软件阶段最终验收及 [PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8) 合并。M5-F01～M5-F04 全部关闭，M5-S01～M5-S03 全部认可。最终程序 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)，专项交接 [03730c6](https://github.com/pe-ter-hu/KNX-Simulator/commit/03730c619229e115f3e700a001c1f625af0e1267)。[第三轮正式复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518725585)通过。保留 M3-D01 禁止隐式重传、M4 双向唯一关联及方向校验。旧 v2 无标记的连续前缀须结合原采集日志核验。同一会话清除前存在尾部缺口时，清除后的关联可能仍为证据不足，继续观察。软硬件边界见[兼容性清单](COMPATIBILITY.md)。
+
+## 2026-12-27 · M5 第三轮修订（送审时记录）
+
+- [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) 修订 F02。已知队列丢弃使受影响的关联失效，当前页面提示缺口，保存、断开后导出和重存保留部分标志。未改变 v2 布局。[旧文件判定限制](COMPATIBILITY.md)。
+- 修订 F04。普通总线缓存按留存会话隔离缺口。同接口重连与更换接口后，完整的新会话可独立判定。未清除旧记录，未放松原有双向唯一和方向检查。
+- 新增 14 组回归及实际 WPF 尾弃验证。[对照记录](docs/m5/THIRD_REVIEW.md)及[最终代码测试](TEST_REPORT.md)。保留 M3-D01、既有适配器能力和硬件待验证项。
+
+## 2026-12-27 · M5 第二轮修订（待验证，未发布）
+
+- F01 在释放和恢复期间保留两页最新记录意图，独占临时暂停群组分发。
+- F02 修正历史截尾、漏录和多次保存后误判唯一关联。新写入 `.knxbus` v2，保守读取 v1。单帧证据仍可查看。
+- F03 修正撤销手选后的来源及回放群组 CSV/JSON 原始序号。S01 按原会话和目标隔离手选，S02 补充未知方向、受限状态和缺口提示。
+- [5ae0dce](https://github.com/pe-ter-hu/KNX-Simulator/commit/5ae0dce6fa55bd691c579c7d476b543cda207bdd) 新增 15 组回归与 Windows 实窗步骤。[原版对照](docs/m5/SECOND_REVIEW.md)和 [S03 模拟负载记录](TEST_REPORT.md)供独立复核。保留 M3-D01 与 M4 双向唯一及方向校验。
+
+## 2026-12-26 · M5 总线诊断（待验证，未发布）
+
+- 复用在线维护循环，增加独占确认、失败回退和重开校验。三个实际适配器仍限链路。补充 TP1 短确认、异常统计、诊断筛选、列与定位。
+- 增加总线 v1 全量或筛选留存、校验导入与离线回放。[bc7e6ad](https://github.com/pe-ter-hu/KNX-Simulator/commit/bc7e6adcba5fe077b141cfb08d8abe5ebb06b2cc) 保留筛选缺口及样例索引范围，显式筛选后重存保留该限制。首轮审查另发现未完整回放等路径仍会误判，见上方 F02。补充 12 组测试、WPF 窗口脚本及 Windows 工作流。
+- M1 样例、M3 发送授权及隐式重传限制、M4 群组导出格式和原 92 组测试保留。见[审查步骤](docs/m5/ACCEPTANCE.md)。
+
 ## 2026-12-26 — 长期计划补充及 M4 软件阶段验收
 
 PR #7 已合入 cee7e94。2026-12-26，用户批准 M4-01～12 软件阶段最终验收，关闭 M4-F01、M4-F02，认可 M4-S01～S04。保留 M3-D01、实物网关、ABB USB、Windows 11 目标机、独立物理禁发、持续负载、呈现延迟及八小时长稳待验项。 同步对标证据，未发布软件。

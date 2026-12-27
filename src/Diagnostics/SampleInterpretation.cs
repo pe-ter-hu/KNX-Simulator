@@ -50,12 +50,12 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
         return row.Resolve(frame, manual);
     }
 
-    internal SampleInterpretation Resolve(Frame frame, string? manualOverride)
+    internal SampleInterpretation Resolve(Frame frame, string? manualOverride, Origin? source = null)
     {
         var manual = manualOverride ?? (SentDpt != "" ? SentDpt : frame.Capture.Input.ManualDpt);
         string dpt = manual != "" ? manual : Candidates.Contains('+') ? "冲突" : Candidates;
         string origin = manualOverride == null && SentDpt != "" ? "本机写入" : manual != "" ? "手选" : Candidates == "" ? "无" :
-            frame.Capture.Session.Origin == Origin.Offline ? "样例索引" : "工程索引";
+            (source ?? frame.Capture.Session.Origin) == Origin.Offline ? "样例索引" : "工程索引";
         var (value, issue) = GroupDpt.Decode(frame, dpt);
         return this with { Dpt = dpt, DptSource = origin, Value = value, Issue = issue };
     }

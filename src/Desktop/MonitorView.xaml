@@ -56,7 +56,7 @@
                 BorderThickness="0,0,0,1" Padding="16,5,10,5">
             <StackPanel>
                 <WrapPanel>
-                    <TextBlock Text="{Binding ViewLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,3,18,3"/>
+                    <TextBlock Text="{Binding ViewLabel}" ToolTip="{Binding CapabilitiesText}" VerticalAlignment="Center" FontWeight="SemiBold" Margin="0,3,18,3"/>
                     <TextBlock x:Name="RecordState" Text="{Binding State}" Foreground="{StaticResource Teal}" VerticalAlignment="Center"
                                FontWeight="SemiBold" Margin="0,3,18,3"/>
                     <TextBlock Text="{Binding DisplayState}" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
@@ -65,7 +65,7 @@
                     <Button x:Name="RecordButton" Content="{Binding RecordLabel}" Command="{Binding Record}" Style="{StaticResource Primary}"/>
                     <Button x:Name="PauseButton" Content="{Binding PauseLabel}" Command="{Binding Pause}" ToolTip="仅冻结画面，记录开关保持原状"/>
                     <Button x:Name="ClearButton" Content="清除" Command="{Binding Clear}" ToolTip="清除当前页，不重置本次会话接收数"/>
-                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
+                    <StackPanel Orientation="Horizontal">
                         <Button x:Name="ExportAllButton" Content="导出全部留存" Command="{Binding ExportAll}"
                                 ToolTip="点击时截取后台留存记录，暂停时也包含新增行"/>
                         <Button x:Name="ExportFilteredButton" Content="导出筛选结果" Command="{Binding ExportFiltered}"
@@ -91,6 +91,9 @@
                             <StackPanel>
                                 <TextBlock Text="显示列" FontWeight="SemiBold" Margin="0,0,0,6"/>
                                 <ItemsControl ItemsSource="{Binding Columns}">
+                                    <ItemsControl.ItemsPanel>
+                                        <ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate>
+                                    </ItemsControl.ItemsPanel>
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <CheckBox Content="{Binding Header}" IsChecked="{Binding Shown, Mode=TwoWay}" Margin="4"/>
@@ -102,7 +105,16 @@
                         </Border>
                     </Popup>
                 </WrapPanel>
-                <WrapPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
+                <WrapPanel Visibility="{Binding IsBus, Converter={StaticResource Visible}}">
+                    <ComboBox x:Name="TypeFilter" ItemsSource="{Binding Types}" SelectedItem="{Binding Type}" Width="125" AutomationProperties.Name="帧类型"/>
+                    <ComboBox x:Name="AckFilter" ItemsSource="{Binding Acks}" SelectedItem="{Binding Ack}" Width="125" AutomationProperties.Name="确认状态"/>
+                    <ComboBox ItemsSource="{Binding Repeats}" SelectedItem="{Binding Repeat}" Width="130" AutomationProperties.Name="重复标志"/>
+                    <CheckBox x:Name="ErrorsFilter" Content="仅异常" IsChecked="{Binding ErrorsOnly}" Margin="8,0" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="ExtraColumns" Content="诊断列" IsChecked="{Binding Expanded}" Margin="8,0" VerticalAlignment="Center"
+                              ToolTip="方向、时间差、会话、地址类型、优先级、路由、服务与两层确认"/>
+                    <TextBlock Style="{StaticResource Caption}" Text="{Binding Statistics}" ToolTip="{Binding ProtocolEvidence}"/>
+                </WrapPanel>
+                <WrapPanel>
                     <TextBlock Text="{Binding LocationStatus}" TextWrapping="Wrap" Foreground="{StaticResource Teal}" Margin="0,0,12,0"/>
                     <TextBlock Text="{Binding ExportStatus}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
                 </WrapPanel>
@@ -192,6 +204,8 @@
                             <TextBox Style="{StaticResource ReadOnlyText}" FontFamily="Consolas" FontSize="15"
                                      VerticalAlignment="Center" Text="{Binding Selected.RawHex, Mode=OneWay}"/>
                         </DockPanel>
+                        <TextBlock Text="{Binding ProtocolEvidence}" Visibility="{Binding IsBus, Converter={StaticResource Visible}}"
+                                   TextWrapping="Wrap" FontSize="12" Foreground="{StaticResource Muted}"/>
                         <TextBlock Text="{Binding Selected.Evidence}" Foreground="{StaticResource Muted}" TextWrapping="Wrap"/>
                         <StackPanel Visibility="{Binding IsGroup, Converter={StaticResource Visible}}">
                             <TextBox Style="{StaticResource ReadOnlyText}" Text="{Binding Selected.GroupEvidence, Mode=OneWay}"/>

@@ -52,6 +52,8 @@ public sealed partial class MonitorViewModel
                 ConfirmationStatus.确认方向异常 => "确认方向异常。需要明确的 RX 证据，关联待查。",
                 ConfirmationStatus.缺少关联号 => "证据不足。请求缺少关联号，不能根据时间推定确认。",
                 ConfirmationStatus.请求未留存 => "证据不足。总线未留存该请求，请核对记录开关、清除和覆盖。",
+                ConfirmationStatus.证据不足 when _workspace is ReplayWorkspace && _workspace.Bus.Incomplete =>
+                    "历史证据不完整。请核实回放进度、停录、清除、筛选及文件版本，不能确定唯一关联。",
                 _ => "证据不足。请核对捕获缺口、覆盖及字段可信度，关联待查。"
             };
         }
@@ -59,7 +61,7 @@ public sealed partial class MonitorViewModel
 
     private void LocateRow()
     {
-        var result = GroupLocator.Locate(_workspace, Position);
+        var result = GroupLocator.Locate(_workspace, Position, Buffer.Kind);
         if (result.Key is { } key)
         {
             Update();
@@ -72,14 +74,16 @@ public sealed partial class MonitorViewModel
     }
 
     private ActionCommand ExportCommand(bool filtered) => new(() => ExportTask = ExportAsync(filtered),
-        () => IsGroup && !_exporting && _chooseExport != null && Count > 0);
+        () => !_exporting && _chooseExport != null && Count > 0);
 
     private async Task ExportAsync(bool filtered)
     {
         var source = Buffer;
-        var snapshot = source.Snapshot(filtered);
+        var group = IsGroup ? source.Snapshot(filtered) : null;
+        var bus = IsBus ? source.BusSnapshot(filtered) : null;
+        var taken = group?.Taken ?? bus!.Taken;
         _exporting = true;
-        ExportStatus = "已截取群组快照。";
+        ExportStatus = IsGroup ? "已截取群组快照。" : "已截取总线快照。";
         RefreshExport();
         try
         {
@@ -87,8 +91,8 @@ public sealed partial class MonitorViewModel
             if (string.IsNullOrEmpty(path)) { ExportStatus = "已取消导出。"; return; }
             ExportStatus = "正在后台保存…";
             Notify(nameof(ExportStatus));
-            int count = await snapshot.SaveAsync(path);
-            ExportStatus = $"{snapshot.Taken:HH:mm:ss.fff} {(filtered ? "筛选结果" : "全部留存")}已保存 {count} 条。";
+            int count = await (group?.SaveAsync(path) ?? bus!.SaveAsync(path));
+            ExportStatus = $"{taken:HH:mm:ss.fff} {(filtered ? "筛选结果" : "全部留存")}已保存 {count} 条。";
         }
         catch (Exception e) { ExportStatus = $"导出失败，缓存未改动。{e.Message}"; }
         finally
