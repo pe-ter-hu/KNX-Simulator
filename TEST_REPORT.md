@@ -2,6 +2,34 @@
 
 更新时间：2026-12-27
 
+## 2026-12-27 · M8 首轮送审自测，未合并
+
+最终代码 [d6ef181](https://github.com/pe-ter-hu/KNX-Simulator/commit/d6ef181bba00bc3a64d30e581132d6f05d90c872) · [Windows 作业与日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110857874/job/161133290029) · [专项范围和步骤](docs/m8/ACCEPTANCE.md)
+
+| 环境 | Release 工程 | 警告 / 错误 | M2 | M3 | M4 | M5 | M6 | M8 | 合计 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Debian 13 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 221/221 |
+| Windows Server 2025 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 221/221 |
+
+- SDK 10.0.405。Linux 本地 WindowsDesktop 引用包 10.0.16，关闭联网包审计。首次并行增量构建无诊断退出，改用单进程无共享编译完成。Windows 托管作业独立还原编译。两端逐行核对 20 条离线样例的 400 项断言与原始字节。
+- M6 原有 42 加第二轮 25 组均通过。模拟端口在 RunAsync 入口发信号时，在线会话可能尚未发布。M6 和 M8 测试现限时等待两页可记录后再记录，未变更生产通信逻辑。
+- M8 软件验证包括身份、引用、撤销、备份、恢复、迁移和异常。初版 [ced8e70 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110502151) 后增加备份碰撞保护、缺字段拒绝、迁移后多次保存检查。最终 21 组。替换失败时原文件逐字节一致，残留临时文件不参与加载。仅模拟中断残留及替换受阻。
+- 模拟验证使用合成 ETS 源与模拟 USB，4 帧输入及解析，两页各见来源、原工程、副本、来源，丢弃 0，发送调用与 TX 均 0。19 个项目引用图无环，项目文件、Knx.Core、Diagnostics 与驱动无变化，新增工程路径无发送接口调用。
+- Windows 实窗单列，不计入 221。实际启动 WPF 工程窗口，建立九个对象，检查移入房间、组址越界、拒绝变更、改址、撤销、保存、关闭和重开。[窗口产物](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110857874/artifacts/17976367852) 中 M8-Engineering.png 为 1008 × 681 的重开视图，按工作流保留 14 天。文件路径与确认响应为测试回调，未验证系统选框和人工弹窗操作。
+- 待验证。当前无 Windows 11 目标机、真实网关或 ABB USB、独立物理禁发观测及断电介质条件。目标机需人工验证文件框、确认与退出，隔离硬件需独立核对零发送。大工程性能、存储故障与现场长稳另补证。本轮没有执行 M7 或正式发布。
+
+复现时在仓库根目录用 SDK 10.0.405 执行，Windows 另运行最后一条。
+
+```powershell
+dotnet build KNX-Simulator.slnx -c Release -warnaserror -m:1 -p:UseSharedCompilation=false
+dotnet run --project tests/M2.Tests -c Release --no-build
+dotnet run --project tests/M3.Tests -c Release --no-build
+dotnet run --project tests/M4.Tests -c Release --no-build
+dotnet run --project tests/M5.Tests -c Release --no-build
+dotnet run --project tests/M6.Tests -c Release --no-build
+dotnet run --project tests/M2.Windows -c Release --no-build
+```
+
 ## 2026-12-27 · 验证安排调整（仅文档）
 
 每个模块执行 Release 编译、功能验证、完整自动化回归、KNX 核心保护、架构与依赖检查及必要专项验证。真实设备写入、编程、安全通信、数据完整性与核心正确性在所属模块验证。影响当前正确性、阻塞后续或危及核心的缺陷立即处理。未验项登记原因、责任节点及补证方式，禁止标为通过。

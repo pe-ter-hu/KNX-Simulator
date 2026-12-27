@@ -2,6 +2,19 @@
 
 更新时间：2026-12-27
 
+## 2026-12-27 · 09 → 00 申请 M8 首轮独立技术审查
+
+**分支待验证，未合并。** [仓库](https://github.com/pe-ter-hu/KNX-Simulator) · [PR #11](https://github.com/pe-ter-hu/KNX-Simulator/pull/11) · `feature/m8-project-management`。main 已验收范围保持 M1～M6。V2.2 仅作规划标识。
+
+| 项目 | 交接内容 |
+|---|---|
+| 基线 | [a6c7846f3436819de776e930141619ce707a4f0c](https://github.com/pe-ter-hu/KNX-Simulator/commit/a6c7846f3436819de776e930141619ce707a4f0c)，PR #9 与 #10 均已合并 |
+| 版本 | 实现 ced8e70，最终代码 [d6ef181bba00bc3a64d30e581132d6f05d90c872](https://github.com/pe-ter-hu/KNX-Simulator/commit/d6ef181bba00bc3a64d30e581132d6f05d90c872)。本节所在文档提交为统一交接，完整 SHA 登记在 PR #11 正文 |
+| 实现 | M8-01～12 的操作、证据、风险与回退见[复核单](docs/m8/ACCEPTANCE.md)。PRJ-02～05、PRJ-07、DEV-04 见[对标表](ETS5_PARITY.md)。仅为本分支已测子集 |
+| 影响 | [11 份程序与 5 份测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/a6c7846f3436819de776e930141619ce707a4f0c...d6ef181bba00bc3a64d30e581132d6f05d90c872)。Projects 管模型与存储，Application 管变更、来源和索引，Desktop 与 ViewModels 管交互。M2.Windows、M6.Tests 增专项，模拟端口等待就绪。未改项目依赖、Knx.Core、Diagnostics、适配器和发送路径 |
+| 证据 | [完整回归、Windows 实窗及未验项](TEST_REPORT.md)。测试与软件验收分开。保留 Windows 11、原生对话框、硬件、断电和规模验证 |
+| 下一步 | 请 00 独立复核 P1-01 和 P1-08，重点另测同址隔离、旧草稿、关联换型、备份碰撞、失败保旧与双页历史。未发现阻塞此次送审的 P0。未经用户验收及授权不得合并，M9 等待 00 在合并和主线复核后交接 |
+
 ## 2026-12-27 · 00 调整开发顺序
 
 [PR #9 主线复核](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#issuecomment-8116542467)已完成，M6 合并提交 d722d2dfd19f51c0a3c112dd9625db21bfe1ad7c。原 07 启动指令暂停，保留已有成果。下一入口为 09｜M8 工程管理，以路线文档合并后的主线复核提交为启动基线。M6 在线测试就绪竞态继续跟踪，若影响当前回归立即处理。
