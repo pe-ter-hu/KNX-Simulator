@@ -17,6 +17,34 @@ public sealed class ProjectSession
     private CancellationTokenSource? _pending;
     public ProjectSnapshot Current => _current;
 
+    public ProjectEditor Editor { get { lock (_gate) return field ??= new(this); } }
+    private ProjectSnapshot? _readOnly;
+    internal ProjectSnapshot Source { get { lock (_gate) return _readOnly ?? _current; } }
+
+    internal void SwitchEditor(GroupIndex? index)
+    {
+        lock (_gate)
+        {
+            Cancel();
+            if (index == null)
+            {
+                if (_readOnly != null) Publish(_readOnly);
+                _readOnly = null;
+            }
+            else
+            {
+                var source = _readOnly ?? _current;
+                Publish(new(null, null, [], index, []));
+                _readOnly = source;
+            }
+        }
+    }
+
+    private void RequireReadOnly()
+    {
+        if (_readOnly != null) throw new InvalidOperationException("请先关闭可编辑工程。");
+    }
+
     internal void Attach(OnlineWorkspace online)
     {
         lock (_gate)
@@ -41,6 +69,7 @@ public sealed class ProjectSession
     {
         lock (_gate)
         {
+            RequireReadOnly();
             Cancel();
             Publish(new(null, null, [], null, []));
         }
@@ -63,6 +92,7 @@ public sealed class ProjectSession
         CancellationTokenSource job;
         lock (_gate)
         {
+            RequireReadOnly();
             Cancel();
             job = _pending = CancellationTokenSource.CreateLinkedTokenSource(token);
             previous = _current;

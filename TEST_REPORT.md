@@ -1,6 +1,55 @@
 # 测试报告
 
-更新时间：2026-12-27
+更新时间：2026-12-28
+
+## 2026-12-28 · 00｜M8 软件阶段最终验收通过
+
+[PR #11](https://github.com/pe-ter-hu/KNX-Simulator/pull/11) · 00 合并前独立复审。Debian 13、SDK 10.0.405，19 工程 Release 零警告零错误，237/237，离线 400 项及两份公开样本通过。相同用例首轮 0/5，修订后 5/5。另跑 M6 与 M8 宿主三次均通过，补测连续保存 12 次、来源隔离、同名位置、文本和非法类型通过。复核 Windows 作业及截图，未独立重跑 Windows 实窗。合并后主线结果见原 PR。
+
+## 2026-12-27 · M8 第二轮复审自测，分支未合并
+
+[最终代码 181f467](https://github.com/pe-ter-hu/KNX-Simulator/commit/181f467314de80b1fc2d3158bd141722a30f5c1f) · [Windows 完整日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52113086445/job/161140368549) · [修订原因与复测步骤](docs/m8/ACCEPTANCE.md)
+
+| SDK 10.0.405 | Release | 警告 / 错误 | M2 | M3 | M4 | M5 | M6 | M8 原有 | 本轮新增 | 合计 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Debian 13 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 16 | 237/237 |
+| Windows Server 2025 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 16 | 237/237 |
+
+1. 两平台按下方首轮命令运行全部宿主。Linux 使用已还原引用、单进程和无共享编译。M2 核对 20 条样例的 400 项字段与原始字节。19 工程引用图无环，Projects 无工程引用。相对首轮，项目引用、核心、驱动、诊断和通信路径未变。
+2. 过程异常保留。中间提交 c539932 在 Debian 跑到 M6 的 OnlineFailure 等待第一帧时超时。模拟端口 Ready 可能先于工作区在线会话发布，Record 在尚不能记录时直接返回。181f467 在该入口复用已有双页就绪等待并增加会话与两页记录断言，原有 10 秒收帧时限和全部断言保留。随后两平台从编译起完整复跑。未修改生产通信行为。
+3. Linux 用同一份最终 M6.Tests.dll 分别配首轮与修订程序集执行 `--m8-probes`。测试程序集 SHA-256 为 `561c92321621bb8948b41be317bb82f414e28f185a1b19947d14742dd5e870d6`。首轮 F01～F05 均复现，0/5，末尾汇总断言失败，退出 134。修订版 5/5，退出 0。这五组已计入新增 16 组。另 11 组覆盖重复写、迁移、切换、同名、文本边界和有效摘要的非法枚举。原专项 19 改为核对正式文件新名、上版旧名及两个备份的字节。
+4. 模拟在线编辑仍以合成只读来源、正式工程、副本、关闭后来源为序，输入和解析各 4，两页历史与索引一致，丢弃、TX 和模拟发送调用均 0。失败输入保持当前工程快照和索引，不能据此推断真实硬件禁发。
+5. Linux 对[公开样本表](docs/m6/ACCEPTANCE.md)两份本地样本分别执行 `--verify-sample`。SHA-256、版本、数量、对象链及预期字段匹配，警告均为 0。XKNX 工程 Test2 为 ETS5 5.7.1428.39779，设备 1、组址 7、实例与已解析关联各 7。thelsing 演示产品为 KNX MT 5.1.255.16695，应用版本 121、定义及引用各 4，无工程实例。两份独立样本不作配套兼容证明。
+6. WPF 实窗单列。核对[截图包](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52113086445/artifacts/17977354039) SHA-256 `dcff7e2fb9660e0c41f6586fb63cd5560c0916bda0597629370069fde57e9acd`，工作流保留 14 天。M8-RoomSelection 的同名客厅原位置 a7d7f062、目标 b6c70ad0。M8-RoomPreview 真实弹窗显示旧 → 新，先取消后确认，再撤销重做。M8-RoomReopen 显示设备 94254cdd 保存重开后仍在 b6c70ad0。截图只渲染应用内容，预览图底部按钮边缘被裁切，实际确认按钮由控件测试触发。
+7. 未执行 Windows 11 目标机与人工原生文件选择框、真实网关、ABB USB、独立物理禁发、断电或介质故障、大工程容量性能与长稳。当前为托管 Windows 实窗、模拟接口和本地文件验证，相关现场与目标机补证仍由 00 跟踪。
+
+## 2026-12-27 · M8 首轮送审自测，未合并
+
+最终代码 [d6ef181](https://github.com/pe-ter-hu/KNX-Simulator/commit/d6ef181bba00bc3a64d30e581132d6f05d90c872) · [Windows 作业与日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110857874/job/161133290029) · [专项范围和步骤](docs/m8/ACCEPTANCE.md)
+
+| 环境 | Release 工程 | 警告 / 错误 | M2 | M3 | M4 | M5 | M6 | M8 | 合计 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Debian 13 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 221/221 |
+| Windows Server 2025 x64 | 19 | 0 / 0 | 18 | 25 | 49 | 41 | 67 | 21 | 221/221 |
+
+- SDK 10.0.405。Linux 本地 WindowsDesktop 引用包 10.0.16，关闭联网包审计。首次并行增量构建无诊断退出，改用单进程无共享编译完成。Windows 托管作业独立还原编译。两端逐行核对 20 条离线样例的 400 项断言与原始字节。
+- M6 原有 42 加第二轮 25 组均通过。模拟端口在 RunAsync 入口发信号时，在线会话可能尚未发布。M6 和 M8 测试现限时等待两页可记录后再记录，未变更生产通信逻辑。
+- M8 软件验证包括身份、引用、撤销、备份、恢复、迁移和异常。初版 [ced8e70 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110502151) 后增加备份碰撞保护、缺字段拒绝、迁移后多次保存检查。最终 21 组。替换失败时原文件逐字节一致，残留临时文件不参与加载。仅模拟中断残留及替换受阻。
+- 模拟验证使用合成 ETS 源与模拟 USB，4 帧输入及解析，两页各见来源、原工程、副本、来源，丢弃 0，发送调用与 TX 均 0。19 个项目引用图无环，项目文件、Knx.Core、Diagnostics 与驱动无变化，新增工程路径无发送接口调用。
+- Windows 实窗单列，不计入 221。实际启动 WPF 工程窗口，建立九个对象，检查移入房间、组址越界、拒绝变更、改址、撤销、保存、关闭和重开。[窗口产物](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52110857874/artifacts/17976367852) 中 M8-Engineering.png 为 1008 × 681 的重开视图，按工作流保留 14 天。文件路径与确认响应为测试回调，未验证系统选框和人工弹窗操作。
+- 待验证。当前无 Windows 11 目标机、真实网关或 ABB USB、独立物理禁发观测及断电介质条件。目标机需人工验证文件框、确认与退出，隔离硬件需独立核对零发送。大工程性能、存储故障与现场长稳另补证。本轮没有执行 M7 或正式发布。
+
+复现时在仓库根目录用 SDK 10.0.405 执行，Windows 另运行最后一条。
+
+```powershell
+dotnet build KNX-Simulator.slnx -c Release -warnaserror -m:1 -p:UseSharedCompilation=false
+dotnet run --project tests/M2.Tests -c Release --no-build
+dotnet run --project tests/M3.Tests -c Release --no-build
+dotnet run --project tests/M4.Tests -c Release --no-build
+dotnet run --project tests/M5.Tests -c Release --no-build
+dotnet run --project tests/M6.Tests -c Release --no-build
+dotnet run --project tests/M2.Windows -c Release --no-build
+```
 
 ## 2026-12-27 · 验证安排调整（仅文档）
 

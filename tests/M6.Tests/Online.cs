@@ -34,6 +34,7 @@ internal static partial class Program
         await using var w = new OnlineWorkspace(port, new(Transport.Usb, "usb"));
         w.Connect();
         var stream = await port.Ready;
+        await WaitForRecording(w);
         var session = w.Current;
         w.Record(MonitorKind.Group, true);
         w.Record(MonitorKind.Bus, true);
