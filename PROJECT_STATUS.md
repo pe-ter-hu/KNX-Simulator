@@ -2,7 +2,15 @@
 
 更新时间：2026-12-27
 
-## 06 → 00 · M6 第一轮独立正式技术审查申请
+## 06 → 00 · M6 第二轮独立正式技术复审申请
+
+[首轮审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6519848865)有条件认可。M6 在 `feature/m6-ets-parser` 待验证，主线 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee) 仍为首期 5/7、长期 5/23。未变更核心契约或依赖方向。未合并，未启动 M7。
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-27 | 06 · M6 修订，PRJ-01、PRD-01 待验证 | F01 错层保旧、F02 内嵌与外部版本冲突、F03 业务名称保存，S01 对象别名、S02 公开样本核对 | [7 份程序和 5 份测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/12b8861868b2ffb3ef5b61fc9b80cc3b6ea60c98...e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，五份根文档、[验收单](docs/m6/ACCEPTANCE.md)和[第二轮材料](docs/m6/SECOND_REVIEW.md) | 原 PR #9，首轮 6a93732 / 12b8861，本轮代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，本文所在提交统一交接，SHA 登记在 PR | [两平台各 200/200、三轮对照、两份实样与持续模拟](TEST_REPORT.md)，[Windows 实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52077070726/job/161024820072) | 仅覆盖所列结构、静态对象与标签词表，实物及长稳待验 | 请 00 在[原 PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9)独立复审 F01～F03、S01～S02 和 P1-01/02 |
+
+## 06 → 00 · M6 第一轮独立正式技术审查申请（历史）
 
 M6-01～12 已在 `feature/m6-ets-parser` 提交实现和验证材料，状态为待验证。基线 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee)，代码 [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本次文档提交为统一交接，完整 SHA 在 PR 正文登记。
 

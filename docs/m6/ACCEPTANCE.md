@@ -1,6 +1,8 @@
-# M6 工程与产品只读解析 · 首轮技术审查材料
+# M6 工程与产品只读解析 · 第二轮技术复审
 
-2026-12-27，06 提交 00 独立审查。分支 `feature/m6-ets-parser`，起点 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee)，[程序及测试 6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)。PRJ-01、PRD-01、OFF-05 待验证。尚未验收，未合并。
+2026-12-27，[首轮审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6519848865)有条件认可。[修订代码 e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0) 和[第二轮记录](SECOND_REVIEW.md)提请 00 复审。19 工程零警告零错误，原 175 组及新增 25 组全部通过，公开样本核对、Windows 实窗及持续输入分列。M6 待验证，未合并。
+
+首轮基线记录如下。分支 `feature/m6-ets-parser`，起点 [6f94427](https://github.com/pe-ter-hu/KNX-Simulator/commit/6f94427d1e79318687f4dc595ba3c2d615dfabee)，[程序及测试 6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)。PRJ-01、PRD-01、OFF-05 待验证。尚未验收，未合并。
 
 ## 样本、授权和判定边界
 
@@ -18,11 +20,11 @@
 | 项目 | 读取或关联规则 | 限制 |
 |---|---|---|
 | 容器与来源 | [ArchiveReader](../../src/Projects/ArchiveReader.cs) 只读文件流，核验实际展开长度与 CRC。按扩展名、目录、根节点和命名空间联合判断。保留源文件名、SHA-256、CreatedBy、ToolVersion、命名空间 | 工程仅 `http://knx.org/xml/project/20`，独立产品允许 11 或 20。20 的独立产品尚缺实样。无签名验证或完整 XSD 校验 |
-| 工程 | [EtsFile](../../src/Projects/EtsFile.cs) 读取 `P-*/project.xml` 的 Project.Id、ProjectInformation.Name、GroupAddressStyle，以及同目录数字文件的 Installation | 单工程单安装。空安装合法。缺失必要文件、工程 ID 不一致、重复 ID 或不支持的版本拒绝 |
+| 工程 | [EtsFile](../../src/Projects/EtsFile.cs) 读取 `P-*/project.xml` 的 Project.Id、ProjectInformation.Name、GroupAddressStyle，以及同目录数字文件的 Installation | 单工程单安装，ProjectInformation 必须唯一。空安装合法。Topology、GroupAddresses 若存在则必须直接位于 Installation 下。已支持路径错层时拒绝并保旧。缺失必要文件、工程 ID 不一致、重复 ID 或不支持的版本拒绝 |
 | 设备 | Area、Line、DeviceInstance 的 Address 分别检查 4、4、8 位。保留实例 ID、名称、ProductRefId、Hardware2ProgramRefId | 地址只用于索引。名称缺失保留地址，重复地址不选择设备，未定位设备保留身份并提示 |
 | 组地址 | GroupRange 层级、GroupAddress.Id、Name、Address、DatapointType。16 位数值作为查询键。三级 5/3/8，二级 5/11，自由式显示十进制 | 表格保留原 KNX 地址，详情及群组导出另列工程表示。重名允许，同址不覆盖，冲突显示原值 |
 | 产品 | `M-*/Hardware.xml` 的厂家 RefId、Hardware.Id、VersionNumber、Product.Id、Text、OrderNumber。Hardware2Program 指向 ApplicationProgram，保留应用 ID、名称、版本和静态 ComObject、ComObjectRef | 不执行动态参数、脚本或模块展开。独立产品最多保留一份，重新加载替换，缺关键结构拒绝，静态信息不完整给出提示 |
-| 对象 | [Associations](../../src/Projects/Associations.cs) 在工程和设备上下文内以对象实例 Id 或原始 RefId 定位，按应用作用域还原缩写。Links 保留原值并按安装前缀解析，可多对多 | 优先使用内嵌定义，不从另一版本拼接残缺的硬件链。定义缺失时保留原始对象引用和告警，不猜测设备或 DPT |
+| 对象 | [Associations](../../src/Projects/Associations.cs) 在工程和设备上下文内优先以对象实例 Id 定位，缺失时取设备内局部对象引用并保留原始 RefId，长短别名并存须有不同显式 Id，按应用作用域还原缩写。Links 保留原值并按安装前缀解析，可多对多 | 优先使用内嵌定义，不从另一版本拼接残缺的硬件链。独立产品回退前校验同 ID 内嵌应用版本及对象定义，冲突保留候选与 HEX。定义缺失时保留原始对象引用和告警，不猜测设备或 DPT |
 | 候选 | 组地址显式类型与关联对象的有效类型并列。对象按实例、对象引用、基础定义顺序取非空声明。保留来源与 ObjectSize | 仅 DPST 数字子型规范化。沿用 1.001、5.001、5.010 解码。缺失、歧义、未支持、位宽不符或证据不足时显示 HEX 和原因。组读无值 |
 
 ### 资源及保护边界
@@ -52,6 +54,10 @@ dotnet run --project tests/M6.Tests -c Release --no-build -- --soak
 
 使用 `--sample` 替代 `--soak` 并附本地授权样本路径，可逐份检查摘要、数量、地址及候选。不要向仓库提交文件或含现场信息的日志。控制台程序不访问真实 KNX 接口。
 
+仅对本页两份指定样本，用 `--verify-sample` 替代 `--sample` 自动核对 SHA-256 和预期字段。用 `--review-probes` 单跑 11 组复现。业务标签允许“密码键盘”等限定词组，凭据标记仍拒绝。复核时按[第二轮记录](SECOND_REVIEW.md)验证混合历史回读、重复重存及原文件保护。
+
+### 首轮历史证据
+
 | 复核范围 | 证据 |
 |---|---|
 | 无工程、A/B 同址、撤销、卸载、重开、历史及导出 | [专项 1～13](../../tests/M6.Tests/Cases.cs) |
@@ -61,4 +67,4 @@ dotnet run --project tests/M6.Tests -c Release --no-build -- --soak
 | 在线切换 B、计数、禁发 | [专项 42 和单列的持续模拟](../../tests/M6.Tests/Online.cs) |
 | 实窗绑定与加载失败 | [WPF 测试代码](../../tests/M2.Windows/ProjectWindow.cs)，[GitHub 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52047111931/job/160929229589) |
 
-详见[测试报告](../../TEST_REPORT.md)及[兼容清单](../../COMPATIBILITY.md)。待补充获授权的真实二级和自由组址工程、空工程与大工程、不同厂家及同产品多版本、独立命名空间 20 产品、工程配套独立产品、真实保护文件拒绝用例。Windows 11 目标机、原生选择框和真实接口、独立物理禁发、现场负载、呈现延迟及长稳继续待验证。只申请 00 首轮技术审查。
+详见[测试报告](../../TEST_REPORT.md)及[兼容清单](../../COMPATIBILITY.md)。待补充获授权的真实二级和自由组址工程、空工程与大工程、不同厂家及同产品多版本、独立命名空间 20 产品、工程配套独立产品、真实保护文件拒绝用例。Windows 11 目标机、原生选择框和真实接口、独立物理禁发、现场负载、呈现延迟及长稳继续待验证。本表为首轮送审记录，当前复审状态见页首。
