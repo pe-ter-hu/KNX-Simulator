@@ -108,9 +108,11 @@ internal static partial class Program
         await using var w = new OnlineWorkspace(port, new(Transport.Usb, "usb"));
         w.Connect();
         var stream = await port.Ready;
+        await WaitForRecording(w);
         w.Record(MonitorKind.Group, true);
         w.Record(MonitorKind.Bus, true);
         var session = w.Current;
+        Check(session != null && w.Group.Recording && w.Bus.Recording);
         Check(await w.Projects.LoadAsync(A));
         var before = w.Projects.Current;
         var bytes = Convert.FromHexString("2900BCE011010A03010081");
