@@ -59,4 +59,42 @@ internal static class Fixture
             </Static></ApplicationProgram></ApplicationPrograms>
             """)));
     }
+
+    public static void ImportFile(string path, Func<string,string>? change = null)
+    {
+        string Wrap(string body) => (change ?? (s => s))(Xml(body).Replace("<KNX ", "<KNX CreatedBy=\"ETS5\" ToolVersion=\"5.7.1.0\" "));
+        Zip(path, ("P-1/project.xml",Wrap("""
+            <Project Id="P-1"><ProjectInformation Guid="4e7e1af4-bda1-419a-bc53-0ef362550985" Name="客厅🌱" GroupAddressStyle="ThreeLevel"/></Project>
+            """)), ("P-1/0.xml", Wrap("""
+            <Project Id="P-1"><Installations><Installation>
+            <Locations><Space Id="B" Type="Building" Name="楼"><Space Id="F" Type="Floor" Name="层">
+              <Space Id="R1" Type="Room" Name="厅"><DeviceInstanceRef RefId="DI-1"/></Space>
+              <Space Id="R2" Type="Room" Name="厅"><Space Id="S" Type="Space" Name="窗边"><DeviceInstanceRef RefId="DI-2"/></Space></Space>
+            </Space></Space></Locations>
+            <Topology><Area Id="A" Address="1" Name="区"><Line Id="L" Address="1" Name="线">
+              <DeviceInstance Id="P-1-0_DI-1" Name="面板" Address="1" ProductRefId="P" Hardware2ProgramRefId="HP">
+                <ComObjectInstanceRefs><ComObjectInstanceRef RefId="O-1" Links="GA-1 GA-2"/></ComObjectInstanceRefs>
+              </DeviceInstance>
+              <DeviceInstance Id="P-1-0_DI-2" Name="面板" Address="2" ProductRefId="P" Hardware2ProgramRefId="HP">
+                <ComObjectInstanceRefs><ComObjectInstanceRef RefId="O-1" Links="GA-1"/></ComObjectInstanceRefs>
+              </DeviceInstance>
+            </Line></Area></Topology>
+            <GroupAddresses><GroupRanges><GroupRange Name="主" Id="GR1" RangeStart="2048" RangeEnd="4095">
+            <GroupRange Name="中" Id="GR2" RangeStart="2560" RangeEnd="2815">
+            <GroupAddress Id="P-1-0_GA-1" Address="2563" Name="导入灯" DatapointType="DPST-1-1"/>
+            <GroupAddress Id="P-1-0_GA-2" Address="2564" Name="导入灯" DatapointType="DPST-1-1"/>
+            </GroupRange></GroupRange></GroupRanges></GroupAddresses>
+            </Installation></Installations></Project>
+            """)), ("M-1/Hardware.xml",Wrap("""
+            <ManufacturerData><Manufacturer RefId="M-1">
+              <Hardware><Hardware Id="H" VersionNumber="2"><Products><Product Id="P" OrderNumber="开关"/></Products>
+              <Hardware2Programs><Hardware2Program Id="HP"><ApplicationProgramRef RefId="APP"/></Hardware2Program></Hardware2Programs>
+              </Hardware></Hardware>
+              <ApplicationPrograms><ApplicationProgram Id="APP" ApplicationVersion="9"><Static>
+              <ComObjectTable><ComObject Id="D" ObjectSize="1 Bit" DatapointType="DPST-1-1"/></ComObjectTable>
+              <ComObjectRefs><ComObjectRef Id="APP_O-1" RefId="D"/></ComObjectRefs>
+              </Static></ApplicationProgram></ApplicationPrograms>
+            </Manufacturer></ManufacturerData>
+            """)));
+    }
 }

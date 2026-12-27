@@ -83,6 +83,11 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
     }
 
     public static EtsFile Read(string path, CancellationToken token = default, IProgress<int>? progress = null)
+        => ReadCore(path, token, progress, null);
+
+    // 只在导入时观察同一份已通过归档和结构校验的 XML，不向只读索引附加可变数据。
+    internal static EtsFile ReadCore(string path, CancellationToken token, IProgress<int>? progress,
+        Action<XElement, bool>? inspect)
     {
         bool project = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -119,6 +124,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
             if (parts[0].StartsWith("P-", StringComparison.Ordinal))
             {
                 ValidateLayout(root, parts[1] == "project.xml");
+                inspect?.Invoke(root, parts[1] == "project.xml");
                 var p = root.Element(ns + "Project");
                 if (!project || p == null || root.Elements(ns + "Project").Count() != 1 ||
                     Id(p) != parts[0] || projectId != "" && projectId != Id(p))

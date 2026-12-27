@@ -15,7 +15,7 @@ public sealed class ProjectDraft
 }
 
 // 单一编辑会话。调用方串行提交，草稿绑定原快照，索引发布沿用在线分发边界。
-public sealed class ProjectEditor
+public sealed partial class ProjectEditor
 {
     private readonly ProjectSession _session;
     internal ProjectEditor(ProjectSession session) => _session = session;
@@ -70,6 +70,7 @@ public sealed class ProjectEditor
         _stamp = stamp;
         Dirty = dirty;
         _history.Clear();
+        _importContext = new();
     }
 
     private void Guard(bool discard)

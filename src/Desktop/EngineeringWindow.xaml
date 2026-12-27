@@ -13,6 +13,7 @@
             <TextBlock x:Name="Feedback" Text="{Binding Status}" ToolTip="{Binding Status}" TextWrapping="Wrap" MaxHeight="67" Foreground="{StaticResource Teal}"/>
         </Border>
         <WrapPanel DockPanel.Dock="Top" Margin="18,8" IsEnabled="{Binding Available}">
+            <Button x:Name="ImportFile" Command="{Binding Import}" Content="导入 ETS…" ToolTip="预览 .knxproj 后转换为独立的新工程"/>
             <Button x:Name="NewFile" Command="{Binding Create}" Content="新建"/>
             <Button x:Name="OpenFile" Command="{Binding Open}" Content="打开…"/>
             <Button x:Name="SaveFile" Command="{Binding Save}" IsEnabled="{Binding Active}" Content="保存" Style="{StaticResource Primary}"/>
@@ -22,6 +23,10 @@
             <Button Command="{Binding Info}" IsEnabled="{Binding Active}" Content="工程信息" Margin="16,3,6,3"/>
             <Button x:Name="UndoEdit" Command="{Binding Undo}" IsEnabled="{Binding Active}" Content="撤销…"/>
         </WrapPanel>
+        <DockPanel DockPanel.Dock="Top" Visibility="{Binding Importing, Converter={StaticResource Visible}}" Margin="18,0,18,8">
+            <Button DockPanel.Dock="Right" Command="{Binding CancelImport}" Content="取消导入"/>
+            <ProgressBar Height="6" Maximum="100" Value="{Binding ImportProgress}"/>
+        </DockPanel>
         <Grid Margin="18,0,18,14">
             <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
             <DockPanel IsEnabled="{Binding Active}">
