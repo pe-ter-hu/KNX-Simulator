@@ -17,12 +17,27 @@ public partial class MainWindow : Window
         Height = Math.Min(Height, SystemParameters.WorkArea.Height);
     }
 
+    private EngineeringWindow? _manager;
+    private void Manage(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel vm) return;
+        if (_manager == null)
+        {
+            _manager = new EngineeringWindow(vm) { Owner = this };
+            _manager.Closed += (_, _) => _manager = null;
+            _manager.Show();
+        }
+        _manager.WindowState = WindowState.Normal;
+        _manager.Activate();
+    }
+
     private bool _closing, _released;
     protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
         base.OnClosing(e);
         if (e.Cancel || _released) return;
         if (_closing) { e.Cancel = true; return; }
+        if (DataContext is ShellViewModel vm && !vm.Manager.AllowExit()) { e.Cancel = true; return; }
         _closing = true;
         _refresh.Stop();
         if (DataContext is not ShellViewModel shell) return;

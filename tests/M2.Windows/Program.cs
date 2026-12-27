@@ -289,6 +289,7 @@ internal static partial class Program
         await VerifyConfirmationsAsync(window, group, bus, g, b, Layout, Click);
         await VerifyBusAsync(window, group, bus, b, Layout, Click, WaitForAsync);
         await VerifyProjectAsync(window, group, bus, g, b, Layout, Click);
+        await VerifyEngineering(window, Layout, Click);
         window.Close();
     }
 
@@ -323,7 +324,7 @@ internal static partial class Program
     }
 
     // 仅渲染本程序的合成样例区，不采集桌面、其他窗口或系统通知。
-    private static void Snapshot(MainWindow window, string id)
+    private static void Snapshot(Window window, string id)
     {
         var view = (FrameworkElement)window.Content;
         int width = (int)Math.Ceiling(view.ActualWidth);

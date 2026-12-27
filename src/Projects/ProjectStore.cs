@@ -1,0 +1,124 @@
+using System.Collections.Immutable;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+
+namespace Knx.Projects;
+
+public sealed record StoredProject(Engineering Data, string Stamp, bool Migrated);
+
+public static class ProjectStore
+{
+    private const int Maximum = 32 * 1024 * 1024;
+    private static readonly JsonSerializerOptions Strict = new()
+    {
+        AllowDuplicateProperties = false, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
+        RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true, MaxDepth = 16,
+        Converters = { new JsonStringEnumConverter<Kind>(null, false) }
+    };
+    private sealed record Envelope(int Version, string Digest, JsonElement Project);
+    private sealed record Legacy(Guid Id, long Revision, string Name, ImmutableArray<Node> Nodes,
+        ImmutableArray<SourceLink> Links);
+
+    private static string Hash(byte[] value) => Convert.ToHexString(SHA256.HashData(value));
+
+    private static byte[] Bytes(string path)
+    {
+        using var file = File.OpenRead(path);
+        if (file.Length is <= 0 or > Maximum) throw new InvalidDataException("工程为空或超过 32 MiB。");
+        var bytes = new byte[file.Length];
+        file.ReadExactly(bytes);
+        return bytes;
+    }
+
+    private static StoredProject Decode(byte[] bytes)
+    {
+        try
+        {
+            var file = JsonSerializer.Deserialize<Envelope>(bytes, Strict);
+            if (file == null || file.Version is not (1 or 2))
+                throw new InvalidDataException("不支持的工程格式版本。");
+            if (file.Digest != Hash(System.Text.Encoding.UTF8.GetBytes(file.Project.GetRawText())))
+                throw new InvalidDataException("工程内容校验失败。");
+            Engineering? data;
+            if (file.Version == 1)
+            {
+                var old = file.Project.Deserialize<Legacy>(Strict) ?? throw new InvalidDataException("旧工程为空。");
+                data = new(old.Id, old.Revision, old.Name, "", old.Nodes, old.Links);
+            }
+            else data = file.Project.Deserialize<Engineering>(Strict);
+            if (data == null) throw new InvalidDataException("工程数据为空。");
+            _ = new CheckedProject(data);
+            return new(data, Hash(bytes), file.Version == 1);
+        }
+        catch (JsonException e) { throw new InvalidDataException("工程结构损坏或必需字段错误。", e); }
+    }
+
+    public static StoredProject Read(string path)
+    {
+        var bytes = Bytes(path);
+        var result = Decode(bytes);
+        if (result.Migrated) Backup(path + ".v1.bak", bytes);
+        return result;
+    }
+
+    private static void Backup(string path, byte[] bytes)
+    {
+        if (File.Exists(path))
+        {
+            if (!Bytes(path).AsSpan().SequenceEqual(bytes))
+                throw new IOException("已有不同的迁移备份，请先保留并移走。");
+            return;
+        }
+        WriteTemp(path, bytes, tmp => File.Move(tmp, path));
+    }
+
+    private static void WriteTemp(string path, byte[] bytes, Action<string> commit)
+    {
+        string tmp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                f.Write(bytes);
+                f.Flush(true);
+            }
+            var check = Bytes(tmp);
+            if (!check.AsSpan().SequenceEqual(bytes)) throw new IOException("临时文件回读不一致。");
+            Decode(check);
+            commit(tmp);
+        }
+        finally
+        {
+            try { File.Delete(tmp); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* 孤立临时文件不作恢复依据。 */ }
+        }
+    }
+
+    // null 仅允许新文件。写入同一路径时用互斥文件及打开时的摘要防止覆盖并发改动。
+    public static string Save(string path, Engineering data, string? expected)
+    {
+        if (!path.EndsWith(".knxwork", StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("请使用 .knxwork 工程文件。");
+        _ = new CheckedProject(data);
+        var payload = JsonSerializer.SerializeToElement(data, Strict);
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(2,
+            Hash(System.Text.Encoding.UTF8.GetBytes(payload.GetRawText())), payload), Strict);
+        if (bytes.Length > Maximum) throw new InvalidDataException("工程超过 32 MiB。");
+        string stamp = Hash(bytes);
+        using var guard = new FileStream(path + ".lock", FileMode.CreateNew, FileAccess.ReadWrite,
+            FileShare.None, 1, FileOptions.DeleteOnClose);
+        WriteTemp(path, bytes, tmp =>
+        {
+            if (expected == null) File.Move(tmp, path);
+            else
+            {
+                var prior = Decode(Bytes(path));
+                if (prior.Stamp != expected || prior.Data.Id != data.Id)
+                    throw new IOException("原工程已被修改，请另存为或重新打开。");
+                File.Replace(tmp, path, path + ".bak");
+            }
+        });
+        return stamp;
+    }
+}

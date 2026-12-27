@@ -109,7 +109,7 @@ public sealed partial class ShellViewModel : Bindable
             $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
             $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
     }
-    public string IndexState => _replay != null ? "历史证据" : Projects.Current.Project is { } p ? $"工程 {p.Name} · {p.ProjectId}" : _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
+    public string IndexState => _replay != null ? "历史证据" : Projects.Editor.Current is { } work ? $"本地 {work.Data.Name} · r{work.Data.Revision}" : Projects.Current.Project is { } p ? $"工程 {p.Name} · {p.ProjectId}" : _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
         _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _notice != "" ? _notice : _live != null ?
         _live.Current != null && _live.ModeNotice != "" ? _live.ModeNotice : _live.Status.Detail :

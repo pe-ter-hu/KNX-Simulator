@@ -4,6 +4,7 @@ namespace Knx.ViewModels;
 
 public sealed partial class ShellViewModel
 {
+    public EngineeringViewModel Manager { get; private set; } = null!;
     private long _projectRequest;
     public Task ProjectTask { get; private set; } = Task.CompletedTask;
     public ActionCommand OpenProject { get; private set; } = null!;
@@ -17,10 +18,18 @@ public sealed partial class ShellViewModel
 
     private void SetupProject(Func<string?>? choose)
     {
+        Manager = new(Projects.Editor, () =>
+        {
+            OpenProject.Refresh();
+            ClearProject.Refresh();
+            Notify(nameof(IndexState));
+            if (!Manager.Busy && !Loading)
+                FinishProject(Manager.CanImport ? "可编辑工程已关闭，恢复原只读上下文。" : Manager.Header + " · 仅更新后续记录");
+        });
         OpenProject = new(() =>
         {
             if (choose?.Invoke() is string path) ProjectTask = ImportAsync(path);
-        }, () => !_closed && choose != null);
+        }, () => !_closed && choose != null && Manager.CanImport);
         CancelProject = new(() =>
         {
             ++_projectRequest;
@@ -32,7 +41,7 @@ public sealed partial class ShellViewModel
             ++_projectRequest;
             Projects.Clear();
             FinishProject("已卸载工程与产品，已有记录保留原解释。");
-        }, () => Loading || Projects.Current.Project != null || Projects.Current.Catalog != null);
+        }, () => Manager.CanImport && (Loading || Projects.Current.Project != null || Projects.Current.Catalog != null));
     }
 
     private void FinishProject(string status)

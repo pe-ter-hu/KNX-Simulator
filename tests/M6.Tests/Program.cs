@@ -19,6 +19,7 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m8"]) { await EngineeringCases(); return; }
             if (args is ["--soak"]) { await Online(true); return; }
             if (args is ["--review-probes"]) { await ReviewProbes(); return; }
             if (args is ["--sample" or "--verify-sample", var path])
@@ -45,6 +46,7 @@ internal static partial class Program
             }
             await Cases();
             await SecondReview();
+            await EngineeringCases();
         }
         finally { Dir.Delete(true); }
     }
