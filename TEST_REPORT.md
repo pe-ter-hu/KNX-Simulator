@@ -2,6 +2,14 @@
 
 更新时间：2026-12-27
 
+## 00 总控 · M6 软件阶段最终验收通过
+
+2026-12-27，用户批准 M6-01～M6-12 软件阶段最终验收及 [PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9) 合并。关闭 M6-F01～F03，认可 M6-S01～S02。PRJ-01、PRD-01、OFF-05 仅在已验证软件范围内通过。
+
+基线 6f94427，分支 feature/m6-ets-parser，最终代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，交接 [413844b](https://github.com/pe-ter-hu/KNX-Simulator/commit/413844b5b23b3d1074eb7aec05e6c926da3a8dde)。[00 第二轮独立复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6520259898)通过。
+
+00 独立 Release 编译 19 工程，0 警告、0 错误。18+25+49+41+67 共 200/200，20 条样例 400 项及原始字节一致。三轮对照旧版均 0/11，新版均 11/11。两份公开样本核对通过。托管 Windows 实窗证据已核。独立模拟 600.003 秒，输入及解析 30,000，异常、丢弃、发送均 0，每页覆盖 20,000、留存 10,000，切换 60 次。输入迟到至少 20 ms 共 111 次，最大 121.826 ms，不等同呈现延迟。
+
 ## 2026-12-27 · M6 第二轮复审
 
 [代码 e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0) · [新旧三轮对照及实样明细](docs/m6/SECOND_REVIEW.md) · [Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52077070726/job/161024820072)
@@ -450,7 +458,7 @@ Inkscape 输出 `PangoFT2FontMap` 和 `GtkRecentManager` 对象封装警告。�
 | OFF-02 | 组读、组写、组响应、DPT 和异常帧解析 | 按 M1-F01 逐字段核对取值、可用状态、原始字节和失败原因，检查后续正常帧 | 已知样例和合成边界通过，现场待验证 |
 | OFF-03 | 延迟与完整性 | 50 帧/秒、10 分钟共 30,000 帧；P95≤100 ms、P99≤200 ms、内部队列丢弃为 0，10,000 条缓存覆盖 20,000 条 | 待验证 |
 | OFF-04 | 离线输入、独占模拟与历史回放 | 按 M1-F02 的 F02-A～E 验证来源、快照和退出，禁止自动连实机及任何真实发送 | 来源与切换子项通过，独立物理证据和 F02-E 待验证 |
-| OFF-05 | 工程及产品文件 | 核对正常、空、缺失、冲突、损坏、加密场景，导入失败保留原索引 | M6 分支待验证，见[样本与实测](docs/m6/ACCEPTANCE.md) |
+| OFF-05 | 工程及产品文件 | 核对正常、空、缺失、冲突、损坏、加密场景，导入失败保留原索引 | 软件通过，限已测范围，见[样本与实测](docs/m6/ACCEPTANCE.md) |
 
 ## 硬件与目标环境实测（计划）
 

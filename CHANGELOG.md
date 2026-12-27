@@ -1,5 +1,9 @@
 # 版本更新记录
 
+## 2026-12-27 · M6 软件阶段最终验收（未发布）
+
+2026-12-27，用户批准 M6-01～M6-12 软件阶段最终验收及 [PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9) 合并。关闭 M6-F01～F03，认可 M6-S01～S02。PRJ-01、PRD-01、OFF-05 仅在已验证软件范围内通过。 基线 6f94427，分支 feature/m6-ets-parser，最终代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，交接 [413844b](https://github.com/pe-ter-hu/KNX-Simulator/commit/413844b5b23b3d1074eb7aec05e6c926da3a8dde)。[00 第二轮独立复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6520259898)通过。
+
 ## 2026-12-27 · M6 第二轮技术复审申请（未合并）
 
 - [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0) 校验工程信息唯一性和安装路径。设备内长短对象引用缺少独立身份时拒绝歧义。

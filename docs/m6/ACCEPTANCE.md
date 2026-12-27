@@ -1,4 +1,14 @@
-# M6 工程与产品只读解析 · 第二轮技术复审
+# M6 工程与产品只读解析 · 软件阶段最终验收
+
+## 00 总控 · M6 软件阶段最终验收通过
+
+2026-12-27，用户批准 M6-01～M6-12 软件阶段最终验收及 [PR #9](https://github.com/pe-ter-hu/KNX-Simulator/pull/9) 合并。关闭 M6-F01～F03，认可 M6-S01～S02。PRJ-01、PRD-01、OFF-05 仅在已验证软件范围内通过。
+
+基线 6f94427，分支 feature/m6-ets-parser，最终代码 [e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0)，交接 [413844b](https://github.com/pe-ter-hu/KNX-Simulator/commit/413844b5b23b3d1074eb7aec05e6c926da3a8dde)。[00 第二轮独立复审](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6520259898)通过。
+
+P1-01 认可只读身份映射，M8 仍需验证可编辑工程的持久身份。P1-02 版本与切换保护通过。限已测文件与静态对象，配套多版本实样待补。中英文混合名称如“Password keypad面板”可能被拒绝导出。保留 v3 旧程序不可读、旧 v2 缺口及同会话清除观察、M3-D01 禁止隐式重传。Windows 11 目标机、原生选择框、实物网关及 ABB USB、独占与恢复、物理 ACK、反馈、独立禁发、真实负载、T2/P95/P99 和八小时长稳仍待验证。
+
+## 第二轮送审记录（历史）
 
 2026-12-27，[首轮审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/9#pullrequestreview-6519848865)有条件认可。[修订代码 e0572e6](https://github.com/pe-ter-hu/KNX-Simulator/commit/e0572e6ff1e6b11459750df5e4b1ba08bcc3a4d0) 和[第二轮记录](SECOND_REVIEW.md)提请 00 复审。19 工程零警告零错误，原 175 组及新增 25 组全部通过，公开样本核对、Windows 实窗及持续输入分列。M6 待验证，未合并。
 
