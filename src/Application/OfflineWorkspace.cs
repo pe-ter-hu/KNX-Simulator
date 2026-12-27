@@ -19,6 +19,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     private bool? _returnLinkWithIndex;
     private int _cursor;
 
+    public ProjectSession Projects { get; } = new();
     public Session? Current { get; private set; }
     public Mode? LastMode { get; private set; }
     public bool WithIndex { get; private set; }
@@ -147,12 +148,14 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
         {
             var frame = SampleDecoder.Decode(captured);
             // 两页共享原始帧。总线只保存样例自身的解释，群组手选只影响群组记录。
-            var original = SampleInterpretation.From(frame, WithIndex);
+            var index = Projects.Current.Index;
+            var original = index == null ? SampleInterpretation.From(frame, WithIndex) :
+                SampleInterpretation.FromIndex(frame, index);
             Bus.Append(frame, original);
             if (frame.IsGroup && Group.Recording)
             {
                 var groupInfo = frame.Destination.Value is ushort target && _overrides.TryGetValue(target, out var dpt)
-                    ? SampleInterpretation.From(frame, WithIndex, dpt) : original;
+                    ? original.ForGroup(frame, dpt, "") : original;
                 Group.Append(frame, groupInfo);
             }
         }

@@ -48,3 +48,6 @@ jobs:
       - name: 验证 M5 总线诊断、独占恢复与历史禁发
         if: always() && !cancelled() && steps.build.outcome == 'success'
         run: dotnet run --project tests/M5.Tests -c Release --no-build
+      - name: 验证 M6 只读解析、双页工程隔离与零发送
+        if: always() && !cancelled() && steps.build.outcome == 'success'
+        run: dotnet run --project tests/M6.Tests -c Release --no-build

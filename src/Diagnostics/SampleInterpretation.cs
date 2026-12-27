@@ -7,6 +7,7 @@ namespace Knx.Diagnostics;
 public sealed record SampleInterpretation(string SourceName, string TargetName, string Dpt,
     string DptSource, string Value, string Issue, string Note)
 {
+    public ProjectTag? Project { get; init; }
     public string Candidates { get; init; } = "";
     public string IndexRevision { get; init; } = "";
     public string SentDpt { get; private init; } = "";
@@ -21,13 +22,18 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
         var input = f.Capture.Input;
         var source = index != null && f.Source is { State: Availability.已提供, Value: ushort s }
             ? index.Source(s) : "—";
+        GroupDetail? detail = null;
         string target = "—", candidates = "";
         if (index != null && f.Destination is { State: Availability.已提供, Value: ushort d }
             && f.AddressKind == AddressKind.Group)
         {
             target = index.Target(d);
+            detail = index.Detail(d);
             candidates = index == GroupIndex.Sample ? input.ProjectDpts : index.Candidates(d);
         }
+        else if (index?.ProjectName != null && f.AddressKind == AddressKind.Individual &&
+            f.Destination is { State: Availability.已提供, Value: ushort individual })
+            target = index.Source(individual);
         var note = f.Kind switch
         {
             FrameKind.Request when input.Direction == Direction.TX => f.Capture.Session.Origin == Origin.Online ? "本机发送请求" : "历史请求",
@@ -39,7 +45,10 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
             _ => ""
         };
         var result = new SampleInterpretation(source, target, "", "", "", "", note)
-            { Candidates = candidates, IndexRevision = index?.Revision ?? "" };
+            {
+                Candidates = candidates, IndexRevision = index?.Revision ?? "",
+                Project = index?.ProjectName is string name ? new(name, index.Revision, source, target, detail) : null
+            };
         return f.IsGroup ? result.Resolve(f, manualOverride) : result;
     }
 
@@ -55,8 +64,13 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
         var manual = manualOverride ?? (SentDpt != "" ? SentDpt : frame.Capture.Input.ManualDpt);
         string dpt = manual != "" ? manual : Candidates.Contains('+') ? "冲突" : Candidates;
         string origin = manualOverride == null && SentDpt != "" ? "本机写入" : manual != "" ? "手选" : Candidates == "" ? "无" :
-            (source ?? frame.Capture.Session.Origin) == Origin.Offline ? "样例索引" : "工程索引";
+            Project == null && (source ?? frame.Capture.Session.Origin) == Origin.Offline ? "样例索引" : "工程索引";
         var (value, issue) = GroupDpt.Decode(frame, dpt);
+        if (manual == "" && frame.Service != Service.组读 && Project?.Detail?.Problem is { Length: > 0 } problem)
+        {
+            (value, _) = GroupDpt.Decode(frame, "");
+            issue = problem;
+        }
         return this with { Dpt = dpt, DptSource = origin, Value = value, Issue = issue };
     }
 }

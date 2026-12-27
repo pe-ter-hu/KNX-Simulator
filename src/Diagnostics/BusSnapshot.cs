@@ -6,7 +6,7 @@ using Knx.Core.Contracts;
 
 namespace Knx.Diagnostics;
 
-// 独立于工作区的历史证据。没有适配器配置、命令、授权对象、工程名称或自由输入的筛选词。
+// 独立于工作区的历史证据。没有适配器配置、命令、授权对象、工程文件或自由输入的筛选词。
 public sealed record BusSnapshot(DateTimeOffset Taken, RecordFilter? Filter, IReadOnlyList<MonitorRecord> Retained)
 {
     // 与留存数组同时冻结，不在文件选择或异步写入后重新读取播放进度。
@@ -33,7 +33,7 @@ public sealed record BusSnapshot(DateTimeOffset Taken, RecordFilter? Filter, IRe
 
 public sealed class BusHistory
 {
-    private const int Version = 2, MaxRows = 10_000, MaxBlock = 64 * 1024, MaxFile = 64 * 1024 * 1024;
+    private const int Version = 3, MaxRows = 10_000, MaxBlock = 64 * 1024, MaxFile = 64 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
         IgnoreReadOnlyProperties = true, RespectNullableAnnotations = true,
@@ -41,7 +41,11 @@ public sealed class BusHistory
         MaxDepth = 10, AllowDuplicateProperties = false
     };
 
-    private sealed record Entry(Capture Capture, long T1, TimeSpan? Gap, string Candidates, bool Partial, bool SampleIndex);
+    private sealed record Entry(Capture Capture, long T1, TimeSpan? Gap, string Candidates, bool Partial, bool SampleIndex)
+    {
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public ProjectTag? Project { get; init; }
+    }
     private BusHistory(DateTimeOffset taken, MonitorRecord[] rows) => (Taken, Rows) = (taken, Array.AsReadOnly(rows));
     public DateTimeOffset Taken { get; }
     public IReadOnlyList<MonitorRecord> Rows { get; }
@@ -66,8 +70,13 @@ public sealed class BusHistory
             (s.Origin == Origin.Offline && (c.LinkOffset != 0 || c.LinkLength != c.RawLength)) ||
             !ValidSupport(s.Capabilities))
             throw new InvalidDataException("捕获字段、模式或原始范围无效。");
+        var tag = entry.Project;
+        if (tag != null && (entry.SampleIndex || string.IsNullOrWhiteSpace(tag.Revision)))
+            throw new InvalidDataException("历史索引来源冲突。");
         foreach (string text in new[] { s.InterfaceId, s.Evidence, c.ClockId, input.InputId, input.ManualDpt,
-            input.ProjectDpts, input.CorrelationId, entry.Candidates })
+            input.ProjectDpts, input.CorrelationId, entry.Candidates,
+            tag?.Name ?? "", tag?.Revision ?? "", tag?.Source ?? "", tag?.Target ?? "",
+            tag?.Detail?.Objects ?? "", tag?.Detail?.Evidence ?? "", tag?.Detail?.Problem ?? "", tag?.Detail?.Display ?? "" })
             if (text.Length > 1024 || text.Any(char.IsControl) ||
                 new[] { "password", "secret", "token=", "key=", "密码", "口令", "密钥" }
                     .Any(key => text.Contains(key, StringComparison.OrdinalIgnoreCase)))
@@ -82,14 +91,15 @@ public sealed class BusHistory
         using (var writer = new BinaryWriter(body))
         {
             writer.Write("KNXBUS"u8);
-            writer.Write(Version);
+            writer.Write(rows.Any(r => r.Interpretation.Project != null) ? Version : 2);
             writer.Write(taken.UtcTicks);
             writer.Write(rows.Length);
             foreach (var row in rows)
             {
                 token.ThrowIfCancellationRequested();
                 var entry = new Entry(row.Original, row.Frame.T1, row.PreviousGap, row.Interpretation.Candidates,
-                    incomplete || row.PartialHistory, row.Interpretation.IndexRevision == GroupIndex.Sample.Revision);
+                    incomplete || row.PartialHistory, row.Interpretation.IndexRevision == GroupIndex.Sample.Revision)
+                    { Project = row.Interpretation.Project };
                 Validate(entry);
                 var block = JsonSerializer.SerializeToUtf8Bytes(entry, Options);
                 if (block.Length > MaxBlock || file.Position + block.Length + 128 > MaxFile)
@@ -111,7 +121,7 @@ public sealed class BusHistory
         using var reader = new BinaryReader(new MemoryStream(data, 0, data.Length - 32, false));
         if (!reader.ReadBytes(6).AsSpan().SequenceEqual("KNXBUS"u8)) throw new InvalidDataException("不是总线历史文件。");
         int version = reader.ReadInt32();
-        if (version is not (1 or Version)) throw new InvalidDataException("不支持此历史文件版本。");
+        if (version is not (1 or 2 or Version)) throw new InvalidDataException("不支持此历史文件版本。");
         if (!SHA256.HashData(data.AsSpan(0, data.Length - 32)).AsSpan().SequenceEqual(data.AsSpan(data.Length - 32)))
             throw new InvalidDataException("文件校验失败。");
         var taken = new DateTimeOffset(reader.ReadInt64(), TimeSpan.Zero);
@@ -141,6 +151,18 @@ public sealed class BusHistory
             // 使用原格式与原切片复核路由 TX 和 HID；任何历史声明都不会成为当前会话能力。
             var frame = FrameDecoder.Decode(c) with { T1 = e.T1 };
             var info = SampleInterpretation.From(frame, e.SampleIndex && c.Session.Origin == Origin.Offline);
+            if (e.Project is { } tag)
+            {
+                if (version < 3) throw new InvalidDataException("旧版历史不能包含工程字段。");
+                bool target = frame.Destination.State == Availability.已提供;
+                info = info with
+                {
+                    Project = tag with { Detail = target && frame.AddressKind == AddressKind.Group ? tag.Detail : null },
+                    IndexRevision = tag.Revision,
+                    SourceName = frame.Source.State == Availability.已提供 ? tag.Source : "—",
+                    TargetName = target && frame.AddressKind is AddressKind.Group or AddressKind.Individual ? tag.Target : "—"
+                };
+            }
             if (frame.IsGroup) info = (info with { Candidates = e.Candidates }).Resolve(frame, null);
             rows[i] = new(frame, info, MonitorKind.Bus, e.Gap) { PartialHistory = e.Partial };
         }

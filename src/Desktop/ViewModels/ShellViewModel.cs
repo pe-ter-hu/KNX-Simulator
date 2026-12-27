@@ -19,7 +19,7 @@ public sealed partial class ShellViewModel : Bindable
 
     public ShellViewModel(OfflineWorkspace workspace, Func<string, bool> confirm, ILinkProvider? provider = null,
         Func<bool, string?>? chooseExport = null, Func<bool, string?>? chooseBus = null,
-        Func<string?>? chooseHistory = null)
+        Func<string?>? chooseHistory = null, Func<string?>? chooseProject = null)
     {
         _workspace = workspace;
         _confirm = confirm;
@@ -29,6 +29,7 @@ public sealed partial class ShellViewModel : Bindable
         Group = new(workspace, MonitorKind.Group, confirm, chooseExport);
         Bus = new(workspace, MonitorKind.Bus, confirm, chooseBus);
         SetupHistory(chooseHistory);
+        SetupProject(chooseProject);
         Load = new(() => Pending = SwitchAsync(false), () => !_busy && !_closed && SourceIndex >= 0 && !ShowPlayback);
         End = new(() => Pending = SwitchAsync(true), () => !_busy &&
             (ShowPlayback || workspace.Current != null || _live != null && _live.Status.State != ConnectionState.未连接));
@@ -108,7 +109,7 @@ public sealed partial class ShellViewModel : Bindable
             $"RX {last.Rx} / TX {last.Tx}，解析 {last.Parsed}，异常 {last.ParseErrors}，丢弃 {last.Dropped}，" +
             $"协议事件 {last.ProtocolEvents}，协议异常 {last.ProtocolErrors}。{last.Release?.Detail ?? last.LastProtocolError}";
     }
-    public string IndexState => _replay != null ? "历史证据" : _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
+    public string IndexState => _replay != null ? "历史证据" : Projects.Current.Project is { } p ? $"工程 {p.Name} · {p.ProjectId}" : _live != null ? Index?.Revision ?? "无工程" : _workspace.Current == null ? "未载入" :
         _workspace.WithIndex ? "样例只读索引" : "无工程";
     public string Message => _notice != "" ? _notice : _live != null ?
         _live.Current != null && _live.ModeNotice != "" ? _live.ModeNotice : _live.Status.Detail :
@@ -207,7 +208,7 @@ public sealed partial class ShellViewModel : Bindable
             if (options != null)
             {
                 _workspace.End();
-                _live = new(_provider!, options) { Index = Index };
+                _live = new(_provider!, options) { Index = Index, Projects = Projects };
                 Group.Use(_live);
                 Bus.Use(_live);
                 _live.Connect();

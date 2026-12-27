@@ -31,8 +31,27 @@
                         Visibility="{Binding Exclusive, Converter={StaticResource Visible}}"/>
                 <TextBlock Text="{Binding State}" ToolTip="{Binding SessionInfo}" Foreground="#92E3D9"
                            FontWeight="SemiBold" VerticalAlignment="Center" Margin="6,5,4,5"/>
-                <TextBlock Text="{Binding IndexState}" Foreground="#D1DFE9" VerticalAlignment="Center" Margin="8,5"/>
+                <TextBlock Text="{Binding IndexState}" MaxWidth="260" TextTrimming="CharacterEllipsis" ToolTip="{Binding IndexState}" Foreground="#D1DFE9" VerticalAlignment="Center" Margin="8,5"/>
             </WrapPanel>
+        </Border>
+        <Border DockPanel.Dock="Top" Padding="15,3" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
+            <DockPanel>
+                <Button x:Name="OpenProjectButton" Command="{Binding OpenProject}" Content="导入工程或产品…"
+                        ToolTip="工程优先于样例索引，只改变后续记录。导出的快照可能含工程名称及对象信息。"/>
+                <Button Command="{Binding CancelProject}" Content="取消加载" Visibility="{Binding Loading, Converter={StaticResource Visible}}"/>
+                <Button x:Name="ClearProjectButton" Command="{Binding ClearProject}" Content="卸载索引"/>
+                <ProgressBar Value="{Binding ProjectProgress, Mode=OneWay}" Width="90" Height="6" Margin="10,0"
+                             Visibility="{Binding Loading, Converter={StaticResource Visible}}"/>
+                <TextBlock x:Name="ProjectMessage" VerticalAlignment="Center" Foreground="{StaticResource Teal}"
+                           Text="{Binding ProjectStatus}" TextTrimming="CharacterEllipsis" Margin="10,0">
+                    <TextBlock.ToolTip>
+                        <StackPanel MaxWidth="640">
+                            <TextBlock Text="{Binding ProjectStatus}" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding ProjectDetails}" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </TextBlock.ToolTip>
+                </TextBlock>
+            </DockPanel>
         </Border>
         <Border DockPanel.Dock="Top" Background="{StaticResource Paper}" Padding="15,4"
                 Visibility="{Binding SelectingLive, Converter={StaticResource Visible}}" IsEnabled="{Binding CanSelect}">
