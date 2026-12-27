@@ -63,6 +63,9 @@ public sealed record SampleInterpretation(string SourceName, string TargetName, 
     {
         var manual = manualOverride ?? (SentDpt != "" ? SentDpt : frame.Capture.Input.ManualDpt);
         string dpt = manual != "" ? manual : Candidates.Contains('+') ? "冲突" : Candidates;
+        // 即使不同版本恰好给出相同子型，也不能把单个候选当成已确认类型。
+        if (manual == "" && Project?.Detail?.Problem.Contains("冲突", StringComparison.Ordinal) == true)
+            dpt = "冲突";
         string origin = manualOverride == null && SentDpt != "" ? "本机写入" : manual != "" ? "手选" : Candidates == "" ? "无" :
             Project == null && (source ?? frame.Capture.Session.Origin) == Origin.Offline ? "样例索引" : "工程索引";
         var (value, issue) = GroupDpt.Decode(frame, dpt);

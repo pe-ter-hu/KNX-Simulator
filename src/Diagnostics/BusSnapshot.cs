@@ -74,13 +74,9 @@ public sealed class BusHistory
         if (tag != null && (entry.SampleIndex || string.IsNullOrWhiteSpace(tag.Revision)))
             throw new InvalidDataException("历史索引来源冲突。");
         foreach (string text in new[] { s.InterfaceId, s.Evidence, c.ClockId, input.InputId, input.ManualDpt,
-            input.ProjectDpts, input.CorrelationId, entry.Candidates,
-            tag?.Name ?? "", tag?.Revision ?? "", tag?.Source ?? "", tag?.Target ?? "",
-            tag?.Detail?.Objects ?? "", tag?.Detail?.Evidence ?? "", tag?.Detail?.Problem ?? "", tag?.Detail?.Display ?? "" })
-            if (text.Length > 1024 || text.Any(char.IsControl) ||
-                new[] { "password", "secret", "token=", "key=", "密码", "口令", "密钥" }
-                    .Any(key => text.Contains(key, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("元数据含敏感标记、控制字符或过长。");
+            input.ProjectDpts, input.CorrelationId, entry.Candidates })
+            ProjectLabels.ValidateField(text, "捕获元数据");
+        ProjectLabels.Validate(tag);
     }
 
     internal static void Write(Stream file, DateTimeOffset taken, MonitorRecord[] rows, bool incomplete, CancellationToken token)

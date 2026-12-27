@@ -42,6 +42,46 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
         int.TryParse(Field(e, "Address"), NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n <= max
             ? n : throw new InvalidDataException("地址不是有效的 KNX 数值。");
 
+    // 只约束实际建模的路径。可选分支允许完全缺失，但不能藏在未读取的容器中。
+    private static void ValidateLayout(XElement root, bool header)
+    {
+        XNamespace ns = root.Name.Namespace;
+        foreach (var node in root.Descendants())
+        {
+            string? parent = node.Parent?.Name.LocalName;
+            bool valid = node.Name.LocalName switch
+            {
+                "Project" => node.Parent == root,
+                "ProjectInformation" => header && parent == "Project",
+                "Installations" => !header && parent == "Project",
+                "Installation" => parent == "Installations",
+                "Topology" or "GroupAddresses" => parent == "Installation",
+                "Area" => parent == "Topology",
+                "Line" => parent == "Area",
+                "UnassignedDevices" => parent == "Topology",
+                "DeviceInstance" => parent is "Line" or "UnassignedDevices" &&
+                    node.Ancestors(ns + "Topology").Any(),
+                "ComObjectInstanceRefs" => parent == "DeviceInstance",
+                "ComObjectInstanceRef" => parent == "ComObjectInstanceRefs",
+                "GroupRanges" => parent == "GroupAddresses",
+                "GroupRange" => parent is "GroupRanges" or "GroupRange",
+                "GroupAddress" => parent == "GroupRange",
+                _ => true
+            };
+            if (!valid) throw new InvalidDataException($"工程层次不支持，{node.Name.LocalName} 所在位置错误。");
+        }
+        foreach (string name in new[] { "Project", "ProjectInformation", "Installations", "Installation",
+            "Topology", "GroupAddresses", "GroupRanges" })
+            if (root.Descendants(ns + name).Skip(1).Any())
+                throw new InvalidDataException($"工程节点 {name} 必须唯一。");
+    }
+
+    private static string LocalReference(string reference)
+    {
+        int start = reference.IndexOf("_O-", StringComparison.Ordinal);
+        return start < 0 ? reference : reference[(start + 1)..];
+    }
+
     public static EtsFile Read(string path, CancellationToken token = default, IProgress<int>? progress = null)
     {
         bool project = Path.GetExtension(path).ToLowerInvariant() switch
@@ -78,6 +118,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
             var parts = pathInZip.Split('/');
             if (parts[0].StartsWith("P-", StringComparison.Ordinal))
             {
+                ValidateLayout(root, parts[1] == "project.xml");
                 var p = root.Element(ns + "Project");
                 if (!project || p == null || root.Elements(ns + "Project").Count() != 1 ||
                     Id(p) != parts[0] || projectId != "" && projectId != Id(p))
@@ -104,9 +145,6 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                     throw new InvalidDataException("缺少安装数据或不支持多个安装。");
                 installation = projectId + "-" + number;
                 var site = sites[0];
-                if (site.Descendants(ns + "GroupAddress").Any(g => !g.Ancestors(ns + "GroupAddresses").Any()) ||
-                    site.Descendants(ns + "DeviceInstance").Any(d => !d.Ancestors(ns + "Topology").Any()))
-                    throw new InvalidDataException("不支持的安装数据层次。");
                 foreach (var g in site.Elements(ns + "GroupAddresses").Descendants(ns + "GroupAddress"))
                 {
                     token.ThrowIfCancellationRequested();
@@ -124,6 +162,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                     if (address == null) warnings.Add($"设备 {Id(d)} 没有可用物理地址。");
                     var objects = new List<Instance>();
                     var seen = new HashSet<string>();
+                    var explicitIds = new Dictionary<string, bool>();
                     foreach (var o in d.Elements(ns + "ComObjectInstanceRefs").Elements(ns + "ComObjectInstanceRef"))
                     {
                         var reference = Field(o, "RefId", true);
@@ -133,7 +172,12 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                         if ((edges += links.Length) > 100000 || links.Any(x => x.Length > 512))
                             throw new InvalidDataException("对象关联超限。");
                         var id = Field(o, "Id");
-                        if (id == "") id = reference;
+                        // 同设备长短引用只有在各自拥有不同的显式实例 ID 时才可并存。
+                        string local = LocalReference(reference);
+                        if (explicitIds.TryGetValue(local, out bool prior) && (!prior || id == ""))
+                            throw new InvalidDataException("设备对象引用别名重复，缺少独立实例 ID。");
+                        explicitIds[local] = id != "";
+                        if (id == "") id = local;
                         if (!seen.Add(id)) throw new InvalidDataException("设备对象身份冲突。");
                         objects.Add(new(id, reference, Field(o, "Text"), Field(o, "DatapointType"), [.. links]));
                     }

@@ -20,11 +20,22 @@ internal static partial class Program
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
             if (args is ["--soak"]) { await Online(true); return; }
-            if (args is ["--sample", var path])
+            if (args is ["--review-probes"]) { await ReviewProbes(); return; }
+            if (args is ["--sample" or "--verify-sample", var path])
             {
                 var session = new ProjectSession();
                 Check(await session.LoadAsync(path));
                 var s = session.Current;
+                if (args[0] == "--verify-sample")
+                {
+                    try { VerifyPublicSample(s); }
+                    catch (InvalidOperationException e)
+                    {
+                        Console.Error.WriteLine($"公开样本核对失败，预期条件未满足。{e.Message}");
+                        Environment.ExitCode = 1;
+                        return;
+                    }
+                }
                 var file = (s.Project ?? s.Catalog)!;
                 Console.WriteLine($"{file.Creator} {file.ToolVersion} {file.Schema} SHA256 {file.Digest}");
                 Console.WriteLine($"设备 {file.Devices.Length} 组址 {file.Groups.Length} 对象实例 {s.Objects.Length} 已解析 {s.Objects.Count(o => o.Complete)} 关联 {s.Objects.Sum(o => o.GroupIds.Length)}");
@@ -33,6 +44,7 @@ internal static partial class Program
                 return;
             }
             await Cases();
+            await SecondReview();
         }
         finally { Dir.Delete(true); }
     }

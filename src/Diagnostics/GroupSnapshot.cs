@@ -116,6 +116,8 @@ public sealed record GroupSnapshot(DateTimeOffset Taken, RecordFilter? Filter, b
     {
         var f = r.Frame;
         var info = r.Interpretation;
+        ProjectLabels.Validate(info.Project);
+        if (info.Project != null) ProjectLabels.ValidateField(info.Candidates, "工程候选");
         var c = r.Capture;
         var input = c.Input;
         var session = c.Session;

@@ -122,8 +122,9 @@ public sealed class ProjectSession
                 .Concat(bound.Select(o => (From: o.Evidence, Raw: o.Dpt))).Where(x => x.Raw != "").ToArray();
             var types = evidence.SelectMany(x => x.Raw.Split(' ', StringSplitOptions.RemoveEmptyEntries))
                 .Distinct().Select(Associations.Normalize).Distinct().Order().Take(17).ToArray();
+            string? conflict = bound.FirstOrDefault(o => o.Conflict != "")?.Conflict;
             string reason = duplicate ? "组地址冲突" : types.Length > 16 ? "DPT候选超限" :
-                types.Length > 1 ? "DPT冲突" : bound.Any(o => !o.Complete) && g.Dpt == "" ? "对象引用证据不足" :
+                conflict != null ? conflict : types.Length > 1 ? "DPT冲突" : bound.Any(o => !o.Complete) && g.Dpt == "" ? "对象引用证据不足" :
                 types.Length == 1 && GroupDpt.Bits(types[0]) is int bits &&
                 bound.Any(o => o.Size != "" && Associations.Width(o.Size) != bits) ? "对象位宽不符" : "";
             string dpts = string.Join("+", types);

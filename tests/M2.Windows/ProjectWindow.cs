@@ -15,7 +15,8 @@ internal static partial class Program
         string FileAt(string name) => Path.Combine(dir.FullName, name);
         string next = FileAt("甲.knxproj");
         var workspace = new OfflineWorkspace(new SampleSource());
-        var vm = new ShellViewModel(workspace, _ => true, chooseProject: () => next) { IncludeIndex = false };
+        var vm = new ShellViewModel(workspace, _ => true, chooseBus: _ => FileAt("labels.knxbus"),
+            chooseProject: () => next) { IncludeIndex = false };
         var status = (TextBlock)window.FindName("ProjectMessage");
         async Task Import()
         {
@@ -68,6 +69,37 @@ internal static partial class Program
             Snapshot(window, "M6-Failure");
             click(window, "ClearProjectButton");
             Check(vm.IndexState == "无工程" && grid.Items.Count == 3, "卸载保留历史");
+            next = FileAt("键盘.knxproj");
+            Fixture.Project(next, "密码键盘");
+            await Import();
+            vm.ActiveTab = 1;
+            layout();
+            click(window, "StepButton");
+            other.SelectedIndex = 3;
+            layout();
+            click(bus, "ExportAllButton");
+            await vm.Bus.ExportTask.WaitAsync(TimeSpan.FromSeconds(10));
+            var saved = await Knx.Diagnostics.BusHistory.OpenAsync(FileAt("labels.knxbus"));
+            Check(saved.Rows.Count == 4 && saved.Rows[3].Interpretation.Project?.Name == "密码键盘" &&
+                saved.Rows[1].Interpretation.Project?.Name == "甲", "业务名称混合历史保存");
+            next = FileAt("错层.knxproj");
+            Fixture.Zip(next,
+                ("P-0002/project.xml", Fixture.Xml("""<Project Id="P-0002"><ProjectInformation Name="乙" GroupAddressStyle="ThreeLevel"/></Project>""")),
+                ("P-0002/0.xml", Fixture.Xml("""<Project Id="P-0002"><Installations><Installation><Extra><Topology/><GroupAddresses/></Extra></Installation></Installations></Project>""")));
+            await Import();
+            Check(status.Text.Contains("层次") && vm.IndexState.Contains("密码键盘") &&
+                other.Items.Count == 4 && grid.Items.Count == 4, "错层保旧与双页留存");
+            Snapshot(window, "M6-Structure");
+            next = FileAt("取消.knxproj");
+            Fixture.Project(next, "甲", extra: string.Concat(Enumerable.Range(10, 5000)
+                .Select(i => $"<GroupAddress Id='P-0001-0_GA-{i}' Address='{10000 + i}'/>")));
+            vm.OpenProject.Execute(null);
+            vm.CancelProject.Execute(null);
+            await vm.ProjectTask.WaitAsync(TimeSpan.FromSeconds(10));
+            layout();
+            Check(status.Text.Contains("取消") && vm.IndexState.Contains("密码键盘") &&
+                workspace.Tx == 0 && other.Items.Count == 4, "取消保旧且零发送");
+            Console.WriteLine("通过  M6 WPF 错层保旧、取消命令、密码键盘混合历史保存和回读");
             Console.WriteLine("通过  M6 WPF 导入、切换、工程名称、双页对象、手选撤销、失败提示及卸载");
         }
         finally { await vm.CloseAsync(); dir.Delete(true); }
