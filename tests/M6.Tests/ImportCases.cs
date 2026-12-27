@@ -172,6 +172,12 @@ internal static partial class Program
             Check(partial.Source.Candidate.Links.Length.ToString() == edges && partial.Description.Contains("未转换 · "),label);
             Pass(label);
         }
+        Reject(() => Preview(s => s.Replace("ThreeLevel","Free").Replace("4095","65536")),"越界");
+        Reject(() => Preview(s => s.Replace("<Installations>","<Locations/><Installations>")),"位置数据");
+        Pass("非三级范围越界与错层位置");
+        var version = Preview(s => s.Replace("5.7.1.0","5.7.2.3"));
+        Check(version.Description.Contains("未获公开实样验证") && version.Description.Contains("5.7.2.3"));
+        Pass("其他 5.7 构建明确部分支持");
         var empty = Preview(s => s.Contains("<Installation>") ?
             s[..s.IndexOf("<Installation>",StringComparison.Ordinal)]+"<Installation/></Installations></Project></KNX>" : s);
         Check(empty.Source.Candidate.Nodes.IsEmpty && empty.Description.Contains("无拓扑"));

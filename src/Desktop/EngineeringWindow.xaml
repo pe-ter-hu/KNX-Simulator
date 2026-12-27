@@ -25,7 +25,7 @@
         </WrapPanel>
         <DockPanel DockPanel.Dock="Top" Visibility="{Binding Importing, Converter={StaticResource Visible}}" Margin="18,0,18,8">
             <Button DockPanel.Dock="Right" Command="{Binding CancelImport}" Content="取消导入"/>
-            <ProgressBar Height="6" Maximum="100" Value="{Binding ImportProgress}"/>
+            <ProgressBar Height="6" Maximum="100" Value="{Binding ImportProgress, Mode=OneWay}"/>
         </DockPanel>
         <Grid Margin="18,0,18,14">
             <Grid.ColumnDefinitions><ColumnDefinition Width="5*"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>

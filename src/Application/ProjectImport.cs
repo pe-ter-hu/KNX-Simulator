@@ -66,7 +66,7 @@ public sealed partial class ProjectEditor
         string stamp;
         token.ThrowIfCancellationRequested();
         // 先完成记录，最后以新工程出现为提交点。中断残留的报告不能作为工程打开。
-        var temporary = new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+        var temporary = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None);
         try
         {
             using (var stream = temporary)
@@ -83,7 +83,11 @@ public sealed partial class ProjectEditor
                 throw;
             }
         }
-        finally { File.Delete(temp); }
+        finally
+        {
+            try { File.Delete(temp); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* 临时报告永不加载。 */ }
+        }
 
         _session.SwitchEditor(index);
         Current = next;

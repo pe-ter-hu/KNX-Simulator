@@ -39,6 +39,9 @@ public sealed class EtsImport
                 a.Name.LocalName == "IsProtected" && a.Value is not ("false" or "0")) ||
                 root.Descendants().Any(e => e.Name.LocalName is "EncryptedData" or "ProjectPassword"))
                 throw new InvalidDataException("不支持受保护工程，请提供获授权的未加密导出。");
+            if (root.Descendants().Any(e => e.Name.LocalName is "Locations" or "Space" or "DeviceInstanceRef" &&
+                !e.Ancestors(ns + "Installation").Any()))
+                throw new InvalidDataException("位置数据不在安装节点内。");
             if (header)
             {
                 string? raw = (string?)root.Descendants(ns + "ProjectInformation").FirstOrDefault()?.Attribute("Guid");
@@ -125,12 +128,20 @@ public sealed class EtsImport
             var n = new Node(key, kind, name, parent, number, location, model, dpt);
             nodes.Add(n);
             if (id != "" && !targets.TryAdd(id, n)) throw new InvalidDataException($"重复来源标识 {id}。");
-            Append(details, $"{kind} {id} → {key} {name}  上级 {parent} 编号 {number} 位置 {location} {model} {dpt}");
+            string suffix = (parent == Guid.Empty ? "" : $" 上级 {parent}") +
+                (Node.Limit(kind) == 0 ? "" : $" 编号 {number}") +
+                (location == Guid.Empty ? "" : $" 位置 {location}") +
+                (model == "" ? "" : $" 产品 {model}") + (dpt == "" ? "" : $" DPT {dpt}");
+            Append(details, $"{kind} {id} → {key} {name}{suffix}");
             return n;
         }
 
         public Engineering ConvertProject(string origin)
         {
+            if (file.ToolVersion != "5.7.1428.39779")
+                Warn("该 5.7 构建未获公开实样验证，仅转换符合已知结构的字段。");
+            if (origin.StartsWith("目录-",StringComparison.Ordinal))
+                Warn("源工程无 Guid，目录标识只能提示疑似修订。");
             var ids = new HashSet<string>();
             foreach (var e in site.Descendants())
             {
@@ -280,6 +291,11 @@ public sealed class EtsImport
             foreach (var range in site.Descendants(ns + "GroupRange"))
             {
                 var name = Field(range, "Name");
+                if (range.Attribute("RangeStart") != null && Number(range,"RangeStart") > 65535 ||
+                    range.Attribute("RangeEnd") != null && Number(range,"RangeEnd") > 65535 ||
+                    range.Attribute("RangeStart") != null && range.Attribute("RangeEnd") != null &&
+                    Number(range,"RangeStart") > Number(range,"RangeEnd"))
+                    throw new InvalidDataException($"组范围 {Id(range)} 越界或倒置。");
                 int depth = range.Ancestors(ns + "GroupRange").Count();
                 if (file.Style != "ThreeLevel" || depth > 1 || range.Attribute("RangeStart") == null || range.Attribute("RangeEnd") == null)
                 {
@@ -347,6 +363,7 @@ public sealed class EtsImport
                 int bits = type switch { "1.001" => 1, "5.001" or "5.010" => 8, _ => 0 };
                 Append(details, $"对象 {label} 引用 {obj.Reference} 应用 {b.Application} v{app?.Version} 定义 {b.DefinitionId} DPT {obj.Dpt}/{reference?.Dpt}/{def?.Dpt} 位宽 {reference?.Size}/{def?.Size}");
                 string instanceSize = instanceWidths.GetValueOrDefault((b.DeviceId,obj.Id)) ?? "";
+                if (instanceSize != "") Append(details, $"实例 {label} 位宽 {instanceSize}");
                 string reason = incompatible.Contains(b.DeviceId) ? "应用版本不匹配" : device == null ? "设备未转换" :
                     !b.Complete || def == null || reference == null || string.IsNullOrEmpty(app?.Version) ? "定义、引用或应用版本缺失" :
                     obj.Links.Length != b.GroupIds.Length ? "重复或悬空引用" :
