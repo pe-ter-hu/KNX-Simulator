@@ -19,6 +19,8 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m9-probes"]) { ImportProbes(); return; }
+            if (args is ["--m9-revision"]) { await ImportRevision(); return; }
             if (args is ["--m9"]) { await ImportCases(); return; }
             if (args is ["--m9-sample", var input])
             {
@@ -41,6 +43,7 @@ internal static partial class Program
                 string[] refs = ["O-4_R-1417","O-40_R-1433","O-41_R-1434","O-70_R-1505","O-71_R-1506","O-100_R-1577","O-101_R-1578"];
                 for (int i=1; i<refs.Length; i++) Check(draft.Description.Contains(refs[i]+" → GA-"+(i+1)+" 缺失或超出"));
                 Check(data.Nodes.SequenceEqual(draft.Source.Candidate.Nodes) && data.Links.SequenceEqual(draft.Source.Candidate.Links));
+                VerifyImportXml(input, p, File.ReadAllText(fileName + ".import.txt"));
                 return;
             }
             if (args is ["--m8-probes"]) { EngineeringProbes(); return; }
@@ -74,6 +77,7 @@ internal static partial class Program
             await EngineeringCases();
             EngineeringRevision();
             await ImportCases();
+            await ImportRevision();
         }
         finally { Dir.Delete(true); }
     }

@@ -87,7 +87,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
 
     // 只在导入时观察同一份已通过归档和结构校验的 XML，不向只读索引附加可变数据。
     internal static EtsFile ReadCore(string path, CancellationToken token, IProgress<int>? progress,
-        Action<XElement, bool>? inspect)
+        Action<XElement, bool>? inspect, ImportEvidence? evidence = null)
     {
         bool project = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -209,6 +209,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                     {
                         var refs = pair.Elements(ns + "ApplicationProgramRef").ToArray();
                         if (refs.Length != 1) warnings.Add("硬件关联缺失或包含多个应用。");
+                        evidence?.Observe(Id(pair), pair);
                         assignments.Add(Unique(pair), new(key, Id(pair), refs.Length == 1 ? Field(refs[0], "RefId") : ""));
                     }
                 }
@@ -224,6 +225,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                             Field(o, "ObjectSize"), Field(o, "DatapointType")));
                     if (refs.Values.Any(r => !defs.ContainsKey(r.Base))) warnings.Add("产品对象引用缺少定义。");
                     if (defs.Count == 0) warnings.Add("未找到支持的静态通信对象。");
+                    evidence?.Observe(Id(a), a);
                     programs.Add(Unique(a), new(manufacturer, Id(a), Field(a, "Name"), Field(a, "ApplicationVersion"), defs, refs));
                 }
             }

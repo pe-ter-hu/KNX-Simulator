@@ -56,7 +56,8 @@ public sealed class EtsImport
                 installationCreator = Field(root, "CreatedBy");
             }
         }
-        var source = EtsFile.ReadCore(path, token, progress, Inspect);
+        var evidence = new ImportEvidence();
+        var source = EtsFile.ReadCore(path, token, progress, Inspect, evidence);
         if (site == null || source.Name == "") throw new InvalidDataException("缺少安装或工程名称。");
         if (source.Creator != "ETS5" || !Version.TryParse(source.ToolVersion, out var version) ||
             version.Major != 5 || version.Minor != 7 ||
@@ -65,7 +66,7 @@ public sealed class EtsImport
             throw new InvalidDataException("工具版本缺失、冲突或未支持。仅接受 ETS5 5.7 系列、Schema 20。");
         progress?.Report(88);
         var origin = guid == "" ? "目录-" + source.ProjectId : "Guid-" + guid;
-        var builder = new Converter(source, site, token);
+        var builder = new Converter(source, site, token, evidence);
         var data = builder.ConvertProject(origin);
         progress?.Report(98);
         token.ThrowIfCancellationRequested();
@@ -81,14 +82,16 @@ public sealed class EtsImport
         return value.Trim();
     }
 
-    private sealed class Converter(EtsFile file, XElement site, CancellationToken token)
+    private sealed class Converter(EtsFile file, XElement site, CancellationToken token, ImportEvidence evidence)
     {
         private readonly XNamespace ns = site.Name.Namespace;
         private readonly List<Node> nodes = [];
         private readonly List<SourceLink> links = [];
         private readonly Dictionary<string, Node> targets = [];
         private readonly StringBuilder details = new(), issues = new();
-        private readonly HashSet<string> incompatible = [];
+        private readonly Dictionary<string,string> incompatible = [], omittedDevices = [];
+        private readonly Dictionary<string,string> groupIds = SourceScope.Index(file.Installation, file.Groups.Select(g => g.Id), "GA-");
+        private int keptPositions, uniqueEdges, duplicateEdges;
         private readonly Dictionary<(string,string),string> instanceWidths = [];
         private int warnings, omitted, convertedObjects, generated;
         private static string Id(XElement e) => Field(e, "Id");
@@ -149,8 +152,14 @@ public sealed class EtsImport
                 string tag = e.Name.LocalName;
                 if (tag == "Locations" && (e.Parent != site || site.Elements(ns+"Locations").Skip(1).Any()))
                     throw new InvalidDataException("位置容器重复或层次错误。");
+                if (tag == "ComObjectInstanceRef" && Id(e).StartsWith("P-", StringComparison.OrdinalIgnoreCase) &&
+                    !Id(e).StartsWith(file.Installation + "_", StringComparison.Ordinal))
+                    throw new InvalidDataException($"对象实例 {Id(e)} 不属于作用域 {file.Installation}。");
                 if (tag is "Area" or "Line" or "Space" or "GroupRange" or "GroupAddress" or "DeviceInstance")
                 {
+                    if (Id(e).StartsWith("P-", StringComparison.OrdinalIgnoreCase) &&
+                        !Id(e).StartsWith(file.Installation + "_", StringComparison.Ordinal))
+                        throw new InvalidDataException($"来源作用域 {file.Installation} 与 {Id(e)} 不符。");
                     if (Id(e) != "" && !ids.Add(Id(e))) throw new InvalidDataException($"来源标识冲突 {Id(e)}。");
                     if (Id(e) == "") Warn($"{tag} {Field(e,"Name")} 未提供标识，按结构位置核对，不用于跨工程匹配。");
                 }
@@ -183,7 +192,11 @@ public sealed class EtsImport
             int Count(params Kind[] kinds) => nodes.Count(n => kinds.Contains(n.Kind));
             int Total(string tag) => site.Descendants(ns + tag).Count();
             int objects = file.Devices.Sum(d => d.Objects.Length);
-            int edges = file.Devices.Sum(d => d.Objects.Sum(o => o.Links.Length));
+            int positions = Total("DeviceInstanceRef");
+            int sourceNodes = Total("Space") + Total("Area") + Total("Line") + file.Devices.Length + file.Groups.Length + Total("GroupRange");
+            int missing = sourceNodes - (nodes.Count - generated) + objects - convertedObjects +
+                uniqueEdges - links.Count + positions - keptPositions;
+            if (missing != omitted) throw new InvalidDataException("来源与转换计数不平衡，拒绝提交。");
             return $"""
                 ETS 工程导入预览 · 部分支持 · 仅新建独立工程
                 {file.Source}  {file.Name}  {file.ProjectId}  {origin}  安装 {file.Installation}
@@ -193,8 +206,9 @@ public sealed class EtsImport
                 已转换 / 来源
                 建筑及空间 {Count(Kind.建筑,Kind.楼层,Kind.房间,Kind.空间)}/{Total("Space")}   区域 {Count(Kind.区域)}/{Total("Area")}   线路 {Count(Kind.线路)}/{Total("Line")}
                 设备 {Count(Kind.设备)}/{file.Devices.Length}   组地址 {Count(Kind.组地址)}/{file.Groups.Length}   原组层级 {Count(Kind.主组,Kind.中组)-generated}/{Total("GroupRange")}
-                静态对象 {convertedObjects}/{objects}   关联 {links.Count}/{edges}
-                未转换 {omitted} 项（含对象、关联及结构）   异常与提示共 {warnings} 项
+                来源节点 {nodes.Count-generated}/{sourceNodes}   静态对象 {convertedObjects}/{objects}   关联 {links.Count}/{uniqueEdges}   位置 {keptPositions}/{positions}
+                未转换 {omitted} 项（节点、对象、去重关联、位置）   重复关联 {duplicateEdges} 次   其他提示 {warnings-omitted} 项
+                线路、产品和应用按设备列明；对象归属随对象计数，不重复累加。
                 不导入参数、程序、附件、安全配置、介质设置及其他未列字段。来源名称去除首尾空白。
                 保留原件。确认后将本记录保存至新工程旁的 .import.txt，仅供本地核对。
                 ── 差异与可能损失 ──
@@ -208,6 +222,7 @@ public sealed class EtsImport
         {
             var locations = new Dictionary<string, Guid>();
             var devices = file.Devices.ToDictionary(d => d.Id);
+            var deviceIds = SourceScope.Index(file.Installation, devices.Keys, "DI-");
             foreach (var s in site.Descendants(ns + "Space"))
             {
                 string type = Field(s, "Type");
@@ -227,15 +242,20 @@ public sealed class EtsImport
                 }
                 Add(kind!.Value, Id(s), Field(s,"Name"), mapped?.Id ?? default);
             }
+            var positions = new List<(string Device, string Target, string Problem)>();
+            var positionKeys = new HashSet<(XElement Space, string Device)>();
             foreach (var r in site.Descendants(ns + "DeviceInstanceRef"))
             {
-                string id = Field(r,"RefId");
-                if (id.StartsWith("DI-",StringComparison.Ordinal)) id = file.Installation + "_" + id;
-                if (!devices.ContainsKey(id) || r.Parent?.Name != ns + "Space" ||
-                    targets.GetValueOrDefault(Id(r.Parent)) is not { Kind: Kind.房间 or Kind.空间 } room)
-                    Skip($"设备位置 {id} → {Id(r.Parent!)} 悬空或级别不支持。");
-                else if (!locations.TryAdd(id, room.Id))
-                    throw new InvalidDataException($"设备 {id} 有重复或冲突位置。");
+                string raw = Field(r,"RefId");
+                var key = SourceScope.Key(file.Installation, raw, "DI-");
+                string? id = deviceIds.GetValueOrDefault(key ?? "");
+                var space = r.Parent!;
+                var room = space.Name == ns + "Space" ? targets.GetValueOrDefault(Id(space)) : null;
+                string problem = key == null ? $"引用不属于作用域 {file.Installation}" :
+                    id == null ? "设备引用悬空" : room?.Kind is not (Kind.房间 or Kind.空间) ? "目标空间未转换或级别不支持" : "";
+                if (!positionKeys.Add((space, key ?? raw)) || problem == "" && !locations.TryAdd(id!,room!.Id))
+                    throw new InvalidDataException($"设备 {id ?? raw} 有重复或冲突位置。");
+                positions.Add((id ?? raw, $"{Id(space)} {Field(space,"Name")} 原引用 {raw}", problem));
             }
             foreach (var area in site.Elements(ns + "Topology").Elements(ns + "Area"))
             {
@@ -247,38 +267,55 @@ public sealed class EtsImport
                     foreach (var xml in line.Elements(ns + "DeviceInstance"))
                     {
                         var d = devices[Id(xml)];
-                        var type = Field(xml, "Type");
-                        var address = d.Address;
-                        if (address == null || (address & 255) == 0 || type is not ("" or "Device") ||
-                            Field(xml,"IsCoupler") is "true" or "1" || Field(xml,"IsInterface") is "true" or "1")
+                        string problem = ImportEvidence.DeviceProblem(xml, d.Address);
+                        if (problem != "")
                         {
-                            Skip($"设备 {d.Id} {d.Name} {d.ProductId} {type} {address} 缺少地址或耦合器、接口、特殊类型。");
+                            OmitDevice(d, problem, Id(line));
                             continue;
                         }
-                        if (Number(xml) != (address.Value & 255) || (address >> 8) != (a.Number << 4 | l.Number))
+                        if (Number(xml) != (d.Address & 255) || (d.Address >> 8) != (a.Number << 4 | l.Number))
                             throw new InvalidDataException($"设备 {d.Id} 线路归属冲突。");
                         Add(Kind.设备, d.Id, d.Name, l.Id, Number(xml), locations.GetValueOrDefault(d.Id), d.ProductId);
+                        Append(details, $"设备线路 {d.Id} → {Id(line)} 对应 {l.Id}，物理地址 {a.Number}.{l.Number}.{Number(xml)}");
                         var product = file.Products.GetValueOrDefault(d.ProductId);
                         var pair = file.Assignments.GetValueOrDefault(d.AssignmentId);
                         var app = file.Programs.GetValueOrDefault(pair?.Application ?? "");
-                        if (product == null || pair?.Hardware != product.Hardware || app?.Manufacturer != product.Manufacturer ||
-                            string.IsNullOrEmpty(app?.Version))
-                            Warn($"{d.Id} 产品或应用版本不完整，型号栏仅保留来源引用。");
-                        string version = Field(xml,"ApplicationVersion");
-                        string appId = Field(xml,"ApplicationProgramRefId");
-                        if (version != "" && version != app?.Version || appId != "" && appId != app?.Id)
+                        string reason = evidence.Verify(d, xml, product, pair, app);
+                        if (reason != "")
                         {
-                            incompatible.Add(d.Id);
-                            Warn($"{d.Id} 来源应用 {appId} 版本 {version} 不匹配。");
+                            incompatible.Add(d.Id,reason);
+                            Warn($"{d.Id} {reason}，不建立可信静态关联。");
                         }
                         foreach (var (instance,element) in d.Objects.Zip(xml.Elements(ns+"ComObjectInstanceRefs").Elements(ns+"ComObjectInstanceRef")))
                             instanceWidths.Add((d.Id,instance.Id),Field(element,"ObjectSize"));
-                        Append(details, $"{d.Id} {a.Number}.{l.Number}.{Number(xml)} 厂家 {product?.Manufacturer} 型号 {product?.Model} 硬件版 {product?.Version} 硬件关联 {d.AssignmentId} 应用 {pair?.Application} 版本 {app?.Version}");
+                        Append(details, $"设备产品 {d.Id} → {d.ProductId} 型号栏仅保留引用，厂家 {product?.Manufacturer} 型号 {product?.Model} 硬件版 {product?.Version}");
                     }
                 }
             }
-            foreach (var d in site.Descendants(ns + "UnassignedDevices").Elements(ns + "DeviceInstance"))
-                Skip($"未分配设备 {Id(d)} {Field(d,"Name")} {Field(d,"ProductRefId")} 无线路。");
+            foreach (var xml in site.Descendants(ns + "UnassignedDevices").Elements(ns + "DeviceInstance"))
+                OmitDevice(devices[Id(xml)], "未分配线路", "");
+
+            foreach (var (id, target, cause) in positions)
+            {
+                string reason = cause;
+                if (omittedDevices.TryGetValue(id, out var deviceReason))
+                    reason = cause == "" ? deviceReason : $"{cause}，{deviceReason}";
+                string relation = $"设备位置 {id} → {target}";
+                if (reason != "") Skip($"{relation}，{reason}");
+                else
+                {
+                    keptPositions++;
+                    Append(details, $"{relation} 对应 {targets[id].Id} → {locations[id]}");
+                }
+            }
+        }
+
+        private void OmitDevice(Device d, string reason, string line)
+        {
+            omittedDevices.Add(d.Id,reason);
+            Skip($"设备 {d.Id} {d.Name} 地址 {d.Address}，{reason}。");
+            Append(details, $"设备线路 {d.Id} → {line} 未保留，{reason}");
+            Append(details, $"设备产品 {d.Id} → {d.ProductId} 未保留，{reason}");
         }
 
         private void Groups()
@@ -350,30 +387,46 @@ public sealed class EtsImport
             var warnings = new List<string>();
             var bindings = Associations.Resolve(file,null,warnings,token);
             foreach (var warning in warnings) Warn(warning);
+            var retained = new HashSet<string>();
             foreach (var b in bindings)
             {
                 var obj = b.Instance;
                 var device = targets.GetValueOrDefault(b.DeviceId);
                 var app = file.Programs.GetValueOrDefault(b.Application);
                 var def = app?.Definitions.GetValueOrDefault(b.DefinitionId);
-                var reference = app?.References.GetValueOrDefault(obj.Reference) ??
-                    app?.References.GetValueOrDefault(b.Application + "_" + obj.Reference);
+                var reference = b.Resolved;
                 string label = $"{b.DeviceId}/{obj.Id}";
                 string type = Associations.Normalize(b.Dpt);
                 int bits = type switch { "1.001" => 1, "5.001" or "5.010" => 8, _ => 0 };
                 Append(details, $"对象 {label} 引用 {obj.Reference} 应用 {b.Application} v{app?.Version} 定义 {b.DefinitionId} DPT {obj.Dpt}/{reference?.Dpt}/{def?.Dpt} 位宽 {reference?.Size}/{def?.Size}");
                 string instanceSize = instanceWidths.GetValueOrDefault((b.DeviceId,obj.Id)) ?? "";
                 if (instanceSize != "") Append(details, $"实例 {label} 位宽 {instanceSize}");
-                string reason = incompatible.Contains(b.DeviceId) ? "应用版本不匹配" : device == null ? "设备未转换" :
+                string reason = omittedDevices.TryGetValue(b.DeviceId,out var skip) ? skip :
+                    incompatible.TryGetValue(b.DeviceId,out var problem) ? problem : b.Conflict != "" ? b.Conflict :
+                    device == null ? "设备未转换" :
                     !b.Complete || def == null || reference == null || string.IsNullOrEmpty(app?.Version) ? "定义、引用或应用版本缺失" :
                     obj.Links.Length != b.GroupIds.Length ? "重复或悬空引用" :
                     bits == 0 ? "缺失或超出静态 DPT 范围" :
                     new[] {obj.Dpt,reference.Dpt,def.Dpt}.Any(s => s != "" && Associations.Normalize(s) != type) ? "DPT 冲突" :
                     instanceSize != "" && Associations.Width(instanceSize) != bits || Associations.Width(b.Size) != bits || def.Size != "" && Associations.Width(def.Size) != bits ? "位宽冲突" : "";
                 int count = links.Count;
+                var seen = new HashSet<string>(StringComparer.Ordinal);
                 foreach (string raw in obj.Links)
                 {
-                    string key = raw.StartsWith("GA-", StringComparison.Ordinal) ? file.Installation + "_" + raw : raw;
+                    var canonical = SourceScope.Key(file.Installation,raw,"GA-");
+                    if (!seen.Add(canonical ?? raw))
+                    {
+                        duplicateEdges++;
+                        Warn($"重复关联 {label} → {raw}，按同一来源关系核算。");
+                        continue;
+                    }
+                    uniqueEdges++;
+                    if (canonical == null)
+                    {
+                        Skip($"{label} → {raw} 不属于当前作用域 {file.Installation}");
+                        continue;
+                    }
+                    string key = groupIds.GetValueOrDefault(canonical) ?? canonical;
                     var group = targets.GetValueOrDefault(key);
                     if (reason != "" || group?.Kind != Kind.组地址 || group.Dpt != type)
                     {
@@ -384,8 +437,20 @@ public sealed class EtsImport
                         obj.Reference,b.Application,app!.Version,b.DefinitionId,type,bits));
                     Append(details, $"关联 {label} → {key} 对应 {device.Id}/{obj.Id} → {group.Id} {type} {bits} bit");
                 }
-                if (links.Count == count) Skip($"对象 {label} 无可验证关联，M8 不保存独立对象。");
-                else convertedObjects++;
+                if (links.Count == count) Skip($"对象 {label} {reason} 无可验证关联，M8 不保存独立对象。");
+                else
+                {
+                    retained.Add(b.DeviceId);
+                    convertedObjects++;
+                }
+            }
+            foreach (var d in file.Devices)
+            {
+                var pair = file.Assignments.GetValueOrDefault(d.AssignmentId);
+                var app = file.Programs.GetValueOrDefault(pair?.Application ?? "");
+                string result = retained.Contains(d.Id) ? "随静态关联保留" :
+                    "未保留，" + (omittedDevices.GetValueOrDefault(d.Id) ?? incompatible.GetValueOrDefault(d.Id) ?? "无有效静态关联");
+                Append(details, $"设备应用 {d.Id} → 硬件关联 {d.AssignmentId} → {pair?.Application} 版本 {app?.Version} {result}");
             }
         }
     }

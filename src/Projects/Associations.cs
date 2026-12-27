@@ -6,6 +6,7 @@ namespace Knx.Projects;
 public sealed record Binding(string DeviceId, Instance Instance, string Application, string DefinitionId,
     string Text, string Size, string Dpt, string Evidence, ImmutableArray<string> GroupIds, bool Complete)
 {
+    internal ObjectRef? Resolved { get; init; }
     public string Conflict { get; init; } = "";
 }
 
@@ -15,7 +16,7 @@ public static class Associations
     {
         if (embedded.Manufacturer != external.Manufacturer || embedded.Id != external.Id)
             return "应用身份冲突";
-        if (embedded.Version == "" || embedded.Version != external.Version)
+        if (!ImportEvidence.Version(embedded.Version, out var a) || !ImportEvidence.Version(external.Version, out var b) || a != b)
             return "应用版本冲突或版本缺失";
         if (embedded.Definitions.Count != external.Definitions.Count ||
             embedded.References.Count != external.References.Count ||
@@ -25,18 +26,32 @@ public static class Associations
         return "";
     }
 
-    private static (ObjectRef? Reference, Definition? Definition) Lookup(EtsProgram? app, string id)
+    private static (ObjectRef? Reference, Definition? Definition, string Conflict) Lookup(EtsProgram? app, string id)
     {
-        if (app == null) return default;
-        var reference = app.References.GetValueOrDefault(id) ?? app.References.GetValueOrDefault(app.Id + "_" + id);
-        return (reference, reference == null ? null : app.Definitions.GetValueOrDefault(reference.Base));
+        if (app == null) return (null, null, "");
+        var direct = app.References.GetValueOrDefault(id);
+        string prefix = app.Id + "_";
+        // 显式长引用只查该完整 ID。局部引用同时核对直接候选与本应用展开候选。
+        var expanded = id.StartsWith(prefix, StringComparison.Ordinal) ? null :
+            app.References.GetValueOrDefault(prefix + id);
+        var reference = direct ?? expanded;
+        var definition = reference == null ? null : app.Definitions.GetValueOrDefault(reference.Base);
+        if (direct != null && expanded != null)
+        {
+            static string Describe(ObjectRef r) => $"{r.Id} → {r.Base} (DPT {r.Dpt} 位宽 {r.Size} 文本 {r.Text})";
+            string reason = direct.Base != expanded.Base ? "定义不同" : definition == null ? "无可验证定义" :
+                direct with { Id = expanded.Id } != expanded ? "同定义的覆盖字段不同" : "";
+            if (reason != "")
+                return (null, null, $"应用 {app.Id} 引用歧义，{Describe(direct)} 与 {Describe(expanded)}，{reason}");
+        }
+        return (reference, definition, "");
     }
 
     // 工程内嵌产品优先。独立产品只能整套按引用匹配，不能跨版本拼接定义。
     public static ImmutableArray<Binding> Resolve(EtsFile project, EtsFile? catalog, List<string> warnings,
         CancellationToken token)
     {
-        var groups = project.Groups.ToDictionary(g => g.Id);
+        var groups = SourceScope.Index(project.Installation, project.Groups.Select(g => g.Id), "GA-", warnings);
         var result = ImmutableArray.CreateBuilder<Binding>();
         var checkedPrograms = new Dictionary<string, string>();
         foreach (var d in project.Devices)
@@ -68,13 +83,19 @@ public static class Associations
             foreach (var o in d.Objects)
             {
                 token.ThrowIfCancellationRequested();
-                var (reference, def) = Lookup(app, o.Reference);
-                if (def == null) warnings.Add($"设备 {d.Id} 对象 {o.Reference} 缺少定义。");
+                var (reference, def, ambiguity) = Lookup(app, o.Reference);
+                string problem = ambiguity == "" ? conflict : ambiguity;
+                if (app != null && problem == "" && !ImportEvidence.Version(app.Version, out _))
+                    problem = $"应用 {app.Id} 版本缺失或非法";
+                if (SourceScope.Key(project.Installation,d.Id,"DI-") == null)
+                    problem = $"设备 {d.Id} 不属于当前作用域 {project.Installation}";
+                if (problem != "" && problem != conflict) warnings.Add($"设备 {d.Id} 对象 {o.Reference} 的{problem}。");
+                if (problem == "" && def == null) warnings.Add($"设备 {d.Id} 对象 {o.Reference} 缺少定义。");
                 var links = ImmutableArray.CreateBuilder<string>();
                 foreach (var raw in o.Links)
                 {
-                    string id = raw.StartsWith("GA-", StringComparison.Ordinal) ? project.Installation + "_" + raw : raw;
-                    if (groups.ContainsKey(id)) links.Add(id);
+                    var key = SourceScope.Key(project.Installation, raw, "GA-");
+                    if (key != null && groups.TryGetValue(key, out var id)) links.Add(id);
                     else warnings.Add($"对象 {o.Reference} 未找到组地址 {raw}。");
                 }
                 string First(params string?[] values) => values.FirstOrDefault(s => !string.IsNullOrEmpty(s)) ?? "";
@@ -90,7 +111,7 @@ public static class Associations
                 }
                 result.Add(new(d.Id, o, app?.Id ?? "", def?.Id ?? "", First(o.Text, reference?.Text, def?.Name),
                     First(reference?.Size, def?.Size), dpt, evidence,
-                    links.Distinct().ToImmutableArray(), def != null && conflict == "") { Conflict = conflict });
+                    links.Distinct().ToImmutableArray(), def != null && problem == "") { Conflict = problem, Resolved = reference });
             }
         }
         return result.ToImmutable();
