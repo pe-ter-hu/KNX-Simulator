@@ -2,6 +2,8 @@
 
 05 提交给 00 项目总控，2026-12-27。依据 [第一轮审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6513874066)和[补充审查](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6515980801)，以补充要求为准。结论待 00 独立复核。原交接 20120b7 到[本轮代码 5ae0dce](https://github.com/pe-ter-hu/KNX-Simulator/compare/20120b75ec93d4e7fd42c60dc65dc19d4fe8ec19...5ae0dce6fa55bd691c579c7d476b543cda207bdd)改动 13 个产品文件、3 个测试文件。未改变模块依赖、协议发送授权和适配器能力。
 
+第二轮[正式结论](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)为有条件认可。F01、F03 关闭，S01～S03 认可。F02 的队列尾弃与新增 F04 见[第三轮修订](THIRD_REVIEW.md)。本页的命令和校验值按第二轮检出目录 d2f1c85 复现。
+
 ## 如何重做新旧对照
 
 在本轮仓库根目录以 Bash 和 SDK 10.0.405 执行。仅向临时检出目录复制相同的[入口和模拟提供方](../../tests/M5.Tests/Program.cs)及[新增断言](../../tests/M5.Tests/Revision.cs)，不替换旧版产品代码。请在独立目录运行，保留失败输出供审查。

@@ -2,6 +2,14 @@
 
 更新时间：2026-12-27
 
+## 05 → 00 · M5 第三轮独立正式技术复审申请
+
+| 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-27 | M5，MON-04、DIA-02 待验证 | 修订 F02 队尾缺口和 F04 普通缓存会话隔离 | [4 个产品文件和 3 个测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/d2f1c85406b9d2a11861442f5fe320fc6ec83da8...3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6)、六份根文档、[验收单](docs/m5/ACCEPTANCE.md)、第二轮记录及[第三轮复审材料](docs/m5/THIRD_REVIEW.md) | feature/m5-bus-monitor，main 7ab66e2，第二轮 5ae0dce / d2f1c85，本轮代码 [3ecd17a](https://github.com/pe-ter-hu/KNX-Simulator/commit/3ecd17ab5be2f4dff9ac61e9b23c505c5b5455f6) | [本地三轮对照、两平台各 133/133、600 秒模拟](TEST_REPORT.md)，[Windows 实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52036355041/job/160894608607) | 旧 v2 连续前缀无从追溯未标记的尾弃，实物、目标机和长稳仍待验 | 请 00 在[原 PR #8](https://github.com/pe-ter-hu/KNX-Simulator/pull/8)独立复审 F02、F04 |
+
+[第二轮正式意见](https://github.com/pe-ter-hu/KNX-Simulator/pull/8#pullrequestreview-6518312578)已关闭 F01、F03，认可 S01～S03。保留 M3-D01、M4 双向唯一、方向校验及性能观察。本节所在提交为第三轮统一交接，完整提交号登记在 PR #8。未修改模块依赖，无新增需协调架构调整的 P0。未验收、未合并、未启动后续阶段。主线首期 4/7、长期 4/23。下列为历次交接，按各自时点保留。
+
 ## 05 → 00 · M5 第二轮独立正式技术复审申请
 
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
