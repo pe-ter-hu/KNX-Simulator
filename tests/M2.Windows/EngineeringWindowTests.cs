@@ -21,6 +21,7 @@ internal static partial class Program
         layout();
         var view = window.OwnedWindows.OfType<EngineeringWindow>().Single();
         var vm = shell.Manager;
+        var review = vm.Confirm;
         bool confirm = true;
         vm.Confirm = message => message.Length > 0 && confirm;
         vm.Pick = _ => Path.Combine(dir.FullName, "住宅.knxwork");
@@ -86,6 +87,82 @@ internal static partial class Program
                 && workspace.Projects.Current.Index!.Candidates(2563) == "1.001" && workspace.Tx == 0, vm.Details);
             Snapshot(view, "M8-Engineering");
             Console.WriteLine("通过  M8 WPF 入口、空间、拓扑、设备位置、组址、拒绝、改址、撤销及保存重开");
+            var editor = workspace.Projects.Editor;
+            var device = editor.Current!.Data.Nodes.Single(n => n.Kind == Kind.设备);
+            var first = device.Location;
+            Add(Kind.房间, "客厅");
+            var second = vm.Selected!.Id;
+            string Key(Guid id) => "[" + id.ToString("N")[..8] + "]";
+            Guid Actual() => editor.Current!.Get(device.Id).Location;
+            void SelectDevice()
+            {
+                list.SelectedItem = vm.Rows.Single(r => r.Id == device.Id);
+                layout();
+            }
+            SelectDevice();
+            ((ComboBox)view.FindName("TypePicker")).SelectedItem = Kind.空间;
+            Press("AddNode");
+            var parents = (ComboBox)view.FindName("ParentPicker");
+            Check(parents.SelectedIndex == -1 && parents.Items.Count == 2 &&
+                parents.Items.Cast<Choice>().All(r => r.Label.Contains(Key(r.Id))), "同名上级不得默认选择第一项");
+            Press("DropDraft");
+            SelectDevice();
+            Press("EditNode");
+            var picker = (ComboBox)view.FindName("RoomPicker");
+            Check(((Choice)picker.SelectedItem).Id == first &&
+                picker.Items.Cast<Choice>().Count(c => c.Label.Contains("客厅") && c.Label.Contains(Key(c.Id))) == 2,
+                "同名位置按标识区分");
+            picker.SelectedItem = vm.Locations.Single(r => r.Id == second);
+            layout();
+            Snapshot(view, "M8-RoomSelection");
+
+            // 进入实际模态确认窗口，读取用户所见的差异，先取消再按确认按钮。
+            var injected = vm.Confirm;
+            vm.Confirm = review;
+            void ReviewMove(bool accept)
+            {
+                string? text = null;
+                var inspect = view.Dispatcher.InvokeAsync(() =>
+                {
+                    var dialog = view.OwnedWindows.OfType<Window>().Single();
+                    try
+                    {
+                        dialog.UpdateLayout();
+                        var panel = (DockPanel)dialog.Content;
+                        text = panel.Children.OfType<TextBox>().Single().Text;
+                        if (!accept) Snapshot(dialog, "M8-RoomPreview");
+                        if (accept)
+                            panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>()
+                                .Single(b => Equals(b.Content, "确认")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    finally { if (dialog.IsVisible) dialog.DialogResult = false; }
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                Press("ApplyDraft");
+                Check(inspect.Task.IsCompletedSuccessfully && text != null &&
+                    text.Contains(Key(first)) && text.Contains(Key(second)) &&
+                    text.IndexOf(Key(first), StringComparison.Ordinal) < text.IndexOf(Key(second), StringComparison.Ordinal),
+                    "变更窗口须显示原位置和目标标识 " + text + vm.Status);
+            }
+            ReviewMove(false);
+            Check(vm.Editing && Actual() == first, "取消同名移动");
+            ReviewMove(true);
+            Check(!vm.Editing && Actual() == second, "确认同名移动");
+            vm.Confirm = injected;
+            Press("UndoEdit");
+            Check(Actual() == first, "撤销同名移动");
+            SelectDevice();
+            Press("EditNode");
+            picker.SelectedItem = vm.Locations.Single(r => r.Id == second);
+            layout();
+            Press("ApplyDraft");
+            await FileCommand("SaveFile");
+            await FileCommand("SaveFile");
+            await FileCommand("CloseFile");
+            await FileCommand("OpenFile");
+            SelectDevice();
+            Check(Actual() == second && vm.Details.Contains(Key(second)) && workspace.Tx == 0, "重开后位置与标识一致");
+            Snapshot(view, "M8-RoomReopen");
+            Console.WriteLine("通过  M8 同名上级与位置选择、实际差异弹窗、取消、确认、撤销、重复保存及重开");
             await FileCommand("CloseFile");
         }
         finally { view.Close(); await shell.CloseAsync(); dir.Delete(true); }

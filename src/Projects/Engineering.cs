@@ -12,6 +12,17 @@ public sealed record Node(Guid Id, Kind Kind, string Name,
     [property: JsonRequired] Guid Location = default, [property: JsonRequired] string Model = "",
     [property: JsonRequired] string Dpt = "")
 {
+    // with 保留内存来源。令牌只用于判定编辑来源，不参与文件格式、值比较或持久身份。
+    private object? Origin { get; init; }
+    [JsonIgnore] public bool IsBound => Origin != null;
+    public Node BindCopy() => this with { Origin = new object() };
+    public bool IsEditOf(Node current) => Id == current.Id && IsBound && ReferenceEquals(Origin, current.Origin);
+
+    private (Guid, Kind, string, Guid, int, Guid, string, string) Values =>
+        (Id, Kind, Name, Parent, Number, Location, Model, Dpt);
+    public bool Equals(Node? other) => other != null && Values.Equals(other.Values);
+    public override int GetHashCode() => Values.GetHashCode();
+
     public static Kind? ParentKind(Kind kind) => kind switch
     {
         Kind.楼层 => Kind.建筑, Kind.房间 => Kind.楼层, Kind.空间 => Kind.房间,
@@ -42,11 +53,25 @@ public sealed class CheckedProject
     public Node Get(Guid id) => _nodes.TryGetValue(id, out var n) ? n :
         throw new InvalidDataException($"引用对象不存在 {id}。");
 
+    private readonly HashSet<string> _collisions = new(StringComparer.Ordinal);
+    private static string Prefix(Node n) => n.Id.ToString("N")[..8];
+    private string Tag(Node n)
+    {
+        string key = Prefix(n);
+        return "[" + (_collisions.Contains(key) ? n.Id.ToString("N") : key) + "]";
+    }
+
     private static void Field(string value, bool optional = false)
     {
         if (value == null || value.Length > 512 || value.Any(char.IsControl) ||
             value != value.Trim() || (!optional && value == ""))
             throw new InvalidDataException("字段为空、过长、含控制符或首尾空白。");
+        for (int i = 0; i < value.Length; i++)
+        {
+            if (!char.IsSurrogate(value[i])) continue;
+            if (!char.IsSurrogatePair(value, i)) throw new InvalidDataException("字段含未配对的 UTF-16 代理项。");
+            i++;
+        }
     }
 
     public CheckedProject(Engineering data)
@@ -61,6 +86,12 @@ public sealed class CheckedProject
             if (n == null || n.Id == Guid.Empty || n.Id == data.Id || !_nodes.TryAdd(n.Id, n))
                 throw new InvalidDataException("工程对象标识缺失或重复。");
 
+        var prefixes = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var n in data.Nodes)
+        {
+            string key = Prefix(n);
+            if (!prefixes.Add(key)) _collisions.Add(key);
+        }
         var used = new Dictionary<(Guid, Kind, int), string>();
         foreach (var n in data.Nodes)
         {
@@ -149,16 +180,19 @@ public sealed class CheckedProject
             string sep = n.Kind == Kind.设备 ? "." : "/";
             number = $"{Get(p.Parent).Number}{sep}{p.Number}{sep}{n.Number}";
         }
-        string where = n.Location == Guid.Empty ? "" : " @ " + PathOf(Get(n.Location));
-        return $"{n.Kind} {number}  {PathOf(n)} {n.Model}{n.Dpt}{where}".TrimEnd();
+        string where = n.Location == Guid.Empty ? "" : " @ " + LocationLabel(Get(n.Location));
+        string parent = n.Parent == Guid.Empty ? "" : $"  上级 {Tag(Get(n.Parent))}";
+        return $"{Tag(n)} {n.Kind} {number}  {PathOf(n)} {n.Model}{n.Dpt}{where}{parent}".TrimEnd();
     }
+
+    public string LocationLabel(Node n) => $"{Tag(n)} {PathOf(n)}";
 
     public string References(Guid id)
     {
-        var direct = Data.Nodes.Where(n => n.Parent == id || n.Location == id).Select(n => n.Name);
+        var direct = Data.Nodes.Where(n => n.Parent == id || n.Location == id).Select(Label);
         var links = Data.Links.Where(l => l.Device == id || l.Group == id)
-            .Select(l => $"{Get(l.Device).Name} · {l.Object} → {Get(l.Group).Name} ({l.Type})");
+            .Select(l => $"{Label(Get(l.Device))} · {l.Object} → {Label(Get(l.Group))} ({l.Type})");
         var all = direct.Concat(links).ToArray();
-        return $"直接引用 {all.Length} 项 " + string.Join("、", all.Take(8));
+        return $"{Tag(Get(id))} 直接引用 {all.Length} 项 " + string.Join("、", all.Take(8));
     }
 }

@@ -14,8 +14,22 @@ public static class ProjectStore
     {
         AllowDuplicateProperties = false, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
         RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true, MaxDepth = 16,
-        Converters = { new JsonStringEnumConverter<Kind>(null, false) }
+        Converters = { new KindConverter() }
     };
+    // 默认枚举转换器会合并逗号分隔的名称。两个版本只允许单一正式名称。
+    private sealed class KindConverter : JsonConverter<Kind>
+    {
+        private static readonly Dictionary<string, Kind> Names =
+            Enum.GetValues<Kind>().ToDictionary(k => k.ToString(), StringComparer.Ordinal);
+
+        public override Kind Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
+            reader.TokenType == JsonTokenType.String && Names.TryGetValue(reader.GetString()!, out var kind)
+                ? kind : throw new JsonException("非法工程对象类型。");
+
+        public override void Write(Utf8JsonWriter writer, Kind value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(Enum.GetName(value) ?? throw new JsonException("未知工程对象类型。"));
+    }
+
     private sealed record Envelope(int Version, string Digest, JsonElement Project);
     private sealed record Legacy(Guid Id, long Revision, string Name, ImmutableArray<Node> Nodes,
         ImmutableArray<SourceLink> Links);
@@ -117,12 +131,26 @@ public static class ProjectStore
                 if (prior.Stamp != expected || prior.Data.Id != data.Id)
                     throw new IOException("原工程已被修改，请另存为或重新打开。");
                 string backup = path + ".bak";
+                if (Directory.Exists(backup)) throw new IOException("上版备份路径已被目录占用。");
                 if (File.Exists(backup))
                 {
                     var previous = Decode(Bytes(backup));
                     if (previous.Data.Id != prior.Data.Id || previous.Data.Revision > prior.Data.Revision ||
                         previous.Data.Revision == prior.Data.Revision && previous.Stamp != prior.Stamp && !previous.Migrated)
                         throw new IOException("已有备份不属于当前工程历史，请先保留备份并另存。");
+                }
+                if (prior.Migrated)
+                {
+                    if (Hash(Bytes(path + ".v1.bak")) != prior.Stamp)
+                        throw new IOException("迁移备份已被修改，请核对原件。");
+                }
+                else if (prior.Data.Name == data.Name && prior.Data.Notes == data.Notes &&
+                    prior.Data.Nodes.SequenceEqual(data.Nodes) && prior.Data.Links.SequenceEqual(data.Links))
+                {
+                    // 校验全部通过后，重复保存保留原件。撤销后仅修订号变化也不轮换备份。
+                    if (prior.Data.Revision == data.Revision) stamp = prior.Stamp;
+                    else File.Replace(tmp, path, null);
+                    return;
                 }
                 File.Replace(tmp, path, backup);
             }

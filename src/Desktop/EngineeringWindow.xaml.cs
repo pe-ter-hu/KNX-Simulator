@@ -41,7 +41,7 @@ public partial class EngineeringWindow : Window
     {
         var dialog = new Window { Owner = this, Title = "核对工程变更", Width = 610, Height = 430,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        var panel = new DockPanel { Margin = new Thickness(16) };
+        var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         var ok = new Button { Content = "确认", Style = (Style)FindResource("Primary") };
         ok.Click += (_, _) => dialog.DialogResult = true;

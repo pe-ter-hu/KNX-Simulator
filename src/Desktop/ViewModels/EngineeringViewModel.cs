@@ -4,13 +4,19 @@ using System.Globalization;
 
 namespace Knx.ViewModels;
 
-public sealed record Choice(Guid Id, string Label);
+public sealed class Choice(Guid id, string label)
+{
+    public Guid Id => id;
+    public string Label => label;
+}
 
 public sealed class EngineeringViewModel : Bindable
 {
     private readonly ProjectEditor _editor;
     private readonly Action _refresh;
     private Node? _draft;
+    private CheckedProject? _displayed;
+    private Node SelectedNode => _displayed!.Get(Selected!.Id);
     private bool _adding;
     public Func<string, bool> Confirm { get; set; } = _ => false;
     public Func<string, string?> Pick { get; set; } = _ => null;
@@ -90,10 +96,10 @@ public sealed class EngineeringViewModel : Bindable
         Close = FileAction("关闭");
         Info = new(() => Begin(null, false));
         Add = new(() => Begin(new(Guid.NewGuid(), NewKind, "", Number: NewKind == Kind.设备 ? 1 : 0), true));
-        Edit = new(() => Begin(editor.Current!.Get(Selected!.Id), false));
-        Delete = new(() => Change(() => editor.Delete(Selected!.Id)));
-        Match = new(() => Change(() => editor.Match(Selected!.Id)));
-        Detach = new(() => Change(() => editor.Detach(Selected!.Id)));
+        Edit = new(() => Begin(SelectedNode, false));
+        Delete = new(() => Change(() => editor.Delete(SelectedNode)));
+        Match = new(() => Change(() => editor.Match(SelectedNode)));
+        Detach = new(() => Change(() => editor.Detach(SelectedNode)));
         Undo = new(() => Change(editor.Undo));
         Apply = new(() => Change(Prepare));
         Cancel = new(() => { Editing = false; Status = "已取消草稿。"; Notify(""); });
@@ -142,7 +148,7 @@ public sealed class EngineeringViewModel : Bindable
 
     private void Refresh(Guid? selected)
     {
-        var p = _editor.Current;
+        var p = _displayed = _editor.Current;
         Rows = p == null ? [] : p.Data.Nodes.OrderBy(n => n.Kind).ThenBy(p.PathOf).ThenBy(n => n.Number)
             .Select(n => new Choice(n.Id, p.Label(n))).ToArray();
         Notify(nameof(Rows));
@@ -162,18 +168,24 @@ public sealed class EngineeringViewModel : Bindable
         var kind = node == null ? null : Node.ParentKind(node.Kind);
         Parents = Rows.Where(r => p.Get(r.Id).Kind == kind).ToArray();
         Notify(nameof(Parents));
-        Parent = Parents.FirstOrDefault(r => r.Id == (adding ? Selected?.Id : node?.Parent)) ?? Parents.FirstOrDefault();
+        Parent = Parents.FirstOrDefault(r => r.Id == (adding ? Selected?.Id : node?.Parent));
+        if (adding && Parents.Length == 1) Parent = Parents[0];
         Locations = [new(Guid.Empty, "未分配"), .. Rows.Where(r => p.Get(r.Id).Kind is Kind.房间 or Kind.空间)];
         Notify(nameof(Locations));
         Location = Locations.FirstOrDefault(r => r.Id == node?.Location) ?? Locations[0];
         Editing = true;
-        Status = HasParent && Parent == null ? $"请取消草稿并先建立{kind}。" : "草稿尚未应用，确认预览后才更新工程。";
+        Status = HasParent && Parent == null ? Parents.Length == 0 ? $"请取消草稿并先建立{kind}。" :
+            $"请根据标识选择上级{kind}。" : "草稿尚未应用，确认预览后才更新工程。";
         Notify("");
     }
 
     private ProjectDraft Prepare()
     {
         if (_draft == null) return _editor.Info(ObjectName.Trim(), Notes.Trim());
+        if (HasParent && !Parents.Any(r => ReferenceEquals(r, Parent)))
+            throw new InvalidDataException("请选择当前工程的上级对象。");
+        if (DeviceFields && !Locations.Any(r => ReferenceEquals(r, Location)))
+            throw new InvalidDataException("请选择当前工程的位置。");
         if (!int.TryParse(Number, NumberStyles.None, CultureInfo.InvariantCulture, out int number))
             throw new InvalidDataException("编号必须为非负整数。");
         var n = _draft with { Name = ObjectName.Trim(), Parent = Parent?.Id ?? default,
@@ -185,6 +197,9 @@ public sealed class EngineeringViewModel : Bindable
     {
         try
         {
+            if (!ReferenceEquals(_displayed, _editor.Current) ||
+                Selected != null && !Rows.Any(r => ReferenceEquals(r, Selected)))
+                throw new InvalidOperationException("选择或工程版本已过期，请刷新后重新选择。");
             var draft = prepare();
             if (!Confirm(draft.Description)) { Status = "未确认，工程保持不变。"; return; }
             _editor.Apply(draft, true);

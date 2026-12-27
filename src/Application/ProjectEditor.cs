@@ -39,7 +39,7 @@ public sealed class ProjectEditor
         {
             ushort address = p.Address(n);
             var links = refs[n.Id];
-            var summary = string.Join("、", links.Take(4).Select(l => $"{p.Get(l.Device).Name}/{l.Object}"));
+            var summary = string.Join("、", links.Take(4).Select(l => $"{p.Label(p.Get(l.Device))}/{l.Object}"));
             if (summary.Length > 480) summary = summary[..(char.IsHighSurrogate(summary[479]) ? 479 : 480)] + "…";
             if (links.Count() > 4) summary += $" 等 {links.Count()} 项";
             details.Add(address, new(summary, links.Any() ? "工程与 M6 静态对象" : "工程组地址", "",
@@ -49,9 +49,21 @@ public sealed class ProjectEditor
             groups.ToDictionary(p.Address, n => n.Dpt), data.Name, details);
     }
 
+    // 换工程、重开及撤销均构成新的编辑上下文，即使 ID 和内容与过去完全相同。
+    private static Engineering Rebind(Engineering data) =>
+        data with { Nodes = [.. data.Nodes.Select(n => n.BindCopy())] };
+
+    private Node RequireCurrent(Node candidate)
+    {
+        var current = Active.Get(candidate.Id);
+        if (!candidate.IsEditOf(current))
+            throw new InvalidOperationException("对象来源不符或版本已过期，请从当前工程重新选择。");
+        return current;
+    }
+
     private void Reset(Engineering? data, string? path, string? stamp, bool dirty)
     {
-        var next = data == null ? null : new CheckedProject(data);
+        var next = data == null ? null : new CheckedProject(Rebind(data));
         _session.SwitchEditor(next == null ? null : BuildIndex(next));
         Current = next;
         FileName = path;
@@ -116,11 +128,11 @@ public sealed class ProjectEditor
         {
             if (!remaining.Remove(n.Id, out var updated)) lines.Add("删除 " + before.Label(n));
             else if (n != updated || before.Label(n) != after.Label(updated))
-                lines.Add($"{before.Label(n)} → {after.Label(updated)}  [{n.Id:N}]");
+                lines.Add($"{before.Label(n)} → {after.Label(updated)}");
         }
         foreach (var n in remaining.Values) lines.Add("新增 " + after.Label(n));
         static string Describe(CheckedProject p, SourceLink l) =>
-            $"{p.Get(l.Device).Name}/{l.Object} → {p.Label(p.Get(l.Group))} · {l.SourceDevice}/{l.SourceGroup}";
+            $"{p.Label(p.Get(l.Device))}/{l.Object} → {p.Label(p.Get(l.Group))} · {l.SourceDevice}/{l.SourceGroup}";
         foreach (var l in Data.Links.Except(next.Links)) lines.Add("解除 " + Describe(before, l));
         foreach (var l in next.Links.Except(Data.Links)) lines.Add("映射 " + Describe(after, l));
         if (lines.Count == 0) throw new InvalidOperationException("没有变化。");
@@ -128,36 +140,46 @@ public sealed class ProjectEditor
     }
 
     public ProjectDraft Info(string name, string notes) => Preview(Data with { Name = name, Notes = notes }, "工程信息");
-    public ProjectDraft Add(Node node) => Preview(Data with { Nodes = Data.Nodes.Add(node) }, "新增");
+    public ProjectDraft Add(Node node)
+    {
+        if (node.IsBound) throw new InvalidOperationException("新增须使用独立的新对象。");
+        return Preview(Data with { Nodes = Data.Nodes.Add(node.BindCopy()) }, "新增");
+    }
     public ProjectDraft Edit(Node node)
     {
-        var old = Active.Get(node.Id);
+        var old = RequireCurrent(node);
         if (old.Kind != node.Kind) throw new InvalidDataException("不能改变对象种类。");
         bool replace = old.Model != node.Model;
         if (replace && Data.Links.Any(l => l.Device == node.Id))
             throw new InvalidDataException("无法证明新型号兼容。请核对并先解除来源关联。" + Active.References(node.Id));
-        return Preview(Data with { Nodes = Data.Nodes.Replace(old, node) },
+        return Preview(Data with { Nodes = Data.Nodes.Replace(old, node.BindCopy()) },
             (replace ? "替换型号，保留实例 ID 和位置引用" : "编辑") + " · " + Active.References(node.Id));
     }
 
-    public ProjectDraft Delete(Guid id)
+    public ProjectDraft Delete(Node node)
     {
-        var n = Active.Get(id);
+        var n = RequireCurrent(node);
+        Guid id = n.Id;
         if (Data.Nodes.Any(x => x.Parent == id || x.Location == id) ||
             Data.Links.Any(l => l.Device == id || l.Group == id))
             throw new InvalidDataException("请先移动子项或解除关联。" + Active.References(id));
         return Preview(Data with { Nodes = Data.Nodes.Remove(n) }, "删除");
     }
 
-    public ProjectDraft Detach(Guid device) => Preview(Data with
-        { Links = Data.Links.RemoveAll(l => l.Device == device) }, "解除该设备的全部静态来源关联");
+    public ProjectDraft Detach(Node node)
+    {
+        var device = RequireCurrent(node);
+        return Preview(Data with { Links = Data.Links.RemoveAll(l => l.Device == device.Id) },
+            "解除该设备的全部静态来源关联");
+    }
 
     // 只核对用户选择的一台设备，绝不自动创建或转换 ETS 工程对象。
-    public ProjectDraft Match(Guid id)
+    public ProjectDraft Match(Node node)
     {
         var source = _session.Source;
         var file = source.Project ?? throw new InvalidOperationException("请在新建或打开工程前加载 M6 只读来源。");
-        var n = Active.Get(id);
+        var n = RequireCurrent(node);
+        Guid id = n.Id;
         if (n.Kind != Kind.设备 || Data.Links.Any(l => l.Device == id))
             throw new InvalidDataException("请选择未映射的设备。");
         var devices = file.Devices.Where(d => d.Address == Active.Address(n)).ToArray();
@@ -188,7 +210,7 @@ public sealed class ProjectEditor
     }
 
     public ProjectDraft Undo() => _history.Count == 0 ? throw new InvalidOperationException("没有可撤销的操作。") :
-        Preview(_history[^1], "撤销上次变更", true);
+        Preview(Rebind(_history[^1]), "撤销上次变更", true);
 
     public void Apply(ProjectDraft draft, bool confirmed)
     {

@@ -54,7 +54,7 @@ internal static partial class Program
         {
             var n = new Node(Guid.NewGuid(), kind, name, parent?.Id ?? default, number, location, model, dpt);
             Apply(editor.Add(n));
-            return n;
+            return editor.Current!.Get(n.Id);
         }
 
         string ets = FilePath("m8.knxproj"), product = FilePath("m8.knxprod");
@@ -84,10 +84,10 @@ internal static partial class Program
         var r2 = Add(Kind.房间, "餐厅", f);
         Apply(editor.Edit(f with { Parent = b.Id, Name = "首层" }));
         Apply(editor.Edit(space with { Parent = r2.Id }));
-        Apply(editor.Delete(a.Id));
+        Apply(editor.Delete(editor.Current!.Get(a.Id)));
         Check(editor.Current!.PathOf(space with { Parent = r2.Id }) == "B › 首层 › 餐厅 › 北区");
-        Reject(() => editor.Delete(f.Id));
-        Reject(() => editor.Edit(f with { Parent = r.Id }));
+        Reject(() => editor.Delete(editor.Current!.Get(f.Id)));
+        Reject(() => editor.Edit(editor.Current!.Get(f.Id) with { Parent = r.Id }));
         Pass("建筑与空间移动、重命名、删除及成环保护");
 
         var area = Add(Kind.区域, "主区", number: 1);
@@ -99,7 +99,7 @@ internal static partial class Program
         Reject(() => Add(Kind.设备, "越界", line, 256));
         Reject(() => Add(Kind.设备, "保留", line, 0));
         Reject(() => editor.Edit(device with { Parent = r.Id }));
-        Reject(() => editor.Delete(r.Id));
+        Reject(() => editor.Delete(editor.Current!.Get(r.Id)));
         Pass("物理地址边界、冲突、拓扑和空间引用");
         var main = Add(Kind.主组, "开关", number: 1);
         var middle = Add(Kind.中组, "楼层", main, 2);
@@ -107,17 +107,17 @@ internal static partial class Program
         Reject(() => Add(Kind.组地址, "重复", middle, 3));
         Reject(() => editor.Edit(g with { Dpt = "1.1" }));
         Reject(() => editor.Edit(middle with { Number = 8 }));
-        Reject(() => editor.Match(device.Id));
+        Reject(() => editor.Match(editor.Current!.Get(device.Id)));
         var g2 = Add(Kind.组地址, "灯乙", middle, 4, dpt: "1.001");
         Check(session.Current.Index!.Target(2563) == "灯甲");
         Pass("组址三级编号、DPT 与来源缺项保护");
-        Apply(editor.Match(device.Id));
+        Apply(editor.Match(editor.Current!.Get(device.Id)));
         Check(Data().Links.Length == 2 && Data().Links.All(l => l.Device == device.Id && l.Version == "7"));
         Check(session.Current.Index!.Detail(2563)!.Objects.Contains("O-1_R-1"));
         Receive();
         Pass("M6 设备与两项静态关联映射");
-        Reject(() => editor.Delete(g.Id));
-        Reject(() => editor.Delete(device.Id));
+        Reject(() => editor.Delete(editor.Current!.Get(g.Id)));
+        Reject(() => editor.Delete(editor.Current!.Get(device.Id)));
         Reject(() => editor.Edit(g with { Dpt = "5.001" }));
         Reject(() => editor.Edit(device with { Model = "新型号" }));
         Pass("已关联删除、类型冲突和不兼容替换阻断");
@@ -134,10 +134,10 @@ internal static partial class Program
         Apply(editor.Undo());
         Check(session.Current.Index!.Target(2563) == "灯甲");
         Pass("组址移动、改名、修改与撤销恢复引用");
-        Apply(editor.Detach(moved.Id));
-        Apply(editor.Edit(moved with { Model = "新版" }));
+        Apply(editor.Detach(editor.Current!.Get(moved.Id)));
+        Apply(editor.Edit(editor.Current!.Get(moved.Id) with { Model = "新版" }));
         Check(Data().Links.IsEmpty && editor.Current.Get(device.Id).Location == space.Id);
-        Apply(editor.Delete(g2.Id));
+        Apply(editor.Delete(editor.Current!.Get(g2.Id)));
         Apply(editor.Undo());
         Apply(editor.Undo());
         Apply(editor.Undo());
@@ -154,7 +154,7 @@ internal static partial class Program
         editor.Save(copy);
         var newId = Data().Id;
         Check(newId != saved.Id && Data().Nodes.SequenceEqual(saved.Nodes));
-        Apply(editor.Edit(g with { Name = "副本灯" }));
+        Apply(editor.Edit(editor.Current!.Get(g.Id) with { Name = "副本灯" }));
         Receive();
         editor.Save();
         Reject(() => editor.Save(path));
@@ -229,8 +229,10 @@ internal static partial class Program
         Check(!editor.Dirty && Data().Id == saved.Id);
         Apply(editor.Info("迁移后", "第二次保存"));
         editor.Save();
+        var migratedBackup = File.ReadAllBytes(bad + ".bak");
         editor.Save();
-        Check(ProjectStore.Read(bad + ".bak").Data.Name == "迁移后" &&
+        Check(ProjectStore.Read(bad).Data.Name == "迁移后" && ProjectStore.Read(bad + ".bak").Data.Name == saved.Name &&
+            File.ReadAllBytes(bad + ".bak").SequenceEqual(migratedBackup) &&
             File.ReadAllBytes(bad + ".v1.bak").SequenceEqual(old));
         Pass("合成 v1 迁移、备份冲突、迁移失败及 v2 重开");
         editor.Close();
