@@ -6,8 +6,14 @@ namespace Knx.Projects;
 
 public sealed record Product(string Manufacturer, string Hardware, string Id, string Name, string Model, string Version);
 public sealed record Assignment(string Hardware, string Id, string Application);
-public sealed record Definition(string Id, string Name, string Number, string Size, string Dpt);
-public sealed record ObjectRef(string Id, string Base, string Text, string Size, string Dpt);
+public sealed record Definition(string Id, string Name, string Number, string Size, string Dpt)
+{
+    internal ObjectAttributes Attributes { get; init; } = ObjectAttributes.Empty;
+}
+public sealed record ObjectRef(string Id, string Base, string Text, string Size, string Dpt)
+{
+    internal ObjectAttributes Attributes { get; init; } = ObjectAttributes.Empty;
+}
 public sealed record EtsProgram(string Manufacturer, string Id, string Name, string Version,
     ImmutableDictionary<string, Definition> Definitions, ImmutableDictionary<string, ObjectRef> References);
 public sealed record Instance(string Id, string Reference, string Text, string Dpt, ImmutableArray<string> Links);
@@ -83,6 +89,11 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
     }
 
     public static EtsFile Read(string path, CancellationToken token = default, IProgress<int>? progress = null)
+        => ReadCore(path, token, progress, null);
+
+    // 只在导入时观察同一份已通过归档和结构校验的 XML，不向只读索引附加可变数据。
+    internal static EtsFile ReadCore(string path, CancellationToken token, IProgress<int>? progress,
+        Action<XElement, bool>? inspect, ImportEvidence? evidence = null)
     {
         bool project = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -119,6 +130,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
             if (parts[0].StartsWith("P-", StringComparison.Ordinal))
             {
                 ValidateLayout(root, parts[1] == "project.xml");
+                inspect?.Invoke(root, parts[1] == "project.xml");
                 var p = root.Element(ns + "Project");
                 if (!project || p == null || root.Elements(ns + "Project").Count() != 1 ||
                     Id(p) != parts[0] || projectId != "" && projectId != Id(p))
@@ -203,6 +215,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                     {
                         var refs = pair.Elements(ns + "ApplicationProgramRef").ToArray();
                         if (refs.Length != 1) warnings.Add("硬件关联缺失或包含多个应用。");
+                        evidence?.Observe(Id(pair), pair);
                         assignments.Add(Unique(pair), new(key, Id(pair), refs.Length == 1 ? Field(refs[0], "RefId") : ""));
                     }
                 }
@@ -212,12 +225,13 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                     var data = a.Elements(ns + "Static");
                     var defs = data.Elements(ns + "ComObjectTable").Elements(ns + "ComObject")
                         .ToImmutableDictionary(Unique, o => new Definition(Id(o), Field(o, "Text"), Field(o, "Number"),
-                            Field(o, "ObjectSize"), Field(o, "DatapointType")));
+                            Field(o, "ObjectSize"), Field(o, "DatapointType")) { Attributes = new(o) });
                     var refs = data.Elements(ns + "ComObjectRefs").Elements(ns + "ComObjectRef")
                         .ToImmutableDictionary(Unique, o => new ObjectRef(Id(o), Field(o, "RefId", true), Field(o, "Text"),
-                            Field(o, "ObjectSize"), Field(o, "DatapointType")));
+                            Field(o, "ObjectSize"), Field(o, "DatapointType")) { Attributes = new(o) });
                     if (refs.Values.Any(r => !defs.ContainsKey(r.Base))) warnings.Add("产品对象引用缺少定义。");
                     if (defs.Count == 0) warnings.Add("未找到支持的静态通信对象。");
+                    evidence?.Observe(Id(a), a);
                     programs.Add(Unique(a), new(manufacturer, Id(a), Field(a, "Name"), Field(a, "ApplicationVersion"), defs, refs));
                 }
             }

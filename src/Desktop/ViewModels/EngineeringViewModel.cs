@@ -10,7 +10,7 @@ public sealed class Choice(Guid id, string label)
     public string Label => label;
 }
 
-public sealed class EngineeringViewModel : Bindable
+public sealed partial class EngineeringViewModel : Bindable
 {
     private readonly ProjectEditor _editor;
     private readonly Action _refresh;
@@ -88,6 +88,8 @@ public sealed class EngineeringViewModel : Bindable
         _editor = editor;
         _refresh = refresh;
         ActionCommand FileAction(string verb) => new(() => Pending = FileAsync(verb), () => Available);
+        Import = new(() => Pending = ImportAsync(), () => Available);
+        CancelImport = new(() => _import?.Cancel());
         Create = FileAction("新建");
         Open = FileAction("打开");
         Save = FileAction("保存");

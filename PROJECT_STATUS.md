@@ -2,6 +2,47 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 00｜M9 软件阶段最终验收通过
+
+[PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 用户批准 M9-01～M9-13 当前软件阶段验收，M9-F01～F05 全部关闭。认可 PRJ-06 部分支持及 P1-01、P1-02、P1-08 本阶段落实结果，授权合并。最终代码 81f093f33ee6bfc2dcf5556de3187425b16c3da4，统一交接 07b9f17a55466f5d0e6deb8f335808637ddc0ee4。保留[兼容性限制](COMPATIBILITY.md)及未验证项。合并结果和主线回归以原 PR 的 00 记录为准。主线复核通过后交接 11｜M10 产品数据库。下文保留历轮送审记录。
+
+## 2026-12-28 · 10 → 00 申请 M9 第三轮独立正式技术复审
+
+**待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → main。主线基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，第二轮交接 `1e0419bdf32395018924caf06f931dca72112c7e`，第三轮代码 `81f093f33ee6bfc2dcf5556de3187425b16c3da4`。统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 未发布。
+
+| 交接项 | 证据与边界 |
+|---|---|
+| 00 第二轮裁定 | F01、F02、F04、F05 已正式关闭。仅 F03 保持开启。本轮修订同定义下通信覆盖属性遗漏，申请 00 复审 |
+| 文件 | src/Projects 下 EtsFile.cs、ObjectAttributes.cs、Associations.cs，tests/M6.Tests 下 Program.cs、ReferenceCases.cs。同步本文件、CHANGELOG、TEST_REPORT、COMPATIBILITY、ETS5_PARITY、LONG_TERM_COMPATIBILITY、docs/m9/ACCEPTANCE |
+| 范围 | M6 保留只读证据，歧义对象不完整。M8 Match 拒绝歧义，M9 预览和报告列明差异且不落歧义关联。两个消费入口、v2 文件、通信和界面均未改动 |
+| 实测 | [新旧六项对照](docs/m9/ACCEPTANCE.md)从 0/6 到 6/6。[双平台各 19 工程、424/424、Windows 实窗及模拟](TEST_REPORT.md)。公开 Test2 仍保留 18 节点、1/7 静态关联 |
+| 限制和回退 | PRJ-06 部分支持。冲突矩阵为合成验证，更多版本和厂家、目标机、硬件与断电待验证。保留原件、报告和备份，怀疑旧版误配应另建副本核对。合并前停用分支回到 main |
+| 下一步 | 由 00 独立裁定 F03 及后续验收安排。未经用户最终验收及明确授权不得合并，不启动 M10、M7 或 08 |
+
+## 2026-12-28 · 10 → 00 申请 M9 第二轮独立正式技术复审
+
+**待验证，未合并。** [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → `main`。基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，首轮交接 `8f50b9260efb880ed3884735d2ae4adab1a4a8fc`，第二轮代码 `f83a60dfbcbf89d97b1eaedd4932eee197a570d3`。第二轮统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 仅作规划。
+
+| 交接项 | 本轮结果 |
+|---|---|
+| 00 首轮有条件认可 | [F01～F05 修订与新旧对照](docs/m9/ACCEPTANCE.md)涵盖来源作用域、应用版本证据、引用歧义、特殊标志和未保存关系。五项均待 00 独立裁定 |
+| 影响范围 | src/Projects 下 SourceScope.cs、ImportEvidence.cs、Associations.cs、EtsFile.cs、EtsImport.cs，tests/M6.Tests 下 ImportRevision.cs 和 Program.cs。M6 共享解析遇到冲突保留原始来源并限制解析。M8 格式及通信路径不变 |
+| 交接文档 | 本文件、CHANGELOG、TEST_REPORT、COMPATIBILITY、ETS5_PARITY、LONG_TERM_COMPATIBILITY 和 docs/m9/ACCEPTANCE。入口及操作流程未变，README 沿用 |
+| 验证 | [双平台 19 工程 Release、各 364/364、实窗与模拟](TEST_REPORT.md)。单份公开 Test2 原始 XML 对照重开工程，18/18 节点，7 条关联中 1 条写入、6 条说明原因 |
+| 风险与恢复 | PRJ-06 部分支持。多厂家、更多工程版本、目标机、真实硬件及断电待验证。保留原件、报告和有效备份，重新打开原工程或从备份恢复副本。合并前停用分支回到基线 |
+| 下一步 | 仅申请 00 第二轮复审。用户最终验收与合并授权尚未取得，不启动 M10、M7 或 08 |
+
+## 2026-12-28 · 10 → 00 申请 M9 第一轮独立正式技术审查
+
+**待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → main。V2.3 为规划标识。main 基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，最终代码 `f922e85fc4c2c34ac46fe6174e800a87afe61abf`。统一交接为本节所在文档提交，完整 SHA 在 PR 正文登记。
+
+| 交接项 | 证据与边界 |
+|---|---|
+| M9-01～13、PRJ-06 | [逐项范围、身份、样本和回退](docs/m9/ACCEPTANCE.md)。独立新建，Test2 转 18 节点、静态关联 1/7，另 6 条逐项留证。未合并到已有工程，无新 DPT 能力 |
+| 文件影响 | [变更清单](https://github.com/pe-ter-hu/KNX-Simulator/pull/12/files) · Projects 解析与转换、Application 草稿与独立提交、桌面和 ViewModel、合成与实窗测试及 8 份文档。模型、存储和通信路径不变 |
+| 复核 | [P1-01、02、08 与 P1-06](LONG_TERM_COMPATIBILITY.md) · [19 工程、双平台各 286/286、进度条首轮失败与修复、实窗及模拟](TEST_REPORT.md) · [后续补证](COMPATIBILITY.md) |
+| 下一步 | 请 00 独立复核同名同址、来源引用、未转换内容、失败保旧、备份恢复和双页历史。目标机、实物、多版本等保留。用户验收及明确合并授权前不合并，不启动 M10、M7 或 08 |
+
 ## 2026-12-28 · 00｜M8 软件阶段最终验收通过
 
 [PR #11](https://github.com/pe-ter-hu/KNX-Simulator/pull/11) · 用户批准 M8-01～M8-12，关闭 F01～F05，认可 PRJ-02～05、PRJ-07、DEV-04 及 P1-01、P1-08 的 M8 范围，授权合并。最终代码 181f467314de80b1fc2d3158bd141722a30f5c1f，交接 ffadaef7a5a8985943f1c38803355c58612214b3。保留[兼容性限制](COMPATIBILITY.md)及未验证项。合并结果及主线复测以原 PR 的 00 记录为准。通过后由 00 交接 10｜M9 工程导入扩展。以下保留历史记录。
@@ -141,7 +182,7 @@ M6-01～12 已在 `feature/m6-ets-parser` 提交实现和验证材料，状态�
 | V2.0 | 桌面框架、独立通信、群组监视器 | 软件阶段通过，未发布 |
 | V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | M5 软件阶段通过，M6 软件阶段通过，未发布 |
 | V2.2 | 工程管理、建筑、拓扑和组地址编辑 | 待开发 |
-| V2.3 | ETS5 工程导入扩展 | 待开发 |
+| V2.3 | ETS5 工程导入扩展 | 待验证（PR #12 分支，未合并） |
 | V2.4 | 产品数据库管理 | 待开发 |
 | V2.5 | 参数与通信对象 | 待开发 |
 | V2.6 | 设备诊断、线路扫描、物理地址管理 | 待开发 |

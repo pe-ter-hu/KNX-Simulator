@@ -164,6 +164,43 @@ internal static partial class Program
             Snapshot(view, "M8-RoomReopen");
             Console.WriteLine("通过  M8 同名上级与位置选择、实际差异弹窗、取消、确认、撤销、重复保存及重开");
             await FileCommand("CloseFile");
+            string ets = Path.Combine(dir.FullName,"测试.knxproj"), target = Path.Combine(dir.FullName,"导入.knxwork");
+            Fixture.ImportFile(ets);
+            vm.Pick = verb => verb == "导入" ? ets : target;
+            bool approved = false;
+            bool seen = false;
+            vm.Confirm = text =>
+            {
+                var check = view.Dispatcher.InvokeAsync(() =>
+                {
+                    var dialog = view.OwnedWindows.OfType<Window>().Single();
+                    try
+                    {
+                        dialog.UpdateLayout();
+                        var panel = (DockPanel)dialog.Content;
+                        var preview = panel.Children.OfType<TextBox>().Single().Text;
+                        seen = preview.Contains("关联 3/3") && preview.Contains("P-1-0_DI-2") && preview.Contains("SHA-256");
+                        if (!approved) Snapshot(dialog,"M9-Preview");
+                        if (approved) panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>()
+                            .Single(b => Equals(b.Content,"确认")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    }
+                    finally { if (dialog.IsVisible) dialog.DialogResult = false; }
+                }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                bool result = review(text);
+                Check(check.Task.IsCompletedSuccessfully && seen,"导入预览明细");
+                return result;
+            };
+            await FileCommand("ImportFile");
+            Check(seen && !File.Exists(target) && editor.Current == null, "取消预览不写入");
+            approved = true;
+            await FileCommand("ImportFile");
+            Check(editor.Current?.Data.Links.Length == 3 && vm.Rows.Length == 13 && File.Exists(target+".import.txt"),vm.Status);
+            Snapshot(view,"M9-Imported");
+            await FileCommand("CloseFile");
+            await FileCommand("OpenFile");
+            Check(editor.Current?.Data.Links.Length == 3 && workspace.Tx == 0,"重开关联与禁发");
+            await FileCommand("CloseFile");
+            Console.WriteLine("通过  M9 实窗导入、预览、拒绝、确认、保存、重开、零发送");
         }
         finally { view.Close(); await shell.CloseAsync(); dir.Delete(true); }
     }

@@ -18,6 +18,11 @@ public partial class EngineeringWindow : Window
             { Converter = new Invert() });
         shell.Manager.Pick = Pick;
         shell.Manager.Confirm = Review;
+        Closing += (_, e) =>
+        {
+            if (shell.Manager.Importing) shell.Manager.CancelImport.Execute(null);
+            else if (shell.Manager.Busy) e.Cancel = true;
+        };
         Closed += (_, _) =>
         {
             shell.Manager.Pick = _ => null;
@@ -33,13 +38,15 @@ public partial class EngineeringWindow : Window
         const string filter = "本地工程|*.knxwork";
         FileDialog dialog = verb == "另存为" ?
             new SaveFileDialog { Filter = filter, DefaultExt = ".knxwork", Title = "保存到新文件", CheckPathExists = true } :
-            new OpenFileDialog { Filter = verb == "恢复" ? "工程备份|*.bak" : filter };
+            new OpenFileDialog { Filter = verb == "导入" ? "ETS 工程|*.knxproj" : verb == "恢复" ? "工程备份|*.bak" : filter };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
     private bool Review(string description)
     {
-        var dialog = new Window { Owner = this, Title = "核对工程变更", Width = 610, Height = 430,
+        bool import = description.Contains("ETS 工程导入预览");
+        var dialog = new Window { Owner = this, Title = import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
+            Width = import ? Math.Min(890, Width) : 610, Height = import ? Math.Min(640, Height) : 430,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
