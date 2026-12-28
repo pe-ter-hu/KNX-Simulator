@@ -2,6 +2,14 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 11 → 00 申请 M10 第三轮独立正式技术复审
+
+[PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` · main 基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`。第二轮代码 `86b988584d5f708ca0360d5146353da94873f29c`、交接 `5553404ee3af3cd7f734dc5691dcdd5324174679`。第三轮代码 `2eb57804860a0d71670d54c9ade6a5314e11bddf`，本节所在纯文档提交即统一交接，完整 SHA 见 PR 正文。
+
+- 00 已关闭 M10-F02、F03，F01 原始问题修复有效。仅申请复审 [F01-A、F01-B](docs/m10/ACCEPTANCE.md) 及确认软件阶段最终验收条件。状态为待验证，未验收、未合并。V2.4 未发布。
+- Application 的 ProjectEditor、ProjectOrigins、ProjectImport 同步来源历史和保存结果。Projects/Products 的 ManualDeviceEvidence、ProductLibrary 检查对应快照。M6.Tests 的 OriginHistory、Program 和 M2.Windows 的 EngineeringWindowTests 增加验证。共 5 个业务文件、3 个测试文件及 8 份文档。无生产工程引用或通信变更。
+- [双平台回归](TEST_REPORT.md)各 554/554。旧版对照 8/19，新版 19/19。旧本机凭据不能排除撤销污染，限制无证据设备新增绑定和换绑。回退需隔离保存整套工程与本机数据，可停用分支返回主线。M11、M7、08 未启动。
+
 ## 2026-12-28 · 11 → 00 申请 M10 第二轮独立正式技术复审
 
 [PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` · main 基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`。首轮代码 `ff1e0a94aab529f624fa22e33096813f64b2ca0a`、交接 `13c8050e7736e3e4830119536416d85741d34c97`。首轮结论有条件认可。第二轮代码 `86b988584d5f708ca0360d5146353da94873f29c`，本节所在的纯文档提交为第二轮统一交接，完整 SHA 见 PR 正文。
