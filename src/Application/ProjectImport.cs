@@ -95,6 +95,7 @@ public sealed partial class ProjectEditor
         _stamp = stamp;
         Dirty = false;
         _history.Clear();
+        _manual.Reset();
         _importContext = new();
         _imports[source.Digest] = source.Origin;
     }

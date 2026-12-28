@@ -142,6 +142,8 @@ public sealed class ProductLibrary
         var links = project.Data.Links.Where(l => l.Device == device).ToArray();
         var prior = old == null ? null : Entries.Single(e => e.Key == old.Key);
         string change = prior == null ? "首次固定" : Difference(prior,entry,ProgramOf(entry));
+        if (prior != null && prior.Key != k && prior.Mapping!.Difference(entry.Mapping!) is {Length:>0} reason)
+            throw new InvalidDataException($"换版不兼容，{reason}，保留原固定版本。\n"+change);
         if (prior != null && prior.Key != k && (prior.Key.Maker != k.Maker || prior.Key.Product != k.Product ||
             prior.Key.Hardware != k.Hardware || links.Length != 0 || !ProgramOf(prior).Fields.SequenceEqual(ProgramOf(entry).Fields) ||
             ProgramOf(prior).Compatibility != ProgramOf(entry).Compatibility ||
@@ -169,8 +171,8 @@ public sealed class ProductLibrary
                     Associations.Normalize(b.Dpt) != l.Type || Associations.Width(b.Size) != l.Bits)
                     throw new InvalidDataException($"对象 {l.Object} 的来源、版本或 DPT、位宽冲突。");
         }
-        else if (project.Data.Notes.StartsWith("ETS5 ",StringComparison.Ordinal) && node.Model != "")
-            throw new InvalidDataException("导入设备缺少可复核的对象来源，不能判定内嵌版本。");
+        else if (!ManualDeviceEvidence.Has(project.Data.Id,device))
+            throw new InvalidDataException("设备缺少可核实的手建记录或静态关联，不能确认产品来源。");
         var pin = new ProductPin(project.Data.Id,device,k,entry.Fingerprint,node.Model,Links(project,device));
         var next = old == pin ? Data : Data with {Pins=Pins.RemoveAll(p => p == old).Add(pin)};
         return new(this,next,$"{project.Data.Name} / {project.Label(node)} / {device}\n{change}\n固定 {k}\n定义 {entry.Fingerprint}\n核对关联 {links.Length} 项。仅登记本机产品引用，不修改工程、参数或设备。",
@@ -191,6 +193,10 @@ public sealed class ProductLibrary
         path = Path.GetFullPath(path ?? _path+".bak");
         var bytes = ProductStore.Bytes(path);
         var restored = ProductStore.Decode(bytes,out bool migrate);
+        var existing = Entries.ToDictionary(e => e.Key);
+        foreach (var candidate in restored.Entries)
+            if (existing.TryGetValue(candidate.Key,out var current) && candidate.Fingerprint != current.Fingerprint)
+                throw new InvalidDataException($"恢复拒绝，{current.Label} 的同键实际定义不同。");
         if (Pins.Any(p => !restored.Pins.Contains(p))) throw new InvalidDataException("备份将丢失或改变已有固定版本，拒绝恢复。");
         var details = restored.Pins.Select(p => $"{p.Project}/{p.Device} → {p.Key} · {p.Fingerprint}");
         return new(this,restored,$"恢复 {path}，迁移目录版 {migrate}。库内版本 {Entries.Length} → {restored.Entries.Length}，固定引用 {Pins.Length} → {restored.Pins.Length}。\n"+

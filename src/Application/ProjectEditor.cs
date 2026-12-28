@@ -11,6 +11,7 @@ public sealed class ProjectDraft
     internal CheckedProject Before { get; }
     internal CheckedProject After { get; }
     internal bool IsUndo { get; }
+    internal Guid AddedDevice { get; set; }
     public string Description { get; }
 }
 
@@ -20,6 +21,7 @@ public sealed partial class ProjectEditor
     private readonly ProjectSession _session;
     internal ProjectEditor(ProjectSession session) => _session = session;
     private readonly List<Engineering> _history = [];
+    private readonly ManualDeviceEvidence _manual = new();
     private string? _stamp;
     public string? FileName { get; private set; }
     public bool Dirty { get; private set; }
@@ -70,6 +72,7 @@ public sealed partial class ProjectEditor
         _stamp = stamp;
         Dirty = dirty;
         _history.Clear();
+        _manual.Reset(data);
         _importContext = new();
     }
 
@@ -99,6 +102,7 @@ public sealed partial class ProjectEditor
         var stored = ProjectStore.Read(path);
         Reset(recover ? stored.Data with { Id = Guid.NewGuid() } : stored.Data,
             recover ? null : path, recover ? null : stored.Stamp, recover || stored.Migrated);
+        if (recover) _manual.Reset(stored.Data,true);
     }
 
     public void Save(string? newFile = null)
@@ -106,6 +110,7 @@ public sealed partial class ProjectEditor
         if (newFile == null)
         {
             _stamp = ProjectStore.Save(FileName ?? throw new InvalidOperationException("请指定新文件。"), Data, _stamp);
+            _manual.Saved(Data,false);
             Dirty = false;
             return;
         }
@@ -113,6 +118,7 @@ public sealed partial class ProjectEditor
         bool copy = FileName != null;
         var next = copy ? Data with { Id = Guid.NewGuid() } : Data;
         string stamp = ProjectStore.Save(path, next, null);
+        _manual.Saved(next,copy);
         if (copy) Reset(next, path, stamp, false);
         else { FileName = path; _stamp = stamp; Dirty = false; }
     }
@@ -144,7 +150,9 @@ public sealed partial class ProjectEditor
     public ProjectDraft Add(Node node)
     {
         if (node.IsBound) throw new InvalidOperationException("新增须使用独立的新对象。");
-        return Preview(Data with { Nodes = Data.Nodes.Add(node.BindCopy()) }, "新增");
+        var draft = Preview(Data with { Nodes = Data.Nodes.Add(node.BindCopy()) }, "新增");
+        if (node.Kind == Kind.设备) draft.AddedDevice = node.Id;
+        return draft;
     }
     public ProjectDraft Edit(Node node)
     {
@@ -225,6 +233,7 @@ public sealed partial class ProjectEditor
             if (_history.Count == 32) _history.RemoveAt(0);
             _history.Add(Data);
         }
+        if (draft.AddedDevice != Guid.Empty) _manual.Added(draft.Before,draft.After,draft.AddedDevice);
         Current = draft.After;
         Dirty = true;
     }

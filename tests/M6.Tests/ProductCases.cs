@@ -8,7 +8,7 @@ internal static partial class Program
 {
     private static void ProductSample(string path)
     {
-        string folder = FilePath("样本");
+        string folder = FilePath("样本-"+Path.GetFileNameWithoutExtension(path));
         var db = ProductLibrary.Open(folder);
         var draft = db.PreviewImport(path);
         db = db.Commit(draft,true);

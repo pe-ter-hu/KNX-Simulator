@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../M6.Tests/Fixture.cs" Link="Fixture.cs" />
+    <Compile Include="../M6.Tests/RevisionFixture.cs" Link="RevisionFixture.cs" />
     <ProjectReference Include="../../src/Desktop/Knx.Desktop.csproj" />
   </ItemGroup>
 </Project>

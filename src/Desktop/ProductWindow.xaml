@@ -18,7 +18,7 @@
                 <Button x:Name="ImportProduct" Command="{Binding Import}" Content="导入产品…" Style="{StaticResource Primary}"/>
                 <Button Command="{Binding Reload}" Content="重新载入"/>
                 <Button x:Name="BackupProducts" Command="{Binding Backup}" Content="备份…"/>
-                <Button Command="{Binding Restore}" Content="从备份恢复…"/>
+                <Button x:Name="RestoreProducts" Command="{Binding Restore}" Content="从备份恢复…"/>
                 <Button Command="{Binding Previous}" Content="恢复上版…"/>
                 <Button Command="{Binding Remove}" Content="删除未绑定版本…"/>
             </WrapPanel>

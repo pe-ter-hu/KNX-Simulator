@@ -14,12 +14,13 @@ internal sealed record ProductData(ImmutableArray<ProductEntry> Entries, Immutab
 
     internal void Check()
     {
-        static bool Digest(string s) => s is {Length:64} && s.All(char.IsAsciiHexDigit);
+        static bool Digest(string? s) => s is {Length:64} && s.All(char.IsAsciiHexDigit);
         if (Entries.IsDefault || Programs.IsDefault || Pins.IsDefault || Entries.Length > 20000 ||
             Programs.Any(a => a == null || !Digest(a.Hash) || !Digest(a.Compatibility) || a.Fields.IsDefault ||
                 a.Fields.Any(f => f == null || string.IsNullOrEmpty(f.Id)) ||
-                a.Fields.DistinctBy(f => f.Id).Count() != a.Fields.Length))
-            throw new InvalidDataException("产品数据结构不完整。");
+                a.Fields.DistinctBy(f => f.Id).Count() != a.Fields.Length ||
+                !Digest(a.SourceHash) || ProductEvidence.Program(a) != a.Hash))
+            throw new InvalidDataException("产品静态字段或应用证据不符。旧库缺少证据时请保留原件并由原包重新入库。");
         var apps = Programs.Select(a => a.Hash).ToHashSet();
         var keys = new Dictionary<ProductKey,string>();
         var devices = new HashSet<(Guid,Guid)>();
@@ -28,6 +29,8 @@ internal sealed record ProductData(ImmutableArray<ProductEntry> Entries, Immutab
         {
             if (e == null || e.Key is not { } k || new[]{k.Product,k.Maker,k.Hardware,k.HardwareVersion,k.Assignment,k.Application}
                 .Any(string.IsNullOrWhiteSpace) || !ImportEvidence.Version(e.RawVersion,out var v) || k.Version != v ||
+                !Digest(e.HardwareHash) || !Digest(e.ProductHash) || !Digest(e.PairHash) ||
+                e.Mapping == null || !Digest(e.Mapping.Structure) || ProductEvidence.Definition(e) != e.Fingerprint ||
                 !Digest(e.Fingerprint) || !Digest(e.Digest) || !apps.Contains(e.ProgramHash) || !keys.TryAdd(k,e.Fingerprint))
                 throw new InvalidDataException("产品身份、版本或应用证据异常。");
         }
@@ -37,10 +40,11 @@ internal sealed record ProductData(ImmutableArray<ProductEntry> Entries, Immutab
             Entries.GroupBy(e => (e.Key.Maker,e.Key.Product)).Any(g => g.DistinctBy(e => (e.Key.Hardware,e.ProductHash)).Skip(1).Any()) ||
             Entries.GroupBy(e => (e.Key.Maker,e.Key.Hardware)).Any(g => g.DistinctBy(e => e.HardwareHash).Skip(1).Any()))
             throw new InvalidDataException("应用、产品或硬件映射内容冲突。");
+        var restricted = Entries.Where(e => e.Limit.Length != 0).Select(e=>e.Key).ToHashSet();
         foreach (var pin in Pins)
             if (pin == null || pin.Project == Guid.Empty || pin.Device == Guid.Empty || pin.Key == null ||
                 !devices.Add((pin.Project,pin.Device)) || !Digest(pin.Links) || !Digest(pin.Fingerprint) ||
-                keys.GetValueOrDefault(pin.Key) != pin.Fingerprint)
+                restricted.Contains(pin.Key) || keys.GetValueOrDefault(pin.Key) != pin.Fingerprint)
                 throw new InvalidDataException("绑定指向缺失或冲突版本。");
     }
 }

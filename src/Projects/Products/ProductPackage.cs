@@ -13,6 +13,8 @@ public sealed record ProductEntry(ProductKey Key, string MakerName, string Categ
     string Source, string Digest, string Schema, string HardwareHash, string ProductHash, string PairHash,
     string ProgramHash, string Fingerprint, string Limit)
 {
+    [System.Text.Json.Serialization.JsonInclude]
+    internal MappingEvidence? Mapping { get; init; }
     public string Status => Limit.Length == 0 ? "静态可绑定" : "仅供查看";
     public string Manufacturer => Key.Maker + " · " + MakerName;
     public string Identity => $"{OrderNumber} · {Key.Product} · {Key.Application} v{Key.Version} · {Key.Assignment}";
@@ -22,7 +24,10 @@ public sealed record ProductEntry(ProductKey Key, string MakerName, string Categ
 }
 
 public sealed record StaticField(string Kind, string Id, string Reference, string Attributes);
-public sealed record ProductProgram(string Hash, string Compatibility, ImmutableArray<StaticField> Fields);
+public sealed record ProductProgram(string Hash, string Compatibility, ImmutableArray<StaticField> Fields)
+{
+    public string? SourceHash { get; init; }
+}
 internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntry> Entries,
     ImmutableArray<ProductProgram> Programs)
 {
@@ -39,7 +44,7 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
         .Where(a => !a.IsNamespaceDeclaration).OrderBy(a => a.Name.ToString(), StringComparer.Ordinal)
         .Select(a => $"{a.Name}=\"{System.Security.SecurityElement.Escape(a.Value)}\""));
 
-    private static string Signature(XElement e)
+    internal static string Signature(XElement e)
     {
         // ZIP 时间、文件名和 XML 属性声明顺序均不参与产品身份。元素顺序及所有未知内容仍参与比较。
         var normalized = new XElement(e);
@@ -113,7 +118,8 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
         var body = new XElement(xml);
         body.Attribute("Id")?.Remove();
         body.Attribute("ApplicationVersion")?.Remove();
-        return new(Signature(xml), Signature(body), fields.ToImmutable());
+        var program = new ProductProgram("", Signature(body), fields.ToImmutable()) { SourceHash=Signature(xml) };
+        return program with { Hash=ProductEvidence.Program(program) };
     }
 
     internal static ProductPackage Read(string path, CancellationToken token, IProgress<int>? progress = null,
@@ -163,6 +169,7 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
         var explicitPairs = mappings.Keys.ToLookup(k => k.Product,k => file.Assignments[k.Pair]);
         var hardwareHashes = hardware.ToDictionary(k => k.Key,k => Hash(Attributes(k.Value)));
         var pairHashes = pairs.ToDictionary(k => k.Key,k => Signature(k.Value));
+        var mappingsChecked = new Dictionary<string,MappingEvidence>();
         var programs = new Dictionary<string,ProductProgram>();
         var limits = new Dictionary<string,string>();
         var entries = ImmutableArray.CreateBuilder<ProductEntry>();
@@ -217,10 +224,12 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
                 string appHash = programs[app.Id].Hash;
                 string category = categories?.Count > 0 ? string.Join("、",categories.Order(StringComparer.Ordinal)) : "未提供";
                 string model = Value(product,"Model"), series = Value(product,"Series");
-                var fingerprint = Hash(new {key,hwHash,productHash,pairHash,appHash,file.Schema,category,maker});
-                entries.Add(new(key,maker.SingleOrDefault() ?? "未提供",category,series,p.Name,model,p.Model,
+                if (!mappingsChecked.TryGetValue(pair.Id,out var mapping))
+                    mappingsChecked.Add(pair.Id,mapping=MappingEvidence.From(pairs[pair.Id]));
+                var entry = new ProductEntry(key,maker.SingleOrDefault() ?? "未提供",category,series,p.Name,model,p.Model,
                     Value(h,"Name"),app.Name,app.Version,file.Source,file.Digest,file.Schema,
-                    hwHash,productHash,pairHash,appHash,fingerprint,limits[app.Id]));
+                    hwHash,productHash,pairHash,appHash,"",limits[app.Id]) { Mapping=mapping };
+                entries.Add(entry with { Fingerprint=ProductEvidence.Definition(entry) });
             }
             if (entries.Count == before) throw new InvalidDataException($"产品 {p.Id} 缺少明确的硬件应用映射。");
         }
