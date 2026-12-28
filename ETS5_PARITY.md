@@ -4,6 +4,8 @@
 
 按本项目目标建立的初始范围。尚未逐菜单核验 ETS5 版本、设备和厂商差异，不能据此声明功能等同。以下状态指本项目对应范围。M4～M6 仅通过软件验收，实物另验。待开发项均无通过证据。
 
+M11-F01 分支待复审。[工程切换证据](docs/m11/ACCEPTANCE.md)补充 DEV-01 参数首次保存、DEV-02 关联与静态证据隔离、DEV-03 副本固定登记及原包重验。三项仍为部分支持。复杂厂家动态结构、脚本、发送角色、额外 DPT 和同型号同版 ETS5 实测差距保留。
+
 证据 A 为 [主线测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/3a73a2f772f6de234f602d74eda76a80d25af200/TEST_REPORT.md)，B 为 [M4 验收测试](https://github.com/pe-ter-hu/KNX-Simulator/blob/846a26a0b66699a8664b63f36bab1c43c30f9b57/TEST_REPORT.md)，C 为 [设备限制](COMPATIBILITY.md)。
 
 | ID | 能力与归属 | 阶段 | 状态及限制 | 最小核验场景 |

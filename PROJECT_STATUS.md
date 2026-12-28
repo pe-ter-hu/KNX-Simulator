@@ -2,6 +2,13 @@
 
 更新时间：2026-12-29
 
+## 2026-12-29 · 12 → 00｜M11 第二轮独立正式技术复审申请
+
+- [PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) 继续使用 `feature/m11-parameters-objects`。main 基线 `c6f3a3b40230350d1c653ac3b602db64391072bb`，第一轮交接 `143145ab76fae085aede2123cc400533b6883940`。00 第一轮有条件认可，M11-F01 修订代码 [a662adab54ebadcf0119d570ddd77d55532dec09](https://github.com/pe-ter-hu/KNX-Simulator/commit/a662adab54ebadcf0119d570ddd77d55532dec09)，待独立复审。
+- 业务改动仅涉及 [ProjectEditor](src/Application/ProjectEditor.cs) 和 [ProjectImport](src/Application/ProjectImport.cs)，统一工程接管并拦截升级前遗留的撤销预览。测试增量为 M6.Tests 的 FormatCases、Program 和 M2.Windows 的 ParameterWindowTests。工程及产品格式、通信路径、依赖方向和审批文件不变。
+- Debian 对照 11/23 → 23/23。双平台各 19 工程 Release 零警告零错误、641/641。[Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52410426052/job/162120835164)含同窗导入、改名、另存、升级取消和确认。[回归证据](TEST_REPORT.md)及[复审清单、限制和回退](docs/m11/ACCEPTANCE.md)。
+- 下一步由 00 独立复核 F01-A、B、过期撤销和 A01～A06。未合并、未最终验收。未启动 M12、M7 或 08。
+
 ## 2026-12-29 · 12 → 00｜M11 第一轮独立正式技术审查申请
 
 - 分支 `feature/m11-parameters-objects`，基线 `c6f3a3b40230350d1c653ac3b602db64391072bb`。评估 70d61a1，[00 批准方案 A](docs/m11/ASSESSMENT.md) 0d1e589。首版 f21a6a9，[最终代码 424a42d4f516354778dbbc5bde920626eccc9ace](https://github.com/pe-ter-hu/KNX-Simulator/commit/424a42d4f516354778dbbc5bde920626eccc9ace)。统一交接提交和 PR 编号见此分支 PR 正文。未合并、未验收、未发布。
