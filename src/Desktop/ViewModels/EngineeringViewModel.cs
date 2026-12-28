@@ -13,6 +13,7 @@ public sealed class Choice(Guid id, string label)
 public sealed partial class EngineeringViewModel : Bindable
 {
     private readonly ProjectEditor _editor;
+    public ProductViewModel Products(string folder) => new(_editor,folder,IsDevice ? Selected!.Id : null);
     private readonly Action _refresh;
     private Node? _draft;
     private CheckedProject? _displayed;

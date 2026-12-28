@@ -42,15 +42,25 @@ public partial class EngineeringWindow : Window
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
-    private bool Review(string description)
+    private void OpenProducts(object sender, RoutedEventArgs args)
+    {
+        var manager = ((ShellViewModel)DataContext).Manager;
+        var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator","Products");
+        var window = new ProductWindow(manager.Products(folder)) {Owner=this};
+        window.ShowDialog();
+    }
+
+    private bool Review(string description) => ReviewChange(this,description);
+
+    internal static bool ReviewChange(Window owner,string description)
     {
         bool import = description.Contains("ETS 工程导入预览");
-        var dialog = new Window { Owner = this, Title = import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
-            Width = import ? Math.Min(890, Width) : 610, Height = import ? Math.Min(640, Height) : 430,
+        var dialog = new Window { Owner = owner, Title = import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
+            Width = import ? Math.Min(890, owner.Width) : 610, Height = import ? Math.Min(640, owner.Height) : 430,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "确认", Style = (Style)FindResource("Primary") };
+        var ok = new Button { Content = "确认", Style = (Style)owner.FindResource("Primary") };
         ok.Click += (_, _) => dialog.DialogResult = true;
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = "取消", IsCancel = true, IsDefault = true });

@@ -86,6 +86,7 @@ internal static partial class Program
             Check(list.Items.Count == 9 && vm.Details.Contains("1/2/3") && vm.Header.Contains("已保存")
                 && workspace.Projects.Current.Index!.Candidates(2563) == "1.001" && workspace.Tx == 0, vm.Details);
             Snapshot(view, "M8-Engineering");
+            await VerifyProducts(view,vm,dir.FullName,layout,click);
             Console.WriteLine("通过  M8 WPF 入口、空间、拓扑、设备位置、组址、拒绝、改址、撤销及保存重开");
             var editor = workspace.Projects.Editor;
             var device = editor.Current!.Data.Nodes.Single(n => n.Kind == Kind.设备);
