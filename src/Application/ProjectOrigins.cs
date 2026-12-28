@@ -10,6 +10,8 @@ public sealed partial class ProjectEditor
     private HashSet<Guid> _used = [];
     private Engineering? _saved;
     private bool _knownHistory;
+    public string OriginWarning { get; private set; } = "";
+    private const string Incomplete = "设备标识历史无法核实。请恢复同版来源凭据后重开，或另存独立副本。暂不能指定设备标识或确认无关联绑定。";
 
     private static HashSet<Guid> DeviceIds(Engineering data) =>
         data.Nodes.Where(n => n.Kind == Kind.设备).Select(n => n.Id).ToHashSet();
@@ -20,12 +22,13 @@ public sealed partial class ProjectEditor
         _manual = [];
         _used = source == null ? [] : DeviceIds(source);
         _knownHistory = true;
+        OriginWarning = "";
         if (source == null || imported) return;
-        _manual = ManualDeviceEvidence.Active(source,recover).Where(_used.Contains).ToImmutableHashSet();
-        if (recover) return;
-        var earlier = ManualDeviceEvidence.UsedEarlier(source.Id);
+        var (active,earlier) = ManualDeviceEvidence.Inspect(source,recover);
+        _manual = active.Where(_used.Contains).ToImmutableHashSet();
         _knownHistory = earlier != null;
         if (earlier != null) _used.UnionWith(earlier);
+        else OriginWarning = Incomplete;
     }
 
     private static void WriteOrigins(string path, byte[] bytes, bool rotate = false)
@@ -45,24 +48,31 @@ public sealed partial class ProjectEditor
     private void SaveOrigins(Engineering data)
     {
         var previous = _saved;
-        _saved = data;
+        // 历史缺失不能靠重复保存补全。另存的新工程有独立标识空间，不继承旧库引用。
+        bool copy = previous != null && previous.Id != data.Id;
+        if (!_knownHistory && !copy) { OriginWarning = Incomplete; return; }
         try
         {
             string path = ManualDeviceEvidence.FileName(data.Id);
             var present = DeviceIds(data);
             var ids = _manual.Where(present.Contains).Order().ToArray();
-            var retired = _used.Except(present).Order().ToArray();
-            if (ids.Length == 0 && retired.Length == 0 && !File.Exists(path)) return;
+            var retired = copy ? Array.Empty<Guid>() : _used.Except(present).Order().ToArray();
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            // 退役清单只用于拒绝复用。不能用损坏的清单签发新增资格或覆盖原清单。
-            if (_knownHistory && retired.Length > 0)
+            // 先写清单，再发布主凭据。已有清单即使撤销后为空也须写入本版空集合。
+            bool tracked = retired.Length > 0 || File.Exists(path+".retired");
+            if (tracked)
                 WriteOrigins(path+".retired",ManualDeviceEvidence.Encode(data,retired,retired:true));
             // 与 M8 备份对齐，重复保存及仅修订号变化时保留有效上版。
             bool rotate = previous != null && previous.Id == data.Id &&
                 (previous.Name != data.Name || previous.Notes != data.Notes ||
                  !previous.Nodes.SequenceEqual(data.Nodes) || !previous.Links.SequenceEqual(data.Links));
-            WriteOrigins(path,ManualDeviceEvidence.Encode(data,ids),rotate);
+            WriteOrigins(path,ManualDeviceEvidence.Encode(data,ids,tracked:tracked),rotate);
+            _saved = data;
+            OriginWarning = "";
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            OriginWarning = "工程已保存，设备标识凭据未同步。请解除目录占用或恢复写权限，在本会话再次保存。重开后须核对来源。";
+        }
     }
 }

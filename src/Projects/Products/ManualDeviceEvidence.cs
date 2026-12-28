@@ -2,11 +2,12 @@ using System.Text.Json;
 
 namespace Knx.Projects;
 
-// 仅提供本机凭据的校验与编码。确认编辑、历史回退及成功保存后的写入由 ProjectEditor 负责。
+// 仅校验和编码本机凭据。主凭据明确区分从未退役和必须核对清单两种状态。
+// 两个文件都限定到工程快照（包括修订号），不能把其他修订的有效清单当作本版清单。
 public static class ManualDeviceEvidence
 {
     private sealed record Receipt(Guid Project, Guid[] Devices, string Digest);
-    private const string Retired = "已使用";
+    private const string Initial = "/初始", Tracked = "/有清单", Retired = "/退役";
 
     public static string FileName(Guid project)
     {
@@ -15,40 +16,49 @@ public static class ManualDeviceEvidence
         return Path.Combine(local,"KNX-Simulator","Products","Origins",project.ToString("N")+".json");
     }
 
-    // 沿用本机凭据结构。摘要限定具体工程快照，旧版仅凭两项 GUID 无法排除撤销污染。
     private static string Digest(Guid project, Guid[] devices, string scope)
         => ProductPackage.Hash(new { Project=project, Devices=devices, Scope=scope });
 
-    public static byte[] Encode(Engineering data, Guid[] devices, bool retired = false)
+    public static byte[] Encode(Engineering data, Guid[] devices, bool retired = false, bool tracked = false)
     {
-        var scope = retired ? Retired : ProductPackage.Hash(data);
+        if (devices.Length > 100000) throw new IOException("设备标识记录超限。");
+        string scope = ProductPackage.Hash(data)+(retired ? Retired : tracked ? Tracked : Initial);
         return JsonSerializer.SerializeToUtf8Bytes(new Receipt(data.Id,devices,Digest(data.Id,devices,scope)));
     }
 
-    private static Guid[]? Read(Guid project, string suffix, string scope)
+    private static Receipt? Read(Guid project, string suffix)
     {
         try
         {
             using var stream = File.OpenRead(FileName(project)+suffix);
             if (stream.Length is <= 0 or > 5_000_000) return null;
             var r = JsonSerializer.Deserialize<Receipt>(stream);
-            if (r?.Project == project && r.Devices is {Length:<=100000} &&
-                r.Digest == Digest(project,r.Devices,scope)) return r.Devices;
+            return r?.Project == project && r.Devices is {Length:<=100000} ? r : null;
         }
-        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return []; }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
-        return null;
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { return null; }
     }
 
-    public static Guid[] Active(Engineering source, bool recover = false)
+    // 恢复将分配新工程 ID，只提取与上版快照一致的手建来源，不传递历史或固定引用。
+    public static (Guid[] Active, Guid[]? Earlier) Inspect(Engineering data, bool recover = false)
     {
-        var scope = ProductPackage.Hash(source);
-        var ids = Read(source.Id,"",scope);
-        if (recover && ids is not {Length:>0}) ids = Read(source.Id,".bak",scope);
-        return ids ?? [];
+        var scope = ProductPackage.Hash(data);
+        bool Matches(Receipt? r,string role) =>
+            r != null && r.Digest == Digest(data.Id,r.Devices,scope+role);
+        var main = Read(data.Id,"");
+        if (recover)
+        {
+            if (!Matches(main,Initial) && !Matches(main,Tracked)) main = Read(data.Id,".bak");
+            return (Matches(main,Initial) || Matches(main,Tracked) ? main!.Devices : [],[]);
+        }
+        if (Matches(main,Initial)) return (main!.Devices,[]);
+        if (!Matches(main,Tracked)) return ([],null);
+        var list = Read(data.Id,".retired");
+        return Matches(list,Retired) ? (main!.Devices,list!.Devices) : (main!.Devices,null);
     }
 
-    public static Guid[]? UsedEarlier(Guid project) => Read(project,".retired",Retired);
-
-    internal static bool Has(Engineering project, Guid device) => Active(project).Contains(device);
+    internal static bool Has(Engineering project, Guid device)
+    {
+        var (active,earlier) = Inspect(project);
+        return earlier != null && active.Contains(device) && !earlier.Contains(device);
+    }
 }

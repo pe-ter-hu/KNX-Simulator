@@ -11,7 +11,7 @@ public sealed class ProjectDraft
     internal CheckedProject Before { get; }
     internal CheckedProject After { get; }
     internal bool IsUndo { get; }
-    internal Guid AddedDevice { get; set; }
+    public Guid AddedDevice { get; internal set; }
     internal Guid RemovedDevice { get; set; }
     public string Description { get; }
 }
@@ -147,7 +147,22 @@ public sealed partial class ProjectEditor
     }
 
     public ProjectDraft Info(string name, string notes) => Preview(Data with { Name = name, Notes = notes }, "工程信息");
+    // 历史不完整时仍可编辑工程，但新设备的 ID 必须由编辑器生成。
+    public ProjectDraft AddNewDevice(Node template)
+    {
+        if (template.Kind != Kind.设备 || template.IsBound)
+            throw new InvalidOperationException("请选择独立的新设备。");
+        return PrepareAdd(template with { Id = Guid.NewGuid() });
+    }
+
     public ProjectDraft Add(Node node)
+    {
+        if (node.Kind == Kind.设备 && !_knownHistory)
+            throw new InvalidOperationException(Incomplete);
+        return PrepareAdd(node);
+    }
+
+    private ProjectDraft PrepareAdd(Node node)
     {
         if (node.IsBound) throw new InvalidOperationException("新增须使用独立的新对象。");
         if (node.Kind == Kind.设备 && _used.Contains(node.Id))
@@ -243,7 +258,7 @@ public sealed partial class ProjectEditor
             if (draft.AddedDevice != Guid.Empty)
             {
                 _used.Add(draft.AddedDevice);
-                if (_knownHistory) _manual = _manual.Add(draft.AddedDevice);
+                _manual = _manual.Add(draft.AddedDevice);
             }
             if (draft.RemovedDevice != Guid.Empty) _manual = _manual.Remove(draft.RemovedDevice);
         }

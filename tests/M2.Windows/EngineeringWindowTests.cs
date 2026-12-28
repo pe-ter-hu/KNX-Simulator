@@ -210,6 +210,52 @@ internal static partial class Program
                 Console.WriteLine("通过  M10-F01-B WPF 新增 B、删除 A、保存、撤销、再次保存、重开，两台首次绑定成功");
             }
             finally { catalog.Close(); }
+            // 仅在本用例新建的工程目录对应的本机记录上注入故障。
+            string retired=ManualDeviceEvidence.FileName(editor.Current!.Data.Id)+".retired";
+            var pins=ProductLibrary.Open(home).Pins;
+            async Task BlockRetirement()
+            {
+                SelectDevice();
+                Press("RemoveNode");
+                File.Move(retired,retired+".held");
+                Directory.CreateDirectory(retired);
+                try
+                {
+                    await FileCommand("SaveFile");
+                    var status=(TextBlock)view.FindName("Feedback");
+                    Check(status.IsVisible && status.Text.Contains("设备标识凭据未同步") &&
+                        status.Text.Contains("再次保存") && !editor.Dirty &&
+                        ProjectStore.Read(editor.FileName!).Data.Nodes.All(n=>n.Id!=device.Id),vm.Status);
+                    Snapshot(view,"M10-R4-Warning");
+                }
+                finally
+                {
+                    Directory.Delete(retired);
+                    File.Move(retired+".held",retired);
+                }
+            }
+            await BlockRetirement();
+            await FileCommand("SaveFile");
+            Check(editor.OriginWarning=="" && vm.Status=="保存成功。",vm.Status);
+            Press("UndoEdit");
+            await FileCommand("SaveFile");
+            await FileCommand("CloseFile");
+            await FileCommand("OpenFile");
+            SelectDevice();
+            Check(editor.OriginWarning=="" && ProductLibrary.Open(home).Binding(editor.Current!,device.Id)?.Key.Version==9,
+                "重试并撤销后原绑定保持");
+            Snapshot(view,"M10-R4-Retry");
+            await BlockRetirement();
+            await FileCommand("CloseFile");
+            await FileCommand("OpenFile");
+            Check(vm.Status.Contains("设备标识历史无法核实"),vm.Status);
+            Snapshot(view,"M10-R4-Incomplete");
+            Add(Kind.设备,"新面板","1");
+            var fresh=vm.Selected!.Id;
+            await FileCommand("SaveFile");
+            Check(fresh!=device.Id && ProductLibrary.Open(home).Binding(editor.Current!,fresh)==null &&
+                ProductLibrary.Open(home).Pins.SequenceEqual(pins) && workspace.Tx==0,"历史缺失时新设备独立，旧引用不转移");
+            Console.WriteLine("通过  M10 第四轮 WPF 退役同步提示、原会话重试、撤销恢复、重开未核实提示与新设备隔离");
             await FileCommand("CloseFile");
             string ets = Path.Combine(dir.FullName,"测试.knxproj"), target = Path.Combine(dir.FullName,"导入.knxwork");
             Fixture.ImportFile(ets);

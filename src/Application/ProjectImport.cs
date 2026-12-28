@@ -96,6 +96,7 @@ public sealed partial class ProjectEditor
         Dirty = false;
         _history.Clear();
         ResetOrigins(next.Data,imported:true);
+        SaveOrigins(next.Data);
         _importContext = new();
         _imports[source.Digest] = source.Origin;
     }

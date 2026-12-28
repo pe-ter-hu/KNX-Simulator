@@ -20,6 +20,7 @@ internal static partial class Program
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
             if (args is ["--m10-sample", var sample]) { ProductSample(sample); return; }
+            if (args is ["--m10-retired"]) { RetirementCases(); return; }
             if (args is ["--m10-history"]) { OriginHistory(); return; }
             if (args is ["--m10-revision"]) { ProductRevision(); return; }
             if (args is ["--m10"]) { await ProductCases(); return; }
@@ -66,6 +67,7 @@ internal static partial class Program
             await ProductCases();
             ProductRevision();
             OriginHistory();
+            RetirementCases();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
                 Environment.GetEnvironmentVariable("GITHUB_REF")=="refs/heads/feature/m10-product-database")

@@ -8,6 +8,7 @@ public sealed class ProductChange
     internal ProductChange(ProductLibrary owner, ProductData next, string report, string? source = null,
         string? digest = null, CheckedProject? project = null)
         => (Owner,Next,Report,Source,Digest,Project) = (owner,next,report,source,digest,project);
+    internal Guid? ManualDevice { get; init; }
     internal ProductLibrary Owner { get; }
     internal ProductData Next { get; }
     internal string? Source { get; }
@@ -125,6 +126,9 @@ public sealed class ProductLibrary
         var pin = Pins.SingleOrDefault(p => p.Project == project.Data.Id && p.Device == device);
         if (pin != null && (node.Kind != Kind.设备 || pin.Model != node.Model || pin.Links != Links(project,device)))
             throw new InvalidOperationException($"固定版本 {pin.Key} 与设备型号或已有对象关联失配，请复核。");
+        if (pin != null && !project.Data.Links.Any(l=>l.Device==device) &&
+            !ManualDeviceEvidence.Has(project.Data,device))
+            throw new InvalidOperationException("设备来源或标识历史无法核实，原固定引用保留，暂不能确认归属。");
         return pin;
     }
 
@@ -176,7 +180,8 @@ public sealed class ProductLibrary
         var pin = new ProductPin(project.Data.Id,device,k,entry.Fingerprint,node.Model,Links(project,device));
         var next = old == pin ? Data : Data with {Pins=Pins.RemoveAll(p => p == old).Add(pin)};
         return new(this,next,$"{project.Data.Name} / {project.Label(node)} / {device}\n{change}\n固定 {k}\n定义 {entry.Fingerprint}\n核对关联 {links.Length} 项。仅登记本机产品引用，不修改工程、参数或设备。",
-            digest == null ? null : Path.GetFullPath(proof!),digest,project);
+            digest == null ? null : Path.GetFullPath(proof!),digest,project)
+            { ManualDevice = links.Length == 0 ? device : null };
     }
 
     public void Backup(string path, CancellationToken token = default)
@@ -211,6 +216,8 @@ public sealed class ProductLibrary
         token.ThrowIfCancellationRequested();
         if (draft.Owner != this || draft.Project != null && !ReferenceEquals(draft.Project,current))
             throw new InvalidOperationException("产品库或工程已切换，预览失效。");
+        if (draft.ManualDevice is Guid device && !ManualDeviceEvidence.Has(current!.Data,device))
+            throw new InvalidOperationException("设备来源或标识历史已变化，请重新预览。");
         if (draft.Source != null)
         {
             using var input = File.OpenRead(draft.Source);
