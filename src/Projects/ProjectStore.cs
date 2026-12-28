@@ -7,7 +7,7 @@ namespace Knx.Projects;
 
 public sealed record StoredProject(Engineering Data, string Stamp, bool Migrated);
 
-public static class ProjectStore
+public static partial class ProjectStore
 {
     private const int Maximum = 32 * 1024 * 1024;
     private static readonly JsonSerializerOptions Strict = new()
@@ -50,7 +50,7 @@ public static class ProjectStore
         try
         {
             var file = JsonSerializer.Deserialize<Envelope>(bytes, Strict);
-            if (file == null || file.Version is not (1 or 2))
+            if (file == null || file.Version is not (1 or 2 or 3))
                 throw new InvalidDataException("不支持的工程格式版本。");
             if (file.Digest != Hash(System.Text.Encoding.UTF8.GetBytes(file.Project.GetRawText())))
                 throw new InvalidDataException("工程内容校验失败。");
@@ -60,7 +60,15 @@ public static class ProjectStore
                 var old = file.Project.Deserialize<Legacy>(Strict) ?? throw new InvalidDataException("旧工程为空。");
                 data = new(old.Id, old.Revision, old.Name, "", old.Nodes, old.Links);
             }
-            else data = file.Project.Deserialize<Engineering>(Strict);
+            else
+            {
+                if (file.Project.ValueKind!=JsonValueKind.Object ||
+                    file.Project.TryGetProperty("Configurations",out var configurations)!=(file.Version==3) ||
+                    file.Version==3 && configurations.ValueKind!=JsonValueKind.Object ||
+                    file.Project.TryGetProperty("Devices",out _))
+                    throw new InvalidDataException("工程格式与实例配置不一致。");
+                data = file.Project.Deserialize<Engineering>(Strict);
+            }
             if (data == null) throw new InvalidDataException("工程数据为空。");
             _ = new CheckedProject(data);
             return new(data, Hash(bytes), file.Version == 1);
@@ -110,13 +118,15 @@ public static class ProjectStore
     }
 
     // null 仅允许新文件。写入同一路径时用互斥文件及打开时的摘要防止覆盖并发改动。
-    public static string Save(string path, Engineering data, string? expected)
+    public static string Save(string path, Engineering data, string? expected, bool confirmUpgrade = false)
     {
+        if (Path.GetDirectoryName(Path.GetFullPath(path))?.EndsWith(".v2-archive",StringComparison.OrdinalIgnoreCase)==true)
+            throw new InvalidOperationException("升级存档只读，请使用独立副本。");
         if (!path.EndsWith(".knxwork", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("请使用 .knxwork 工程文件。");
         _ = new CheckedProject(data);
         var payload = JsonSerializer.SerializeToElement(data, Strict);
-        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(2,
+        byte[] bytes = JsonSerializer.SerializeToUtf8Bytes(new Envelope(data.Configurations==null ? 2 : 3,
             Hash(System.Text.Encoding.UTF8.GetBytes(payload.GetRawText())), payload), Strict);
         if (bytes.Length > Maximum) throw new InvalidDataException("工程超过 32 MiB。");
         string stamp = Hash(bytes);
@@ -139,13 +149,19 @@ public static class ProjectStore
                         previous.Data.Revision == prior.Data.Revision && previous.Stamp != prior.Stamp && !previous.Migrated)
                         throw new IOException("已有备份不属于当前工程历史，请先保留备份并另存。");
                 }
+                if (prior.Data.Configurations!=null && data.Configurations==null)
+                    throw new InvalidDataException("禁止自动降级 v3。");
+                if (prior.Data.Configurations==null && data.Configurations!=null)
+                {
+                    if (!confirmUpgrade || prior.Migrated) throw new InvalidOperationException("请先确认 v2 升级预览。");
+                    ArchiveV2(path,prior);
+                }
                 if (prior.Migrated)
                 {
                     if (Hash(Bytes(path + ".v1.bak")) != prior.Stamp)
                         throw new IOException("迁移备份已被修改，请核对原件。");
                 }
-                else if (prior.Data.Name == data.Name && prior.Data.Notes == data.Notes &&
-                    prior.Data.Nodes.SequenceEqual(data.Nodes) && prior.Data.Links.SequenceEqual(data.Links))
+                else if (prior.Data.SameContent(data))
                 {
                     // 校验全部通过后，重复保存保留原件。撤销后仅修订号变化也不轮换备份。
                     if (prior.Data.Revision == data.Revision) stamp = prior.Stamp;

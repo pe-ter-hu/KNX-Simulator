@@ -1,6 +1,64 @@
 # 测试报告
+## 2026-12-29 · 00 独立复审及用户最终验收
 
-更新时间：2026-12-28
+[PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) 基线 c6f3a3b，代码 a662ada，交接 4ef08cd。用户批准 M11-01～16 软件阶段验收和合并。M11-F01（含 A、B 和过期撤销）关闭。认可方案 A、A01～06、工程 v3、DEV-01/02 部分支持、DEV-03 版本保护及 P1-01/02/06/08 阶段成果。保留原兼容限制、ETS5 差距和待验证事项。
+
+00 独立 Release 19 工程零警告零错误，641/641。相同专项 11/23 → 23/23，补测两份升级前撤销预览均被拒绝。Windows 复核作业 52410426052 及实窗证据。合并后由 00 复核 main，通过后结束 M11 并交接 13｜M12 设备诊断与地址。以下保留历次交接时状态。
+
+更新时间：2026-12-29
+
+## 2026-12-29 · M11-F01 第二轮开发分支自测
+
+[PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) · [a662adab54ebadcf0119d570ddd77d55532dec09](https://github.com/pe-ter-hu/KNX-Simulator/commit/a662adab54ebadcf0119d570ddd77d55532dec09) · [Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52410426052/job/162120835164) · [用例及回退](docs/m11/ACCEPTANCE.md)。Release，SDK 10.0.405。两端按同一组号分别计数。
+
+| 环境 | 工程 | 警告 / 错误 | 历史 | M11 首轮 | M11-F01 | 总计 |
+|---|---:|---:|---:|---:|---:|---:|
+| Debian 13，含桌面交叉编译 | 19 | 0 / 0 | 574/574 | 44/44 | 23/23 | 641/641 |
+| Windows Server 2025，含实际 WPF 窗口 | 19 | 0 / 0 | 574/574 | 44/44 | 23/23 | 641/641 |
+
+- 原各组计数见下方首轮记录，保留 M10 全部 150 组、M9-F03 六标志 6/6 和 20 条离线样例 400 项字段断言。双端均核对 19 工程 34 条引用无环，核心无反向依赖。原产品库故障与停用保护通过。
+- 两端各模拟输入、解析、留存 1000 帧，双监视器覆盖、异常、丢弃、发送均 0。各切换两次，平均耗时 Debian 1.151 ms、Windows 1.236 ms。M11 第 11 组另验在线草稿、历史不变及零发送。
+- 两端公开包摘要和预期 9/9，读取布局 7 份，另两份按登记限制拒绝。混合库 6 版本、7 固定引用。Test2 节点 18/18、来源关系去向 7/7，正式静态保留 1/7。未扩展 ETS5 或设备支持范围。
+- Debian 采用已还原依赖，`dotnet build KNX-Simulator.slnx -c Release -warnaserror --no-restore -m:1 -p:NuGetAudit=false -p:UseSharedCompilation=false`。依次执行 M2.Tests 至 M6.Tests 的 Release DLL，再以 `--m10-public` 指定公开样本目录。Windows 沿用原工作流，无重跑。早期 M3 重新连接超时记录保留在下方，本次未复现。
+- [新增专项](tests/M6.Tests/FormatCases.cs)由默认入口执行，单跑使用 `--m11-format`。Debian 两次独立构建的用例文件 SHA-256 均为 `b2b203b27eb4b6ac79a3a7b2017af9cac1b074952d45908f184285500dad23f2`。仅将该文件及测试入口复制至首轮代码树。对照失败项为 01～06、14～15、19～21、23。以下为实际日志摘录，元组表示版本、配置字段存在性、配置条数。
+
+```text
+424a42d
+F01-A 配置字段=True NeedsUpgrade=False
+F01-A 请先确认 v2 升级预览。 原件=(2, False, 0) 同会话另存=(3, True, 0)
+F01-02 另存=(3, True, 0)
+失败  M11-F01-23 升级前生成的撤销预览 · 升级前撤销预览未过期，另存=(2, False, 0)
+M11-F01 通过 11/23
+
+a662ada
+F01-A 配置字段=False NeedsUpgrade=False
+F01-A 保存=(2, False, 0)
+F01-B 同会话另存=(2, False, 0)
+F01-02 另存=(2, False, 0)
+通过  M11-F01-23 升级前生成的撤销预览
+M11-F01 通过 23/23
+```
+
+[实窗代码](tests/M2.Windows/ParameterWindowTests.cs)复用同一工程窗口，从已升级 A 直接导入合成 B，改名保存、重开并另存独立副本，检查两文件均为 v2、无配置字段、静态关系 3 条且无升级提示。副本手建设备后固定产品版本，打开参数窗写入 S=42，实际显示两次升级对话框。首次关闭取消，核对工程和凭据字节不变且无存档。再次确认，核对存档原件、v3 重开参数和全部来源关联，发送为 0。测试注入选取文件路径，使用合成资料，未验证系统文件选择器或真实硬件。
+
+[窗口截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52410426052/artifacts/18097237808)已下载核验，归档 SHA-256 为 `001fb7aab08638da81ca56a970ca9e07f79df8633f8ddcff6f66b522e11f9956`，按工作流保留 14 天。M11-F01-v2 和 v3 为 1008 × 681。Cancel 和 Confirm 为 562 × 359，均在操作前截取，两图内容相同，按钮底缘未完整入图。取消与确认结果由窗口返回值、文件断言及日志区分，不凭截图重复计数。Windows 11 目标机与同版 ETS5 仍待验证。
+
+## 2026-12-29 · M11 开发分支第一轮自测
+
+[代码 424a42d](https://github.com/pe-ter-hu/KNX-Simulator/commit/424a42d4f516354778dbbc5bde920626eccc9ace) · [Windows 作业和日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52406738879/job/162108479747) · [逐项证据、样本和回退](docs/m11/ACCEPTANCE.md)。.NET SDK 10.0.405，Release，警告视为错误。
+
+| 实际执行环境 | 工程 | 警告 / 错误 | 原回归 | M11 新增 | 合计 |
+|---|---:|---:|---:|---:|---:|
+| Debian 13，Windows 桌面交叉编译 | 19 | 0 / 0 | 574/574 | 44/44 | 618/618 |
+| Windows Server 2025，含 WPF 实窗 | 19 | 0 / 0 | 574/574 | 44/44 | 618/618 |
+
+- M2～6 分别为 18、25、49、41、67。M8 为 37，M9 为 49 + 78 + 60，M10 为 56 + 55 + 19 + 20。20 条离线数据 × 20 列、M9-F03 6/6、复现对照、公开样本及 WPF 均不重复计入。M11 1～24 见[参数与对象测试](tests/M6.Tests/ParameterCases.cs)，25～44 见[工程生命周期测试](tests/M6.Tests/ConfigurationCases.cs)。
+- 两端模拟输入 1000、解析 1000、异常/丢弃/发送均 0。M11 另用在线模拟适配器核对草稿前后双页历史与零发送。产品库故障和停用保护沿用 M10 回归。19 工程 34 条依赖无环，Projects 和 Core 无工程引用，Application 仅引用 Core、Projects、Diagnostics。
+- 两端 [9 份产品包](tests/M6.Tests/ProductSamples.cs) SHA-256 与预期一致，混合库 6 版本 7 条固定引用。实包布局 7 份可读，PZEM004t 跨应用动态引用拒绝，H8I8O Schema 14 拒绝。Test2 18/18 个节点、7/7 条来源关系结果相符，静态写入 1/7。
+- [Windows 窗口测试](tests/M2.Windows/ParameterWindowTests.cs)操作真实 WPF 控件，合成产品、文件选择及确认回调。已验证显隐、非法输入、取消、覆盖、关联、解除、拒绝升级、确认保存及重开。回读[截图归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52406738879/artifacts/18094913817)并检查两图，均为 1008 × 681。归档 SHA-256 为 `21386b0e331852dc4f601f067f54a40fd6840d4a04ab6640d6c4ba25831f1095`。M11-Parameters.png 为 `66dd9f970e82a504e33369dee089d5bcbae5d1e886c19b1b156d842e35d2cc9e`，M11-Objects.png 为 `a734dc8850d7a974a0916f6d851a0f05682d86ffec025e85311a8261ca9bbe0c`。Actions 按现有工作流限期保留。
+- 早期 f21a6a9 的[第一次实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52405988464/job/162105949650)在原 M3 恢复测试“新会话就绪”超时。[同提交重跑](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52405988464/job/162106840719)及最终代码均通过，未调整超时或断言。原因未确定。Debian 初次试跑时本机数据目录不存在，原手建凭据保护拒绝绑定，创建隔离测试目录后通过。
+- 复现时使用 `dotnet build KNX-Simulator.slnx -c Release -warnaserror`，再分别执行 `dotnet run --project tests/M2.Tests -c Release --no-build`，按 M3、M4、M5、M6 替换工程。单跑新增项使用 `dotnet run --project tests/M6.Tests -c Release --no-build -- --m11`。公开样本使用同命令的 `--m10-public <目录>`。Windows 另运行 M2.Windows，当前分支 Windows 工作流按既有固定摘要自动核对公开包。
+- 真实 ETS5 同应用版本对照、Windows 11 目标机、原生对话框手工操作、物理掉电及真实设备均待验证。00 审查时需区分现场证据与合成验证。
 
 ## 2026-12-28 · 00｜M10 软件阶段最终验收通过
 

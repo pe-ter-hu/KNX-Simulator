@@ -1,6 +1,25 @@
 # 项目开发进度
+## 2026-12-29 · 00 独立复审及用户最终验收
 
-更新时间：2026-12-28
+[PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) 基线 c6f3a3b，代码 a662ada，交接 4ef08cd。用户批准 M11-01～16 软件阶段验收和合并。M11-F01（含 A、B 和过期撤销）关闭。认可方案 A、A01～06、工程 v3、DEV-01/02 部分支持、DEV-03 版本保护及 P1-01/02/06/08 阶段成果。保留原兼容限制、ETS5 差距和待验证事项。
+
+00 独立 Release 19 工程零警告零错误，641/641。相同专项 11/23 → 23/23，补测两份升级前撤销预览均被拒绝。Windows 复核作业 52410426052 及实窗证据。合并后由 00 复核 main，通过后结束 M11 并交接 13｜M12 设备诊断与地址。以下保留历次交接时状态。
+
+更新时间：2026-12-29
+
+## 2026-12-29 · 12 → 00｜M11 第二轮独立正式技术复审申请
+
+- [PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) 继续使用 `feature/m11-parameters-objects`。main 基线 `c6f3a3b40230350d1c653ac3b602db64391072bb`，第一轮交接 `143145ab76fae085aede2123cc400533b6883940`。00 第一轮有条件认可，M11-F01 修订代码 [a662adab54ebadcf0119d570ddd77d55532dec09](https://github.com/pe-ter-hu/KNX-Simulator/commit/a662adab54ebadcf0119d570ddd77d55532dec09)，待独立复审。
+- 业务改动仅涉及 [ProjectEditor](src/Application/ProjectEditor.cs) 和 [ProjectImport](src/Application/ProjectImport.cs)，统一工程接管并拦截升级前遗留的撤销预览。测试增量为 M6.Tests 的 FormatCases、Program 和 M2.Windows 的 ParameterWindowTests。工程及产品格式、通信路径、依赖方向和审批文件不变。
+- Debian 对照 11/23 → 23/23。双平台各 19 工程 Release 零警告零错误、641/641。[Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52410426052/job/162120835164)含同窗导入、改名、另存、升级取消和确认。[回归证据](TEST_REPORT.md)及[复审清单、限制和回退](docs/m11/ACCEPTANCE.md)。
+- 下一步由 00 独立复核 F01-A、B、过期撤销和 A01～A06。未合并、未最终验收。未启动 M12、M7 或 08。
+
+## 2026-12-29 · 12 → 00｜M11 第一轮独立正式技术审查申请
+
+- 分支 `feature/m11-parameters-objects`，基线 `c6f3a3b40230350d1c653ac3b602db64391072bb`。评估 70d61a1，[00 批准方案 A](docs/m11/ASSESSMENT.md) 0d1e589。首版 f21a6a9，[最终代码 424a42d4f516354778dbbc5bde920626eccc9ace](https://github.com/pe-ter-hu/KNX-Simulator/commit/424a42d4f516354778dbbc5bde920626eccc9ace)。统一交接提交和 PR 编号见此分支 PR 正文。未合并、未验收、未发布。
+- [M11-01～16 逐项记录](docs/m11/ACCEPTANCE.md)。Projects 增加原包核验、参数解析、条件布局、实例记录、v3 存储和存档保护。Application 增加实例草稿、差异、确认、撤销和来源同步。Desktop/ViewModels 与 WPF 增加参数窗口、组址关联、清除与升级确认。M6.Tests 和 M2.Windows 增加自动化及实窗验证。代码与测试共 26 个文件，无工程依赖变化。
+- [双平台证据](TEST_REPORT.md)各 618/618，9 个公开包按预期处理，Windows 实窗通过。DEV-01、DEV-02 部分支持，DEV-03 拒绝未证实迁移。待补同版 ETS5、发送角色、真实硬件、多厂家和复杂动态结构。回退需封存配套数据并使用升级前副本。
+- 下一步仅由 00 独立审查。重点复核 A01～A06、旧凭据、错误继承、动态关联隔离、缺包和换版拒绝。后续阶段未启动。
 
 ## 2026-12-28 · 00｜M10 软件阶段最终验收通过
 

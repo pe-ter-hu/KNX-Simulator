@@ -56,6 +56,14 @@ public static class ManualDeviceEvidence
         return Matches(list,Retired) ? (main!.Devices,list!.Devices) : (main!.Devices,null);
     }
 
+    internal static bool ValidPrevious(Engineering data)
+    {
+        var r = Read(data.Id,".bak");
+        string scope = ProductPackage.Hash(data);
+        return r != null && (r.Digest == Digest(data.Id,r.Devices,scope+Initial) ||
+            r.Digest == Digest(data.Id,r.Devices,scope+Tracked));
+    }
+
     internal static bool Has(Engineering project, Guid device)
     {
         var (active,earlier) = Inspect(project);

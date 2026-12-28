@@ -122,6 +122,9 @@ public sealed partial class EngineeringViewModel : Bindable
                 if (path == null) return;
             }
             if (!save && _editor.Dirty && !Confirm($"当前工程未保存。放弃修改并{verb}？")) return;
+            bool upgrade = save && _editor.NeedsUpgrade;
+            if (upgrade && path!=null) { Status="请先在原文件确认升级，再另存。"; return; }
+            if (upgrade && !Confirm(_editor.UpgradePreview)) { Status="已取消升级，原件保持不变。"; return; }
             Busy = true;
             Status = $"正在{verb}…";
             Notify("");
@@ -133,7 +136,7 @@ public sealed partial class EngineeringViewModel : Bindable
                     case "新建": _editor.Create("未命名工程", true); break;
                     case "关闭": _editor.Close(true); break;
                     case "打开": case "恢复": _editor.Open(path!, true, verb == "恢复"); break;
-                    default: _editor.Save(path); break;
+                    default: _editor.Save(path,upgrade); break;
                 }
             });
             Refresh(save ? Selected?.Id : null);

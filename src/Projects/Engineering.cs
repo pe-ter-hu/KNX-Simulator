@@ -43,6 +43,15 @@ public sealed record SourceLink(Guid Device, Guid Group, string Digest, string C
 public sealed record Engineering(Guid Id, long Revision, string Name, string Notes,
     ImmutableArray<Node> Nodes, ImmutableArray<SourceLink> Links)
 {
+    // 缺省时 v2 JSON 和本机来源凭据摘要均保持逐字节兼容。
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DeviceConfigurations? Configurations { get; init; }
+    [JsonIgnore] public ImmutableArray<DeviceConfiguration> Devices => Configurations?.Items ?? [];
+    public DeviceConfiguration? Configuration(Guid device) => Devices.SingleOrDefault(c=>c.Device==device);
+    public bool SameContent(Engineering other) => Name==other.Name && Notes==other.Notes &&
+        Nodes.SequenceEqual(other.Nodes) && Links.SequenceEqual(other.Links) &&
+        (Configurations==other.Configurations || ProductPackage.Hash(Configurations)==ProductPackage.Hash(other.Configurations));
+
     public static Engineering New(string name) => new(Guid.NewGuid(), 0, name, "", [], []);
 }
 
@@ -118,6 +127,7 @@ public sealed class CheckedProject
             if (n.Kind == Kind.组地址 && Address(n) == 0)
                 throw new InvalidDataException("0/0/0 为保留地址。");
 
+        data.Configurations?.Validate(this);
         var edges = new HashSet<(Guid, string, Guid)>();
         var devices = new Dictionary<Guid, (string,string,string,string,string)>();
         var groups = new Dictionary<Guid, (string,string)>();
@@ -192,7 +202,9 @@ public sealed class CheckedProject
         var direct = Data.Nodes.Where(n => n.Parent == id || n.Location == id).Select(Label);
         var links = Data.Links.Where(l => l.Device == id || l.Group == id)
             .Select(l => $"{Label(Get(l.Device))} · {l.Object} → {Label(Get(l.Group))} ({l.Type})");
-        var all = direct.Concat(links).ToArray();
+        var manual = Data.Devices.SelectMany(d=>d.Associations.Where(a=>a.Group==id || d.Device==id)
+            .Select(a=>$"{Label(Get(d.Device))} · {a.Reference} → {Label(Get(a.Group))} ({a.Type}，手工，{(a.Suspended?"停用":"待核实")})"));
+        var all = direct.Concat(links).Concat(manual).ToArray();
         return $"{Tag(Get(id))} 直接引用 {all.Length} 项 " + string.Join("、", all.Take(8));
     }
 }

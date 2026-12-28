@@ -147,6 +147,7 @@ public sealed class ProductViewModel : Bindable
                 if (device == null || project == null || _editor.Dirty || _editor.FileName == null ||
                     !ReferenceEquals(project,_editor.Current) || !Devices.Contains(device))
                     throw new InvalidOperationException("请选择已保存的当前工程设备。");
+                if (project.Data.Configuration(device.Id)!=null && (path=Pick("导入"))==null) return;
                 if (project.Data.Links.Any(l=>l.Device == device.Id) && (path=Pick("来源")) == null) return;
             }
             Status="检查资料及差异…";
