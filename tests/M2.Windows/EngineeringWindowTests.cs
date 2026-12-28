@@ -164,6 +164,52 @@ internal static partial class Program
             Check(Actual() == second && vm.Details.Contains(Key(second)) && workspace.Tx == 0, "重开后位置与标识一致");
             Snapshot(view, "M8-RoomReopen");
             Console.WriteLine("通过  M8 同名上级与位置选择、实际差异弹窗、取消、确认、撤销、重复保存及重开");
+            // M10-F01-B 由界面完成编辑与保存。使用独立空产品库，避免把已有固定引用当成绑定资格。
+            Add(Kind.设备,"面板B","2");
+            var b=vm.Selected!.Id;
+            SelectDevice();
+            Press("RemoveNode");
+            Check(editor.Current!.Data.Nodes.All(n=>n.Id!=device.Id),vm.Status);
+            await FileCommand("SaveFile");
+            Check(ProjectStore.Read(editor.FileName!).Data.Nodes.All(n=>n.Id!=device.Id),"已保存删除 A");
+            Press("UndoEdit");
+            Check(editor.Current!.Get(device.Id).Number==1 && editor.Current.Get(b).Number==2,vm.Status);
+            await FileCommand("SaveFile");
+            await FileCommand("CloseFile");
+            await FileCommand("OpenFile");
+            SelectDevice();
+            Check(editor.Current!.Get(device.Id).Location==second && editor.Current.Get(b).Number==2,"重开恢复 A 并保留 B");
+            Snapshot(view,"M10-F01-B-Undo");
+            var home=Path.Combine(dir.FullName,"撤销绑定");
+            var package=Path.Combine(dir.FullName,"撤销.knxprod");
+            RevisionFixture.Package(package);
+            var lib=ProductLibrary.Open(home);
+            lib=lib.Commit(lib.PreviewImport(package),true);
+            Check(lib.Pins.IsEmpty,"验证前无固定引用");
+            var products=vm.Products(home);
+            var catalog=new ProductWindow(products) {Owner=view};
+            products.Confirm=_=>true;
+            try
+            {
+                catalog.Show();
+                layout();
+                await products.Pending.WaitAsync(TimeSpan.FromSeconds(15));
+                foreach(var id in new[]{device.Id,b})
+                {
+                    ((ListBox)catalog.FindName("ProductList")).SelectedIndex=0;
+                    ((ComboBox)catalog.FindName("ProductDevice")).SelectedItem=products.Devices.Single(d=>d.Id==id);
+                    layout();
+                    click(catalog,"BindProduct");
+                    await products.Pending.WaitAsync(TimeSpan.FromSeconds(15));
+                    layout();
+                    Check(products.Binding.Contains("A9 v9") &&
+                        ProductLibrary.Open(home).Binding(editor.Current!,id)?.Key.Version==9,products.Status);
+                    Snapshot(catalog,id==device.Id ? "M10-F01-B-A" : "M10-F01-B-B");
+                }
+                Check(ProductLibrary.Open(home).Pins.Length==2 && workspace.Tx==0,"恢复及新增两台均可绑定且禁发");
+                Console.WriteLine("通过  M10-F01-B WPF 新增 B、删除 A、保存、撤销、再次保存、重开，两台首次绑定成功");
+            }
+            finally { catalog.Close(); }
             await FileCommand("CloseFile");
             string ets = Path.Combine(dir.FullName,"测试.knxproj"), target = Path.Combine(dir.FullName,"导入.knxwork");
             Fixture.ImportFile(ets);

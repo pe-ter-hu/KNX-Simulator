@@ -171,7 +171,7 @@ public sealed class ProductLibrary
                     Associations.Normalize(b.Dpt) != l.Type || Associations.Width(b.Size) != l.Bits)
                     throw new InvalidDataException($"对象 {l.Object} 的来源、版本或 DPT、位宽冲突。");
         }
-        else if (!ManualDeviceEvidence.Has(project.Data.Id,device))
+        else if (!ManualDeviceEvidence.Has(project.Data,device))
             throw new InvalidDataException("设备缺少可核实的手建记录或静态关联，不能确认产品来源。");
         var pin = new ProductPin(project.Data.Id,device,k,entry.Fingerprint,node.Model,Links(project,device));
         var next = old == pin ? Data : Data with {Pins=Pins.RemoveAll(p => p == old).Add(pin)};

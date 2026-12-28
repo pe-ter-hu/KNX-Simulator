@@ -2,73 +2,53 @@ using System.Text.Json;
 
 namespace Knx.Projects;
 
-// M8 v2 无来源字段。仅为本机通过新增操作创建并已保存的设备留正向凭据。
-// 证据与产品库各自独立，不从备注、型号、导入报告或“没有关联”反推手建。
-public sealed class ManualDeviceEvidence
+// 仅提供本机凭据的校验与编码。确认编辑、历史回退及成功保存后的写入由 ProjectEditor 负责。
+public static class ManualDeviceEvidence
 {
     private sealed record Receipt(Guid Project, Guid[] Devices, string Digest);
-    private readonly HashSet<Guid> _manual = [];
-    private bool _changed;
+    private const string Retired = "已使用";
 
-    private static string FileName(Guid project)
+    public static string FileName(Guid project)
     {
         string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (local.Length == 0) throw new IOException("本机来源目录不可用。");
         return Path.Combine(local,"KNX-Simulator","Products","Origins",project.ToString("N")+".json");
     }
 
-    private static Guid[] Read(Guid project)
+    // 沿用本机凭据结构。摘要限定具体工程快照，旧版仅凭两项 GUID 无法排除撤销污染。
+    private static string Digest(Guid project, Guid[] devices, string scope)
+        => ProductPackage.Hash(new { Project=project, Devices=devices, Scope=scope });
+
+    public static byte[] Encode(Engineering data, Guid[] devices, bool retired = false)
+    {
+        var scope = retired ? Retired : ProductPackage.Hash(data);
+        return JsonSerializer.SerializeToUtf8Bytes(new Receipt(data.Id,devices,Digest(data.Id,devices,scope)));
+    }
+
+    private static Guid[]? Read(Guid project, string suffix, string scope)
     {
         try
         {
-            string path = FileName(project);
-            if (!File.Exists(path)) return [];
-            using var stream = File.OpenRead(path);
-            if (stream.Length is <= 0 or > 5_000_000) return [];
+            using var stream = File.OpenRead(FileName(project)+suffix);
+            if (stream.Length is <= 0 or > 5_000_000) return null;
             var r = JsonSerializer.Deserialize<Receipt>(stream);
             if (r?.Project == project && r.Devices is {Length:<=100000} &&
-                r.Digest == ProductPackage.Hash(new {r.Project,r.Devices})) return r.Devices;
+                r.Digest == Digest(project,r.Devices,scope)) return r.Devices;
         }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException) { return []; }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { }
-        return [];
+        return null;
     }
 
-    internal static bool Has(Guid project, Guid device) => Read(project).Contains(device);
-
-    public void Reset(Engineering? source = null, bool copy = false)
+    public static Guid[] Active(Engineering source, bool recover = false)
     {
-        _manual.Clear();
-        if (source != null) _manual.UnionWith(Read(source.Id));
-        _changed = copy;
+        var scope = ProductPackage.Hash(source);
+        var ids = Read(source.Id,"",scope);
+        if (recover && ids is not {Length:>0}) ids = Read(source.Id,".bak",scope);
+        return ids ?? [];
     }
 
-    public void Added(CheckedProject before, CheckedProject after, Guid device)
-    {
-        if (before.Data.Id == after.Data.Id && after.Get(device).Kind == Kind.设备 &&
-            !before.Data.Nodes.Any(n => n.Id == device) && _manual.Add(device)) _changed = true;
-    }
+    public static Guid[]? UsedEarlier(Guid project) => Read(project,".retired",Retired);
 
-    // 仅在工程已成功提交后保存。无法写入凭据时仍可使用工程，产品绑定按证据不足处理。
-    public void Saved(Engineering data, bool copy)
-    {
-        if ((!copy && !_changed) || _manual.Count == 0) return;
-        var devices = data.Nodes.Where(n => n.Kind == Kind.设备 && _manual.Contains(n.Id))
-            .Select(n => n.Id).Order().ToArray();
-        if (devices.Length == 0) return;
-        try
-        {
-            string path = FileName(data.Id);
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            string temp = path+"."+Guid.NewGuid().ToString("N")+".tmp";
-            var receipt = new Receipt(data.Id,devices,ProductPackage.Hash(new {Project=data.Id,Devices=devices}));
-            try
-            {
-                File.WriteAllBytes(temp,JsonSerializer.SerializeToUtf8Bytes(receipt));
-                File.Move(temp,path,true);
-                _changed = false;
-            }
-            finally { File.Delete(temp); }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { _changed = true; }
-    }
+    internal static bool Has(Engineering project, Guid device) => Active(project).Contains(device);
 }
