@@ -15,13 +15,14 @@ public sealed record ProductEntry(ProductKey Key, string MakerName, string Categ
 {
     public string Status => Limit.Length == 0 ? "静态可绑定" : "仅供查看";
     public string Manufacturer => Key.Maker + " · " + MakerName;
-    public string Label => $"{Name} · {OrderNumber} · {Key.Maker} · {Key.Product} · {Key.Application} v{Key.Version} · {Key.Assignment}";
+    public string Identity => $"{OrderNumber} · {Key.Product} · {Key.Application} v{Key.Version} · {Key.Assignment}";
+    public string Label => $"{Name} · {Key.Maker} · {Identity}";
     public bool Matches(string text) => new[] {Label, Model, HardwareName, Key.Hardware, Manufacturer, Category,
         ProgramName, Series}.Any(s => s.Contains(text.Trim(), StringComparison.OrdinalIgnoreCase));
 }
 
 public sealed record StaticField(string Kind, string Id, string Reference, string Attributes);
-public sealed record ProductProgram(string Hash, ImmutableArray<StaticField> Fields);
+public sealed record ProductProgram(string Hash, string Compatibility, ImmutableArray<StaticField> Fields);
 internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntry> Entries,
     ImmutableArray<ProductProgram> Programs)
 {
@@ -108,7 +109,11 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
         if (data.Descendants(ns+"Parameter").Count() != fields.Count(f => f.Kind == "Parameter"))
             issues.Add("嵌套参数未展开");
         limit = string.Join("、", issues);
-        return new(Signature(xml), fields.ToImmutable());
+        // 版本替换还需核对未建模部分。只忽略应用标识及版本，应用号和完整动态子树仍应一致。
+        var body = new XElement(xml);
+        body.Attribute("Id")?.Remove();
+        body.Attribute("ApplicationVersion")?.Remove();
+        return new(Signature(xml), Signature(body), fields.ToImmutable());
     }
 
     internal static ProductPackage Read(string path, CancellationToken token, IProgress<int>? progress = null,
@@ -174,6 +179,15 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
             Owner(p.Hardware,p.Manufacturer);
             Owner(p.Id,p.Id.Contains("_P-",StringComparison.Ordinal) ? p.Hardware : p.Manufacturer);
             if (p.Version == "") throw new InvalidDataException($"硬件 {p.Hardware} 版本缺失。");
+            if (p.Hardware.Contains("_H-",StringComparison.Ordinal))
+            {
+                int end = p.Hardware.LastIndexOf('-');
+                if (!uint.TryParse(p.Hardware[(end+1)..],System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,out var encoded) ||
+                    !uint.TryParse(p.Version,System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture,out var declared) || encoded != declared)
+                    throw new InvalidDataException($"硬件标识 {p.Hardware} 与版本 {p.Version} 无法核对。");
+            }
             var maker = names[p.Manufacturer].Where(s => s != "").Distinct().ToArray();
             if (maker.Length > 1) throw new InvalidDataException("厂家名称声明冲突。");
             int before = entries.Count;

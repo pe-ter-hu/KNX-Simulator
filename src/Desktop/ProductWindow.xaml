@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="KNX Simulator  ·  产品库"
     Width="1150" Height="770" MinWidth="810" MinHeight="550" WindowStartupLocation="CenterOwner"
     FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="{StaticResource Ink}" Background="White">
-    <DockPanel>
+    <DockPanel Background="White">
         <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="取消任务" Command="{Binding Cancel}" IsEnabled="{Binding Busy}"/>
@@ -45,7 +45,7 @@
                         <ListBox.ItemTemplate><DataTemplate><StackPanel Margin="4,6">
                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap"/>
                             <TextBlock Text="{Binding Manufacturer}" Foreground="{StaticResource Teal}"/>
-                            <TextBlock Text="{Binding Label}" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Text="{Binding Identity}" FontSize="12" TextWrapping="Wrap"/>
                         </StackPanel></DataTemplate></ListBox.ItemTemplate>
                     </ListBox>
                 </DockPanel>
@@ -54,12 +54,18 @@
                     <TextBox Text="{Binding Details,Mode=OneWay}" TextWrapping="Wrap" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
                     <TabControl Grid.Row="1" Margin="0,8">
                         <TabItem Header="对象、引用与参数">
-                            <DataGrid ItemsSource="{Binding Fields}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False">
+                            <DataGrid GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}" AlternatingRowBackground="{StaticResource Paper}" ItemsSource="{Binding Fields}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False">
+                                <DataGrid.Resources>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap"/>
+                                        <Setter Property="Padding" Value="4"/>
+                                    </Style>
+                                </DataGrid.Resources>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="类别" Binding="{Binding Kind}"/>
+                                    <DataGridTextColumn Header="类别" Binding="{Binding Kind}" Width="100"/>
                                     <DataGridTextColumn Header="标识" Binding="{Binding Id}" Width="130"/>
                                     <DataGridTextColumn Header="引用目标" Binding="{Binding Reference}" Width="120"/>
-                                    <DataGridTextColumn Header="来源属性与约束" Binding="{Binding Attributes}"/>
+                                    <DataGridTextColumn Header="来源属性与约束" Binding="{Binding Attributes}" Width="*" MinWidth="150"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>

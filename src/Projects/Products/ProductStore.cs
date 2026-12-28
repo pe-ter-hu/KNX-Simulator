@@ -16,7 +16,7 @@ internal sealed record ProductData(ImmutableArray<ProductEntry> Entries, Immutab
     {
         static bool Digest(string s) => s is {Length:64} && s.All(char.IsAsciiHexDigit);
         if (Entries.IsDefault || Programs.IsDefault || Pins.IsDefault || Entries.Length > 20000 ||
-            Programs.Any(a => a == null || !Digest(a.Hash) || a.Fields.IsDefault ||
+            Programs.Any(a => a == null || !Digest(a.Hash) || !Digest(a.Compatibility) || a.Fields.IsDefault ||
                 a.Fields.Any(f => f == null || string.IsNullOrEmpty(f.Id)) ||
                 a.Fields.DistinctBy(f => f.Id).Count() != a.Fields.Length))
             throw new InvalidDataException("产品数据结构不完整。");
@@ -75,8 +75,13 @@ internal static class ProductStore
                 file.Digest != Stamp(Encoding.UTF8.GetBytes(file.Data.GetRawText())))
                 throw new InvalidDataException("未知产品库版本或摘要不符。");
             migrate = file.Version == 1;
-            var data = migrate && file.Data.Deserialize<CatalogOnly>(Options) is { } old
-                ? new ProductData(old.Entries,old.Programs,[]) : file.Data.Deserialize<ProductData>(Options);
+            ProductData? data;
+            if (migrate)
+            {
+                var old = file.Data.Deserialize<CatalogOnly>(Options) ?? throw new InvalidDataException("旧产品库为空。");
+                data = new(old.Entries,old.Programs,[]);
+            }
+            else data = file.Data.Deserialize<ProductData>(Options);
             if (data == null) throw new InvalidDataException("产品库内容为空。");
             data.Check();
             return data;

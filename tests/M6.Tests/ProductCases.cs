@@ -268,6 +268,13 @@ internal static partial class Program
         Check(restricted.Status=="仅供查看" && restricted.Limit.Contains("模块"));
         Reject(()=>db.PreviewBind(active,unit.Id,restricted),"模块");
         Pass("未展开模块明确只读");
+        var dynamicUpdate=Preview(Xml(id:"APP13",v:13).Replace("APP13_O-1","APP_O-1")
+            .Replace("<Dynamic/>","<Dynamic><choose ParamRefId=\"K\"/></Dynamic>"));
+        db=db.Commit(dynamicUpdate,true);
+        Reject(()=>db.PreviewBind(active,unit.Id,db.Entries.Single(e=>e.Key.Version==13 && e.Key.Product=="P")),"不兼容");
+        Pass("静态字段相同但动态结构不同，禁止升级");
+        Reject(()=>Preview(Xml().Replace("Id=\"H\"","Id=\"M-1_H-0042-4\"")),"硬件标识");
+        Pass("硬件编码与版本矛盾");
         Console.WriteLine($"M10 产品专项 {count}/{count}");
     }
 }

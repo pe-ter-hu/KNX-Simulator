@@ -144,6 +144,7 @@ public sealed class ProductLibrary
         string change = prior == null ? "首次固定" : Difference(prior,entry,ProgramOf(entry));
         if (prior != null && prior.Key != k && (prior.Key.Maker != k.Maker || prior.Key.Product != k.Product ||
             prior.Key.Hardware != k.Hardware || links.Length != 0 || !ProgramOf(prior).Fields.SequenceEqual(ProgramOf(entry).Fields) ||
+            ProgramOf(prior).Compatibility != ProgramOf(entry).Compatibility ||
             prior.Schema != entry.Schema || prior.Limit != ""))
             throw new InvalidDataException($"不兼容或现有关联可能失效，保留旧版。关联 {links.Length} 项。\n"+change);
         string? digest = null;
