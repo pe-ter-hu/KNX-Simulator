@@ -168,6 +168,24 @@ internal static partial class Program
         Malformed("<Dynamic>","<Dynamic><Script/>","脚本");
         Malformed("maxInclusive=\"127\"","maxInclusive=\"128\"","位宽不符");
         Malformed("RefId=\"N\"","RefId=\"K\"","重复指向");
+        Malformed("<ParameterRefRef RefId=\"R\"/>","","条件依赖的参数未展示");
+        string textPath=FilePath("文本.knxprod");
+        var textXml=xml.Replace("""<TypeNumber Type="signedInt" SizeInBit="8" minInclusive="-128" maxInclusive="127"/>""",
+            """<TypeText SizeInBit="32"/>""");
+        var texts=Import(textXml,FilePath("文本库"),textPath);
+        var domain=ParameterSheet.Read(texts,texts.Entries.Single(),textPath).Parameters["S"].Domain;
+        domain.Validate(" a b"); domain.Validate("");
+        Reject(()=>domain.Validate("abcde"),"ASCII");
+        Reject(()=>domain.Validate("温度"),"ASCII");
+        Pass("定长文本边界，未知多字节编码拒绝");
+        var lockedPath=FilePath("锁定.knxprod");
+        var lockXml=xml.Replace("""RefId="D" ReadFlag="Enabled" """.TrimEnd(),
+            """RefId="D" ReadFlag="Enabled" ReadFlagLocked="true" """.TrimEnd()).Replace("""ReadOnInitFlag="Disabled" """.TrimEnd(),"");
+        var lockedDb=Import(lockXml,FilePath("锁定库"),lockedPath);
+        var lockedSheet=ParameterSheet.Read(lockedDb,lockedDb.Entries.Single(),lockedPath);
+        Check(lockedSheet.Objects[obj].Flags["ReadFlag"].Locked &&
+            lockedSheet.Objects[obj].Flags["ReadOnInitFlag"].InheritedValue==null);
+        Pass("锁定标志及未声明状态保留");
         Fixture.Zip(file,("M-1/Hardware.xml",xml.Replace("温度","温差")));
         Reject(()=>ParameterSheet.Read(library,library.Entries.Single(),file),"原包");
         Pass("同身份替换原包拒绝");

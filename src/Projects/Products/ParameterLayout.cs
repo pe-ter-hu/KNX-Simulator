@@ -58,6 +58,7 @@ public sealed partial class ParameterSheet
                     CheckAttributes(node,"ParamRefId");
                     string control = Required(node,"ParamRefId");
                     if (!Parameters.TryGetValue(control,out var p)) throw new InvalidDataException("缺少条件参数。");
+                    if (p.Domain.Type=="TypeText") throw new InvalidDataException("未支持文本条件。");
                     var cases = new Dictionary<XElement,long?>();
                     var numbers = new HashSet<long>();
                     bool hasDefault = false;
@@ -118,14 +119,24 @@ public sealed partial class ParameterSheet
         var result = ImmutableArray.CreateBuilder<LayoutItem>();
         var seen = new HashSet<(string,string)>();
         var numbers = new HashSet<int>();
+        var required = new HashSet<string>();
         foreach (var (item,conditions) in _layout)
         {
-            if (!conditions.All(c=>c.Match(overrides.GetValueOrDefault(c.Control,Parameters[c.Control].Default)))) continue;
+            bool show=true;
+            foreach (var test in conditions)
+            {
+                required.Add(test.Control);
+                if (!test.Match(overrides.GetValueOrDefault(test.Control,Parameters[test.Control].Default)))
+                { show=false; break; }
+            }
+            if (!show) continue;
             if (!seen.Add((item.Kind,item.Id)) ||
                 item.Kind == "ComObjectRefRef" && !numbers.Add(Objects[item.Id].Number))
                 throw new InvalidDataException("同时生效的参数、引用或对象编号冲突。");
             result.Add(item);
         }
+        if (required.Any(id=>!seen.Contains(("ParameterRefRef",id))))
+            throw new InvalidDataException("条件依赖的参数未展示，无法确认有效状态。");
         return result.ToImmutable();
     }
 }

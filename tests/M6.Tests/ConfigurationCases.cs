@@ -194,5 +194,70 @@ internal static partial class Program
         editor.Save(FilePath("v3恢复.knxwork"));
         Preserved();
         pass("备份恢复身份隔离，升级存档未随轮换改变");
+        editor.Open(path);
+        var current=Open();
+        var alternate=FilePath("新版.knxprod");
+        var newer=Fixture.ParameterXml().Replace("APP","NEXT").Replace("HP","HP2")
+            .Replace("ApplicationVersion=\"9\"","ApplicationVersion=\"10\"").Replace("温度","温度2");
+        Fixture.Zip(alternate,("M-1/Hardware.xml",newer));
+        var newerDb=db.Commit(db.PreviewImport(alternate),true);
+        Fail(()=>newerDb.PreviewBind(P(),device,newerDb.Entries.Single(e=>e.Key.Version==10),alternate));
+        Fail(()=>editor.Configure(current.Set("S","5")));
+        Check(newerDb.Binding(P(),device)!.Key.Version==9 && P().Data.Configuration(device)!.Key.Version==9);
+        pass("换版及库文件变化拒绝，原固定版本和实例不变");
+        var priorBytes=File.ReadAllBytes(path);
+        var oversized=FilePath(new string('v',222)+".knxwork");
+        Fail(()=>editor.Save(oversized));
+        Check(!File.Exists(oversized) && Equal(path,priorBytes) && editor.FileName==path);
+        pass("另存临时文件名超限，原件和编辑会话保持");
+        Apply(editor.Info("替换故障",""));
+        File.Move(backup,backup+".hold");
+        Directory.CreateDirectory(backup);
+        Fail(()=>editor.Save());
+        Check(Equal(path,priorBytes) && editor.Dirty);
+        Directory.Delete(backup);
+        File.Move(backup+".hold",backup);
+        if (OperatingSystem.IsWindows())
+        {
+            using var reader=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+            Fail(()=>editor.Save());
+            Check(Equal(path,priorBytes) && editor.Dirty);
+        }
+        editor.Save();
+        Check(!editor.Dirty && Equal(backup,priorBytes));
+        pass("备份路径受阻、替换保护及解除占用后重试");
+        var archived=Path.Combine(archive,"original.knxwork");
+        var frozen=ProjectStore.Read(archived);
+        Fail(()=>ProjectStore.Save(archived,frozen.Data with { Name="改写" },frozen.Stamp));
+        Preserved();
+        pass("存档内原始工程禁止普通保存改写");
+        DependencyCheck();
+        pass("解决方案 19 工程 34 条引用无环，依赖方向保持");
+    }
+
+    private static void DependencyCheck()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root!=null && !File.Exists(Path.Combine(root.FullName,"KNX-Simulator.slnx"))) root=root.Parent;
+        if (root==null) throw new InvalidOperationException("找不到解决方案，不能核查依赖。");
+        var projects = System.Xml.Linq.XDocument.Load(Path.Combine(root.FullName,"KNX-Simulator.slnx"))
+            .Descendants("Project").Select(x=>Path.GetFullPath(x.Attribute("Path")!.Value,root.FullName)).ToArray();
+        var edges=projects.ToDictionary(path=>path,path=>System.Xml.Linq.XDocument.Load(path)
+            .Descendants("ProjectReference").Select(x=>Path.GetFullPath(x.Attribute("Include")!.Value,Path.GetDirectoryName(path)!)).ToHashSet());
+        Check(edges.Count==19 && edges.Values.Sum(v=>v.Count)==34);
+        foreach (var (path,refs) in edges)
+        {
+            Check(refs.All(edges.ContainsKey));
+            if (Path.GetFileName(path) is "Knx.Projects.csproj" or "Knx.Core.csproj") Check(refs.Count==0);
+            if (Path.GetFileName(path)=="Knx.Application.csproj")
+                Check(refs.Select(Path.GetFileName).ToHashSet().SetEquals(["Knx.Projects.csproj","Knx.Core.csproj","Knx.Diagnostics.csproj"]));
+        }
+        while (edges.Count!=0)
+        {
+            var ready=edges.Where(e=>e.Value.Count==0).Select(e=>e.Key).ToArray();
+            Check(ready.Length>0);
+            foreach (var item in ready) edges.Remove(item);
+            foreach (var refs in edges.Values) refs.ExceptWith(ready);
+        }
     }
 }

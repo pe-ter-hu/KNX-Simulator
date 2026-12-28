@@ -33,7 +33,7 @@ public sealed class ParameterViewModel : Bindable
     private readonly string _folder;
     private readonly Action _refresh;
     private DeviceDraft? _base, _draft;
-    private readonly List<string> _steps = [];
+    private readonly Queue<string> _steps = new();
     public Func<string?> Pick { get; set; } = ()=>null;
     public Func<string,bool> Confirm { get; set; } = _=>false;
     public Task Pending { get; private set; } = Task.CompletedTask;
@@ -61,15 +61,17 @@ public sealed class ParameterViewModel : Bindable
         set
         {
             if (!Set(ref field,value)) return;
-            Notify(nameof(Domain)); Notify(nameof(Choices)); Notify(nameof(CanType)); Notify(nameof(Editable));
+            Notify(nameof(Domain)); Notify(nameof(Choices)); Notify(nameof(HasOptions)); Notify(nameof(CanType)); Notify(nameof(Editable));
             Raw=value?.Value ?? "";
         }
     }
     public bool Editable => Parameter is {Info.ReadOnly:false};
+    public bool HasOptions => Parameter?.Info.Domain.Choices.Count>0;
     public bool CanType => Editable && Parameter!.Info.Domain.Choices.Count==0;
     public string Domain => Parameter?.Info is {} p
         ? $"{p.Text}  ·  {p.Domain.Type} / {p.Domain.Bits} bit  ·  {p.Domain.Minimum} ～ {p.Domain.Maximum} {p.Unit}\n当前 {Parameter.Value}   默认 {p.Default}   原定义 {p.Original}   {p.Id}" : "";
-    public KeyValuePair<string,string>[] Choices => Parameter?.Info.Domain.Choices.ToArray() ?? [];
+    public KeyValuePair<string,string>[] Choices => Parameter?.Info.Domain.Choices
+        .OrderBy(v=>long.Parse(v.Key,System.Globalization.CultureInfo.InvariantCulture)).ToArray() ?? [];
     public string Raw { get => field; set => Set(ref field,value ?? ""); } = "";
     public ObjectRow[] Objects { get; private set; } = [];
     public ObjectRow? SelectedObject
@@ -115,7 +117,7 @@ public sealed class ParameterViewModel : Bindable
         _editor=editor; _project=editor.Current!; _folder=folder; _device=device; _refresh=refresh;
         Groups=_project.Data.Nodes.Where(n=>n.Kind==Kind.组地址).OrderBy(_project.Address)
             .Select(n=>new Choice(n.Id,_project.Label(n))).ToArray();
-        Report=_project.Data.Configuration(device.Id)?.Describe() ?? "无已存实例配置。";
+        Report=StoredValues();
         Load=new(()=>Pending=Run(false,false),()=>Available);
         Commit=new(()=>Pending=Run(true,false),()=>Ready);
         Clear=new(()=>Pending=Run(true,true),()=>Ready);
@@ -126,7 +128,8 @@ public sealed class ParameterViewModel : Bindable
             try
             {
                 var next=action(_draft!);
-                _steps.Add(next.Change);
+                if (_steps.Count>=32) _steps.Dequeue();
+                _steps.Enqueue(next.Change);
                 Show(next);
                 Status="草稿已更新，尚未写入工程。";
             }
@@ -141,6 +144,14 @@ public sealed class ParameterViewModel : Bindable
         Link=Edit(d=>d.Associate(ObjectId(),_project.Get(Group?.Id??throw new InvalidOperationException("请选择组地址。")),true));
         Unlink=Edit(d=>d.Associate(ObjectId(),Relation?.Group??throw new InvalidOperationException("请选择已有关系。"),false));
         Cancel=new(()=>{_steps.Clear(); Show(_base!); Status="草稿已取消。";},()=>Ready);
+    }
+
+    private string StoredValues()
+    {
+        if (_project.Data.Configuration(_device.Id) is {} c) return c.Describe();
+        var evidence=_project.Data.Links.Where(l=>l.Device==_device.Id).Select(l=>
+            $"静态导入 · {l.InstanceId} / {l.Object} → {_project.Label(_project.Get(l.Group))} · {l.Type} · {l.Bits} bit · {l.Digest}");
+        return string.Join("\n",evidence.DefaultIfEmpty("无已存实例配置。"));
     }
 
     private void Show(DeviceDraft draft)
@@ -179,7 +190,7 @@ public sealed class ParameterViewModel : Bindable
                 var path=Pick();
                 if (path==null) return;
                 _draft=_base=null;
-                Report=_project.Data.Configuration(_device.Id)?.Describe() ?? "无已存配置";
+                Report=StoredValues();
                 Status="正在核对原包及产品固定版本…";
                 var draft=await Task.Run(()=>DeviceDraft.Open(_project,_device,ProductLibrary.Open(_folder),path));
                 if (_editor.Current!=_project) throw new InvalidOperationException("工程已过期。");
@@ -189,7 +200,7 @@ public sealed class ParameterViewModel : Bindable
                 return;
             }
             var preview=await Task.Run(()=>clear?_editor.ClearConfiguration(_draft!):_editor.Configure(_draft!));
-            var description=string.Join("\n",_steps)+"\n"+preview.Description;
+            var description=preview.Description;
             if (!Confirm(description)) { Status="未确认，工程保持不变。"; return; }
             await Task.Run(()=>_editor.Apply(preview,true));
             _draft=_base=null;

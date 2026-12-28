@@ -2,7 +2,7 @@
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="参数与通信对象 · 工程草稿" Width="1060" Height="780"
  MinWidth="740" MinHeight="545" WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" FontSize="14"
  Background="White" Foreground="{StaticResource Ink}">
- <DockPanel IsEnabled="{Binding Available}">
+ <DockPanel Background="White" IsEnabled="{Binding Available}">
   <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
    <StackPanel>
     <TextBlock Text="{Binding Header}" ToolTip="{Binding Header}" TextTrimming="CharacterEllipsis" Foreground="White" FontSize="18"/>
@@ -36,8 +36,9 @@
       <StackPanel Margin="18,0,0,0">
        <TextBlock Text="实例值" FontWeight="SemiBold" FontSize="18"/>
        <TextBlock Text="{Binding Domain}" TextWrapping="Wrap" Margin="0,12"/>
-       <ComboBox x:Name="Options" ItemsSource="{Binding Choices}" DisplayMemberPath="Value" SelectedValuePath="Key"
+       <ComboBox x:Name="Options" Visibility="{Binding HasOptions, Converter={StaticResource Visible}}" ItemsSource="{Binding Choices}" DisplayMemberPath="Value" SelectedValuePath="Key"
            SelectedValue="{Binding Raw,Mode=TwoWay}" IsEnabled="{Binding Editable}"/>
+       <TextBlock Foreground="{StaticResource Muted}" Text="原值" Margin="0,8,0,0"/>
        <TextBox x:Name="RawValue" IsEnabled="{Binding CanType}" Text="{Binding Raw,UpdateSourceTrigger=PropertyChanged}"/>
        <WrapPanel IsEnabled="{Binding Editable}">
         <Button x:Name="SetParameter" Command="{Binding SetValue}" Content="更新草稿" Style="{StaticResource Primary}"/>

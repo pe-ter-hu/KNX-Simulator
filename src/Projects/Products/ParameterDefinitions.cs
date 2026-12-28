@@ -18,6 +18,12 @@ public sealed record ParameterDomain(string TypeId, string Type, int Bits, long 
 
     public void Validate(string value)
     {
+        if (Type=="TypeText")
+        {
+            if (value==null || value.Length>Bits/8 || value.Any(c=>c<' ' || c>'~'))
+                throw new InvalidDataException("文本需为限定长度内的可打印 ASCII 原值。");
+            return;
+        }
         long n = Integer(value);
         if (n < Minimum || n > Maximum || Choices.Count != 0 && !Choices.ContainsKey(value))
             throw new InvalidDataException($"{TypeId} 原值 {value} 不在允许范围或枚举中。");
@@ -117,6 +123,13 @@ public sealed partial class ParameterSheet
         if (node.Elements().Count() != 1) throw new InvalidDataException($"类型 {id} 必须具有唯一声明。");
         var t = node.Elements().First();
         var width = ParameterDomain.Integer(Required(t,"SizeInBit"));
+        if (t.Name.LocalName=="TypeText")
+        {
+            CheckAttributes(t,"SizeInBit");
+            if (t.HasElements || width is <8 or >4096 || width%8!=0)
+                throw new InvalidDataException("文本长度或编码声明不支持。");
+            return new(id,"TypeText",(int)width,0,width/8,ImmutableDictionary<string,string>.Empty);
+        }
         if (width is < 1 or > 32) throw new InvalidDataException("仅支持 1 至 32 位整数及枚举。");
         int bits = (int)width;
         if (t.Name.LocalName == "TypeNumber")
@@ -227,7 +240,7 @@ public sealed partial class ParameterSheet
             };
             var info = new ParameterInfo(id,target,(string?)r.Attribute("Text") ?? (string?)p.Attribute("Text") ??
                 (string?)p.Attribute("Name") ?? target,(string?)p.Attribute("SuffixText") ?? "",
-                Required(p,"Value"),(string?)r.Attribute("Value"),domain, ReadOnly(p) | ReadOnly(r));
+                (string?)p.Attribute("Value") ?? throw new InvalidDataException("缺少参数默认值。"),(string?)r.Attribute("Value"),domain, ReadOnly(p) | ReadOnly(r));
             domain.Validate(info.Original);
             domain.Validate(info.Default);
             values.Add(id,info);

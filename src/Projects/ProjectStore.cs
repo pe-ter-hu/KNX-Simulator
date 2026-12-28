@@ -120,6 +120,8 @@ public static partial class ProjectStore
     // null 仅允许新文件。写入同一路径时用互斥文件及打开时的摘要防止覆盖并发改动。
     public static string Save(string path, Engineering data, string? expected, bool confirmUpgrade = false)
     {
+        if (Path.GetDirectoryName(Path.GetFullPath(path))?.EndsWith(".v2-archive",StringComparison.OrdinalIgnoreCase)==true)
+            throw new InvalidOperationException("升级存档只读，请使用独立副本。");
         if (!path.EndsWith(".knxwork", StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("请使用 .knxwork 工程文件。");
         _ = new CheckedProject(data);

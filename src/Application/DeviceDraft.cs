@@ -43,6 +43,40 @@ public sealed class DeviceDraft
     }
 
     public string Change { get; }
+    internal string Impact()
+    {
+        var before = _project.Data.Configuration(Device);
+        var original = before?.Parameters.ToImmutableDictionary(p=>p.Reference,p=>p.Raw) ??
+            ImmutableDictionary<string,string>.Empty;
+        var oldLayout = Sheet.Evaluate(original);
+        var lines = new List<string> { Change, $"设备 {_project.Label(_project.Get(Device))} · {Sheet.Product.Label}" };
+        foreach (var p in Sheet.Parameters.Values)
+        {
+            string previous = original.GetValueOrDefault(p.Id,p.Default);
+            if (Value(p.Id)!=previous) lines.Add($"{p.Text} [{p.Id}] {previous} → {Value(p.Id)} {p.Unit}");
+        }
+        void Show(LayoutItem item,string operation)
+        {
+            string path=string.Join(" › ",item.Path.Select(b=>b.Title));
+            string details=item.Kind=="ComObjectRefRef" && Sheet.Objects.TryGetValue(item.Id,out var o)
+                ? $" · {o.Function} · DPT {o.Dpt} / {o.Size}" : "";
+            lines.Add($"{operation} {path} · {item.Id}{details}");
+        }
+        foreach (var item in oldLayout.Except(Layout)) Show(item,"关闭");
+        foreach (var item in Layout.Except(oldLayout)) Show(item,"启用");
+        var oldFlags = before?.Flags.ToDictionary(f=>(f.Reference,f.Flag),f=>f.Enabled) ?? [];
+        foreach (var (id,flag) in Overrides.Keys.Union(oldFlags.Keys))
+        {
+            var old=oldFlags.TryGetValue((id,flag),out bool enabled) ? enabled?"Enabled":"Disabled" :
+                Sheet.Objects[id].Flags[flag].InheritedValue;
+            if (old!=Effective(id,flag)) lines.Add($"{id} · {flag} {old} → {Effective(id,flag)}");
+        }
+        var priorLinks=before?.Associations.Select(a=>(Id:a.Reference,Group:a.Group)).ToHashSet() ?? [];
+        foreach (var l in priorLinks.Except(Links)) lines.Add($"解除 {l.Id} → {_project.Label(_project.Get(l.Group))}");
+        foreach (var l in Links.Except(priorLinks)) lines.Add($"新增 {l.Id} → {_project.Label(_project.Get(l.Group))}");
+        foreach (var l in Suspended) lines.Add($"保留停用 {l.Id} → {_project.Label(_project.Get(l.Group))} · 请解除并重新核对");
+        return string.Join("\n",lines);
+    }
 
     public static DeviceDraft Open(CheckedProject project, Node device, ProductLibrary library,
         string package, CancellationToken token = default)
@@ -134,6 +168,8 @@ public sealed class DeviceDraft
     {
         var bits = Associations.Width(size);
         if (bits is null or <= 0 || size.Length == 0 || !char.IsAsciiDigit(size[0])) return "对象长度无效";
+        if (size!=size.Trim() || size.Contains("  ") || size.Any(char.IsControl) ||
+            size.Split(' ')[0].Any(ch=>!char.IsAsciiDigit(ch))) return "对象长度声明异常";
         string type = Associations.Normalize(raw);
         if (GroupDpt.Bits(type) is not int expected) return $"DPT 缺失、多候选或未支持 [{raw}]";
         if (expected != bits) return "DPT 与位宽冲突";

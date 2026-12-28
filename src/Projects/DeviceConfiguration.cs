@@ -48,8 +48,9 @@ public sealed record DeviceConfigurations(ImmutableArray<DeviceConfiguration> It
             foreach (var p in c.Parameters)
             {
                 if (p==null || !parameters.Add(p.Reference)) throw new InvalidDataException("实例参数缺失或重复。");
-                Id(p.Reference); Id(p.Definition); Id(p.Raw);
-                _ = ParameterDomain.Integer(p.Raw);
+                Id(p.Reference); Id(p.Definition);
+                if (p.Raw==null || p.Raw.Length>512 || p.Raw.Any(ch=>ch<' ' || ch>'~'))
+                    throw new InvalidDataException("实例原值为空引用、过长或字符非法。");
             }
             var refs = new Dictionary<string,string>();
             void ObjectRef(string reference,string definition)

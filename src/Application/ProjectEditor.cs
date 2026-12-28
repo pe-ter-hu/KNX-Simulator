@@ -182,7 +182,7 @@ public sealed partial class ProjectEditor
             previous.Flags.SequenceEqual(next.Flags) && previous.Associations.SequenceEqual(next.Associations))
             throw new InvalidOperationException("没有变化。");
         var items = Data.Devices.RemoveAll(c=>c.Device==draft.Device).Add(next);
-        var preview = Preview(Data with {Configurations=new(items)},"实例配置 · "+draft.Change);
+        var preview = Preview(Data with {Configurations=new(items)},"实例配置 · "+draft.Impact());
         preview.ConfigurationDraft = draft;
         return preview;
     }
