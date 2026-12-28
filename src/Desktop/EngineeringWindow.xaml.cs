@@ -42,6 +42,13 @@ public partial class EngineeringWindow : Window
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
+    private void OpenParameters(object sender, RoutedEventArgs args)
+    {
+        var manager = ((ShellViewModel)DataContext).Manager;
+        var folder = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator","Products");
+        new ParameterWindow(manager.Parameters(folder)) { Owner=this }.ShowDialog();
+    }
+
     private void OpenProducts(object sender, RoutedEventArgs args)
     {
         var manager = ((ShellViewModel)DataContext).Manager;

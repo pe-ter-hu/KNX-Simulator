@@ -44,6 +44,13 @@ public sealed class ProductLibrary
         if (Problem != "") throw new InvalidDataException(Problem);
     }
 
+    public void VerifySnapshot()
+    {
+        Healthy();
+        if (_stamp=="" || ProductStore.Stamp(ProductStore.Bytes(_path))!=_stamp)
+            throw new InvalidOperationException("产品库文件已变化，请重新载入。");
+    }
+
     private ProductEntry Require(ProductEntry entry) => Entries.Any(e => ReferenceEquals(e,entry)) ? entry :
         throw new InvalidOperationException("产品选择已过期，请从当前库重新选择。");
 
@@ -124,6 +131,10 @@ public sealed class ProductLibrary
         Healthy();
         var node = project.Get(device);
         var pin = Pins.SingleOrDefault(p => p.Project == project.Data.Id && p.Device == device);
+        if (pin!=null && project.Data.Configuration(device) is {} config &&
+            (config.Key!=pin.Key || config.Fingerprint!=pin.Fingerprint ||
+             config.Digest!=Entries.Single(e=>e.Key==pin.Key).Digest))
+            throw new InvalidOperationException("工程实例和固定版本不符，原值保留待核实。");
         if (pin != null && (node.Kind != Kind.设备 || pin.Model != node.Model || pin.Links != Links(project,device)))
             throw new InvalidOperationException($"固定版本 {pin.Key} 与设备型号或已有对象关联失配，请复核。");
         if (pin != null && !project.Data.Links.Any(l=>l.Device==device) &&
@@ -148,6 +159,11 @@ public sealed class ProductLibrary
         string change = prior == null ? "首次固定" : Difference(prior,entry,ProgramOf(entry));
         if (prior != null && prior.Key != k && prior.Mapping!.Difference(entry.Mapping!) is {Length:>0} reason)
             throw new InvalidDataException($"换版不兼容，{reason}，保留原固定版本。\n"+change);
+        var configuration = project.Data.Configuration(device);
+        if (configuration!=null && (configuration.Key!=k || configuration.Fingerprint!=entry.Fingerprint ||
+            configuration.Digest!=entry.Digest || old!=null && old.Key!=k))
+            throw new InvalidDataException("已有实例参数、标志及关联，版本、定义或来源变化，禁止自动迁移。\n"+
+                configuration.Describe()+"\n"+change);
         if (prior != null && prior.Key != k && (prior.Key.Maker != k.Maker || prior.Key.Product != k.Product ||
             prior.Key.Hardware != k.Hardware || links.Length != 0 || !ProgramOf(prior).Fields.SequenceEqual(ProgramOf(entry).Fields) ||
             ProgramOf(prior).Compatibility != ProgramOf(entry).Compatibility ||
@@ -177,6 +193,13 @@ public sealed class ProductLibrary
         }
         else if (!ManualDeviceEvidence.Has(project.Data,device))
             throw new InvalidDataException("设备缺少可核实的手建记录或静态关联，不能确认产品来源。");
+        if (configuration!=null)
+        {
+            if (proof==null) throw new InvalidDataException("独立工程须重新提供同版原包并确认固定引用。");
+            var sheet = ParameterSheet.Read(this,entry,proof,token);
+            sheet.CheckStored(configuration);
+            digest=entry.Digest;
+        }
         var pin = new ProductPin(project.Data.Id,device,k,entry.Fingerprint,node.Model,Links(project,device));
         var next = old == pin ? Data : Data with {Pins=Pins.RemoveAll(p => p == old).Add(pin)};
         return new(this,next,$"{project.Data.Name} / {project.Label(node)} / {device}\n{change}\n固定 {k}\n定义 {entry.Fingerprint}\n核对关联 {links.Length} 项。仅登记本机产品引用，不修改工程、参数或设备。",

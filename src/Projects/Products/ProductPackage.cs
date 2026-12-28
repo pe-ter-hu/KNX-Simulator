@@ -123,7 +123,7 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
     }
 
     internal static ProductPackage Read(string path, CancellationToken token, IProgress<int>? progress = null,
-        bool embedded = false)
+        bool embedded = false, Action<IReadOnlyDictionary<string, XElement>>? inspectApplications = null)
     {
         if (!Path.GetExtension(path).Equals(embedded ? ".knxproj" : ".knxprod",StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException(embedded ? "请选择来源工程。" : "请选择 .knxprod 产品包。");
@@ -235,6 +235,7 @@ internal sealed record ProductPackage(EtsFile Source, ImmutableArray<ProductEntr
         }
         if (usedPairs.Count != pairs.Count || programs.Count != apps.Count)
             throw new InvalidDataException("存在悬空硬件映射或未关联应用，拒绝拼接。");
+        inspectApplications?.Invoke(apps);
         progress?.Report(100);
         return new(file,entries.ToImmutable(),[.. programs.Values]);
     }

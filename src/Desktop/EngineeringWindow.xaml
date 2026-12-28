@@ -50,6 +50,7 @@
                             <TextBlock Text="对象与引用" FontSize="18" FontWeight="SemiBold"/>
                             <TextBlock Text="{Binding Details}" Margin="0,12" TextWrapping="Wrap"/>
                             <WrapPanel Visibility="{Binding IsDevice, Converter={StaticResource Visible}}">
+                                <Button x:Name="ConfigureDevice" Content="参数与通信对象…" Style="{StaticResource Primary}" Click="OpenParameters"/>
                                 <Button Command="{Binding Match}" Content="核对 M6 来源…"/>
                                 <Button Command="{Binding Detach}" Content="解除来源关联…"/>
                             </WrapPanel>

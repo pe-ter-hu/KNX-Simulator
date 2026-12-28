@@ -97,4 +97,32 @@ internal static class Fixture
             </Manufacturer></ManufacturerData>
             """)));
     }
+    public static string ParameterXml() => Xml("""
+        <ManufacturerData><Manufacturer RefId="M-1">
+        <Hardware><Hardware Id="H" VersionNumber="2"><Products><Product Id="P" Text="测试 🌱" OrderNumber="K"/></Products>
+        <Hardware2Programs><Hardware2Program Id="HP"><ApplicationProgramRef RefId="APP"/></Hardware2Program></Hardware2Programs>
+        </Hardware></Hardware><ApplicationPrograms><ApplicationProgram Id="APP" Name="实例" ApplicationVersion="9">
+        <Static><ParameterTypes>
+        <ParameterType Id="E"><TypeRestriction Base="Value" SizeInBit="1">
+        <Enumeration Text="关" Value="0"/><Enumeration Text="开" Value="1"/></TypeRestriction></ParameterType>
+        <ParameterType Id="I"><TypeNumber Type="signedInt" SizeInBit="8" minInclusive="-128" maxInclusive="127"/></ParameterType>
+        <ParameterType Id="U"><TypeNumber Type="unsignedInt" SizeInBit="8" minInclusive="0" maxInclusive="255"/></ParameterType>
+        </ParameterTypes><Parameters>
+        <Parameter Id="K" Text="开关" ParameterType="E" Value="0"/>
+        <Parameter Id="L" Text="温度" SuffixText="℃" ParameterType="I" Value="20"/>
+        <Parameter Id="N" ParameterType="U" Value="255" Access="Read"/>
+        </Parameters><ParameterRefs><ParameterRef Id="R" RefId="K" Value="1"/>
+        <ParameterRef Id="S" RefId="L"/><ParameterRef Id="T" RefId="N"/></ParameterRefs>
+        <ComObjectTable><ComObject Id="D" Number="1" Name="开关" ObjectSize="1 Bit" DatapointType="DPST-1-1"
+        CommunicationFlag="Enabled" ReadFlag="Disabled" WriteFlag="Enabled" TransmitFlag="Enabled"
+        UpdateFlag="Disabled" ReadOnInitFlag="Disabled" Priority="Low"/></ComObjectTable>
+        <ComObjectRefs><ComObjectRef Id="APP_O-1" RefId="D" ReadFlag="Enabled"/></ComObjectRefs></Static>
+        <Dynamic><ChannelIndependentBlock><ParameterBlock Id="A" Text="设置 🌱">
+        <ParameterRefRef RefId="R"/><ParameterRefRef RefId="T"/>
+        <choose ParamRefId="R"><when test="1"><ParameterBlock Id="B" Text="详细">
+        <ParameterRefRef RefId="S"/><ComObjectRefRef RefId="O-1"/></ParameterBlock></when>
+        <when default="true"><ParameterBlock Id="C" Text="已停用"/></when></choose>
+        </ParameterBlock></ChannelIndependentBlock></Dynamic>
+        </ApplicationProgram></ApplicationPrograms></Manufacturer></ManufacturerData>
+        """);
 }

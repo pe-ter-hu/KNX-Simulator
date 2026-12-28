@@ -11,6 +11,7 @@ public sealed class ProjectDraft
     internal CheckedProject Before { get; }
     internal CheckedProject After { get; }
     internal bool IsUndo { get; }
+    internal DeviceDraft? ConfigurationDraft { get; set; }
     public Guid AddedDevice { get; internal set; }
     internal Guid RemovedDevice { get; set; }
     public string Description { get; }
@@ -65,6 +66,7 @@ public sealed partial class ProjectEditor
 
     private void Reset(Engineering? data, string? path, string? stamp, bool dirty)
     {
+        _v3 = data?.Configurations!=null;
         var next = data == null ? null : new CheckedProject(Rebind(data));
         _session.SwitchEditor(next == null ? null : BuildIndex(next));
         Current = next;
@@ -105,11 +107,19 @@ public sealed partial class ProjectEditor
         if (recover) ResetOrigins(stored.Data,recover:true);
     }
 
-    public void Save(string? newFile = null)
+    private bool _v3;
+    public bool NeedsUpgrade => !_v3 && Current?.Data.Configurations!=null;
+    public string UpgradePreview => $"升级 v2 → v3 · {Data.Name} · r{Data.Revision}\n"+
+        $"原件 {FileName} · 摘要 {_stamp}\n保全原件、凭据、适用清单及备份至 {FileName}.v2-archive。"+
+        "旧程序无法打开 v3，不能无损降级。确认升级并保存？";
+    public void Save(string? newFile = null, bool confirmUpgrade = false)
     {
+        if (NeedsUpgrade && (!confirmUpgrade || newFile!=null))
+            throw new InvalidOperationException("请在原文件确认升级并保存后再另存。");
         if (newFile == null)
         {
-            _stamp = ProjectStore.Save(FileName ?? throw new InvalidOperationException("请指定新文件。"), Data, _stamp);
+            _stamp = ProjectStore.Save(FileName ?? throw new InvalidOperationException("请指定新文件。"), Data, _stamp, confirmUpgrade);
+            _v3 = Data.Configurations!=null;
             SaveOrigins(Data);
             Dirty = false;
             return;
@@ -126,6 +136,7 @@ public sealed partial class ProjectEditor
     private ProjectDraft Preview(Engineering next, string operation, bool undo = false)
     {
         var before = Active;
+        if (_v3 && next.Configurations==null) next = next with {Configurations=new([])};
         var after = new CheckedProject(next with { Revision = checked(Data.Revision + 1) });
         var lines = new List<string>();
         if (next.Name != Data.Name || next.Notes != Data.Notes)
@@ -142,8 +153,48 @@ public sealed partial class ProjectEditor
             $"{p.Label(p.Get(l.Device))}/{l.Object} → {p.Label(p.Get(l.Group))} · {l.SourceDevice}/{l.SourceGroup}";
         foreach (var l in Data.Links.Except(next.Links)) lines.Add("解除 " + Describe(before, l));
         foreach (var l in next.Links.Except(Data.Links)) lines.Add("映射 " + Describe(after, l));
+        if (next.Configurations!=Data.Configurations)
+        {
+            var old = Data.Devices.ToDictionary(c=>c.Device);
+            foreach (var c in next.Devices)
+            {
+                if (old.Remove(c.Device,out var previous))
+                {
+                    if (previous==c) continue;
+                    lines.Add("原配置 "+previous.Describe());
+                }
+                lines.Add("新配置 "+c.Describe());
+            }
+            foreach (var c in old.Values) lines.Add("移除配置 "+c.Describe());
+            if (Data.Configurations==null && next.Configurations!=null)
+                lines.Add("首次正式保存前须确认格式升级至 v3。");
+        }
         if (lines.Count == 0) throw new InvalidOperationException("没有变化。");
         return new(before, after, $"{operation} · {lines.Count} 项\n" + string.Join("\n", lines), undo);
+    }
+
+    public ProjectDraft Configure(DeviceDraft draft)
+    {
+        draft.VerifyCurrent(Current);
+        var next = draft.Snapshot();
+        var previous = Data.Configuration(draft.Device);
+        if (previous!=null && previous.Parameters.SequenceEqual(next.Parameters) &&
+            previous.Flags.SequenceEqual(next.Flags) && previous.Associations.SequenceEqual(next.Associations))
+            throw new InvalidOperationException("没有变化。");
+        var items = Data.Devices.RemoveAll(c=>c.Device==draft.Device).Add(next);
+        var preview = Preview(Data with {Configurations=new(items)},"实例配置 · "+draft.Change);
+        preview.ConfigurationDraft = draft;
+        return preview;
+    }
+
+    public ProjectDraft ClearConfiguration(DeviceDraft draft)
+    {
+        draft.VerifyCurrent(Current);
+        if (Data.Configuration(draft.Device)==null) throw new InvalidOperationException("没有可清除的实例配置。");
+        var items = Data.Devices.RemoveAll(c=>c.Device==draft.Device);
+        var preview = Preview(Data with {Configurations=new(items)},"清除配置及手工关联");
+        preview.ConfigurationDraft = draft;
+        return preview;
     }
 
     public ProjectDraft Info(string name, string notes) => Preview(Data with { Name = name, Notes = notes }, "工程信息");
@@ -176,7 +227,7 @@ public sealed partial class ProjectEditor
         var old = RequireCurrent(node);
         if (old.Kind != node.Kind) throw new InvalidDataException("不能改变对象种类。");
         bool replace = old.Model != node.Model;
-        if (replace && Data.Links.Any(l => l.Device == node.Id))
+        if (replace && (Data.Configuration(node.Id)!=null || Data.Links.Any(l => l.Device == node.Id)))
             throw new InvalidDataException("无法证明新型号兼容。请核对并先解除来源关联。" + Active.References(node.Id));
         return Preview(Data with { Nodes = Data.Nodes.Replace(old, node.BindCopy()) },
             (replace ? "替换型号，保留实例 ID 和位置引用" : "编辑") + " · " + Active.References(node.Id));
@@ -189,7 +240,9 @@ public sealed partial class ProjectEditor
         if (Data.Nodes.Any(x => x.Parent == id || x.Location == id) ||
             Data.Links.Any(l => l.Device == id || l.Group == id))
             throw new InvalidDataException("请先移动子项或解除关联。" + Active.References(id));
-        var draft = Preview(Data with { Nodes = Data.Nodes.Remove(n) }, "删除");
+        var next = Data with { Nodes = Data.Nodes.Remove(n) };
+        if (Data.Configuration(id)!=null) next=next with {Configurations=new(Data.Devices.RemoveAll(c=>c.Device==id))};
+        var draft = Preview(next, "删除");
         if (n.Kind == Kind.设备) draft.RemovedDevice = n.Id;
         return draft;
     }
@@ -244,6 +297,7 @@ public sealed partial class ProjectEditor
     {
         if (!confirmed) return;
         if (!ReferenceEquals(Current, draft.Before)) throw new InvalidOperationException("草稿已过期，请重新预览。");
+        draft.ConfigurationDraft?.VerifyCurrent(Current);
         var index = BuildIndex(draft.After);
         _session.SwitchEditor(index);
         if (draft.IsUndo)

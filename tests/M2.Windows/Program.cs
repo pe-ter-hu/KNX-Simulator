@@ -290,6 +290,7 @@ internal static partial class Program
         await VerifyBusAsync(window, group, bus, b, Layout, Click, WaitForAsync);
         await VerifyProjectAsync(window, group, bus, g, b, Layout, Click);
         await VerifyEngineering(window, Layout, Click);
+        await VerifyParameters(window,Layout,Click);
         window.Close();
     }
 

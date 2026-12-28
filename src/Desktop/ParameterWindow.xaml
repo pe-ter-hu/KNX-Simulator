@@ -1,0 +1,79 @@
+<Window x:Class="Knx.Desktop.ParameterWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="参数与通信对象 · 工程草稿" Width="1060" Height="780"
+ MinWidth="740" MinHeight="545" WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" FontSize="14"
+ Background="White" Foreground="{StaticResource Ink}">
+ <DockPanel IsEnabled="{Binding Available}">
+  <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
+   <StackPanel>
+    <TextBlock Text="{Binding Header}" ToolTip="{Binding Header}" TextTrimming="CharacterEllipsis" Foreground="White" FontSize="18"/>
+    <TextBlock Text="{Binding Evidence}" ToolTip="{Binding Evidence}" TextTrimming="CharacterEllipsis" Foreground="#A9DDDC" Margin="0,6,0,0"/>
+   </StackPanel>
+  </Border>
+  <WrapPanel DockPanel.Dock="Top" Margin="16,8">
+   <Button x:Name="LoadPackage" Command="{Binding Load}" Content="核验同版原包…"/>
+   <Button x:Name="ResetValues" Command="{Binding Reset}" Content="恢复全部默认值"/>
+   <Button x:Name="Discard" Command="{Binding Cancel}" Content="取消草稿"/>
+   <Button Command="{Binding Clear}" Content="清除实例配置…"/>
+   <Button x:Name="CommitDraft" Command="{Binding Commit}" Content="预览并提交至工程…" Style="{StaticResource Primary}"/>
+  </WrapPanel>
+  <Border DockPanel.Dock="Bottom" Background="{StaticResource Paper}" Padding="16,8">
+   <StackPanel>
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource Teal}" MaxHeight="55" ToolTip="{Binding Status}"/>
+    <TextBox Height="85" IsReadOnly="True" VerticalContentAlignment="Top" Text="{Binding Report,Mode=OneWay}"
+     HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"/>
+   </StackPanel>
+  </Border>
+  <TabControl x:Name="ConfigTabs" Margin="16,0,16,10" IsEnabled="{Binding Ready}">
+   <TabItem Header="  参数配置  ">
+    <Grid Margin="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="4*"/><ColumnDefinition Width="5*"/></Grid.ColumnDefinitions>
+     <DockPanel>
+      <TextBlock DockPanel.Dock="Top" Text="参数页面与分组" Margin="0,0,0,6"/>
+      <ComboBox x:Name="Pages" DockPanel.Dock="Top" ItemsSource="{Binding Pages}" SelectedItem="{Binding Page}"/>
+      <ListBox x:Name="Parameters" Margin="0,8,0,0" ItemsSource="{Binding Rows}" SelectedItem="{Binding Parameter}" DisplayMemberPath="Label"/>
+     </DockPanel>
+     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="18,0,0,0">
+       <TextBlock Text="实例值" FontWeight="SemiBold" FontSize="18"/>
+       <TextBlock Text="{Binding Domain}" TextWrapping="Wrap" Margin="0,12"/>
+       <ComboBox x:Name="Options" ItemsSource="{Binding Choices}" DisplayMemberPath="Value" SelectedValuePath="Key"
+           SelectedValue="{Binding Raw,Mode=TwoWay}" IsEnabled="{Binding Editable}"/>
+       <TextBox x:Name="RawValue" IsEnabled="{Binding CanType}" Text="{Binding Raw,UpdateSourceTrigger=PropertyChanged}"/>
+       <WrapPanel IsEnabled="{Binding Editable}">
+        <Button x:Name="SetParameter" Command="{Binding SetValue}" Content="更新草稿" Style="{StaticResource Primary}"/>
+        <Button x:Name="DefaultParameter" Command="{Binding Default}" Content="恢复此项默认值"/>
+       </WrapPanel>
+       <TextBlock Margin="0,15" TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+        Text="显隐和对象状态随草稿刷新。隐藏参数保留原值。已停用的关联须明确解除并重建。提交后请在工程管理中保存。"/>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </TabItem>
+   <TabItem Header="  通信对象与关联  ">
+    <Grid Margin="12">
+     <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="5*"/></Grid.ColumnDefinitions>
+     <ListBox x:Name="ObjectRows" ItemsSource="{Binding Objects}" SelectedItem="{Binding SelectedObject}" DisplayMemberPath="Label" VirtualizingPanel.VirtualizationMode="Recycling"/>
+     <ScrollViewer Grid.Column="1" VerticalScrollBarVisibility="Auto">
+      <StackPanel Margin="16,0,0,0">
+       <TextBlock Text="{Binding ObjectText}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+       <ListBox x:Name="FlagRows" ItemsSource="{Binding Flags}" SelectedItem="{Binding Flag}" DisplayMemberPath="Label" Height="145"/>
+       <WrapPanel>
+        <Button x:Name="FlagOn" Content="启用标志" Command="{Binding Enable}"/>
+        <Button x:Name="FlagOff" Content="禁用标志" Command="{Binding Disable}"/>
+        <Button Content="恢复继承" Command="{Binding Inherit}"/>
+       </WrapPanel>
+       <TextBlock Text="群组地址 · 关联顺序不代表发送地址" Margin="0,10,0,5" Foreground="{StaticResource Muted}"/>
+       <ComboBox x:Name="Groups" ItemsSource="{Binding Groups}" SelectedItem="{Binding Group}" DisplayMemberPath="Label"
+         VirtualizingPanel.IsVirtualizing="True" ScrollViewer.CanContentScroll="True"/>
+       <WrapPanel>
+        <Button x:Name="Link" Command="{Binding Link}" Content="建立关联"/>
+        <Button x:Name="Unlink" Command="{Binding Unlink}" Content="解除选中关联"/>
+       </WrapPanel>
+       <ListBox x:Name="Relations" Height="85" ItemsSource="{Binding Relations}" SelectedItem="{Binding Relation}" DisplayMemberPath="Label"/>
+      </StackPanel>
+     </ScrollViewer>
+    </Grid>
+   </TabItem>
+  </TabControl>
+ </DockPanel>
+</Window>

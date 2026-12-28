@@ -64,8 +64,7 @@ public sealed partial class ProjectEditor
                 WriteOrigins(path+".retired",ManualDeviceEvidence.Encode(data,retired,retired:true));
             // 与 M8 备份对齐，重复保存及仅修订号变化时保留有效上版。
             bool rotate = previous != null && previous.Id == data.Id &&
-                (previous.Name != data.Name || previous.Notes != data.Notes ||
-                 !previous.Nodes.SequenceEqual(data.Nodes) || !previous.Links.SequenceEqual(data.Links));
+                !previous.SameContent(data);
             WriteOrigins(path,ManualDeviceEvidence.Encode(data,ids,tracked:tracked),rotate);
             _saved = data;
             OriginWarning = "";
