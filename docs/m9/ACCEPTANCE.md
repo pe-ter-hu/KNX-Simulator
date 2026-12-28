@@ -1,10 +1,10 @@
-# M9 工程导入扩展 · 第三轮独立复审申请
+# M9 工程导入扩展 · 软件阶段验收记录
 
-2026-12-28 · [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 分支 `feature/m9-project-import` · 基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`。PRJ-06 部分支持，待 00 审查和用户验收。V2.3 为规划标识，未发布。
+2026-12-28 · [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 分支 `feature/m9-project-import` · 基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`。00 第三轮独立复审及用户最终验收通过。M9-01～13 软件阶段通过，F01～F05 关闭。PRJ-06 部分支持，保留既有差距与未验证项。V2.3 为规划标识，未发布。
 
 ## 第三轮定向修订 · M9-F03
 
-00 第二轮正式关闭 F01、F02、F04、F05。F03 不同定义的原始复现已通过，扩展测试发现同定义的两个引用可能具有不同通信属性。本轮仅申请 F03 复审。[第二轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1e0419bdf32395018924caf06f931dca72112c7e)至[第三轮代码 81f093f](https://github.com/pe-ter-hu/KNX-Simulator/commit/81f093f33ee6bfc2dcf5556de3187425b16c3da4)的修订不涉及设备写入、产品库或 M8 v2 文件格式。
+00 第二轮正式关闭 F01、F02、F04、F05。F03 不同定义的原始复现已通过，扩展测试发现同定义的两个引用可能具有不同通信属性。第三轮 F03 复审通过。[第二轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1e0419bdf32395018924caf06f931dca72112c7e)至[第三轮代码 81f093f](https://github.com/pe-ter-hu/KNX-Simulator/commit/81f093f33ee6bfc2dcf5556de3187425b16c3da4)的修订不涉及设备写入、产品库或 M8 v2 文件格式。
 
 ### 引用等价性和证据边界
 

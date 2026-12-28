@@ -2,6 +2,10 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 00｜M9 软件阶段最终验收通过
+
+[PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 00 合并前独立复审使用 SDK 10.0.405，19 工程 Release 零警告零错误，424/424。六项标志同测试程序集对照 0/6 → 6/6，补充 39 组跨入口验证通过，单独计证。核对 Windows 作业及截图、两份公开样本。Test2 重开 18/18 节点及 7/7 关系处理结果一致，仅保存 1/7 静态关联。合并后复核另记原 PR。
+
 ## 2026-12-28 · M9 第三轮分支自测
 
 [代码 81f093f](https://github.com/pe-ter-hu/KNX-Simulator/commit/81f093f33ee6bfc2dcf5556de3187425b16c3da4) · [F03 六组对照、规则及复现命令](docs/m9/ACCEPTANCE.md) · [新增用例](tests/M6.Tests/ReferenceCases.cs)。分支自测供 00 第三轮复审。

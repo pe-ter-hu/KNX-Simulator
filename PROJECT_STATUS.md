@@ -2,6 +2,10 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 00｜M9 软件阶段最终验收通过
+
+[PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 用户批准 M9-01～M9-13 当前软件阶段验收，M9-F01～F05 全部关闭。认可 PRJ-06 部分支持及 P1-01、P1-02、P1-08 本阶段落实结果，授权合并。最终代码 81f093f33ee6bfc2dcf5556de3187425b16c3da4，统一交接 07b9f17a55466f5d0e6deb8f335808637ddc0ee4。保留[兼容性限制](COMPATIBILITY.md)及未验证项。合并结果和主线回归以原 PR 的 00 记录为准。主线复核通过后交接 11｜M10 产品数据库。下文保留历轮送审记录。
+
 ## 2026-12-28 · 10 → 00 申请 M9 第三轮独立正式技术复审
 
 **待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → main。主线基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，第二轮交接 `1e0419bdf32395018924caf06f931dca72112c7e`，第三轮代码 `81f093f33ee6bfc2dcf5556de3187425b16c3da4`。统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 未发布。

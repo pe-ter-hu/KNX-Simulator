@@ -8,7 +8,7 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
-## M9 把 ETS 工程转换为独立工程（PR #12 待审，未合并）
+## M9 把 ETS 工程转换为独立工程（软件阶段通过，部分支持，未发布）
 
 1. 先保存当前修改。在“工程管理”中点“导入 ETS…”，选择获授权的未加密 `.knxproj`。主窗口的“导入工程或产品…”继续用于只读查看。
 2. 核对版本、摘要、地址显示、关联及未转换项。仅部分支持 ETS5 5.7、Schema 20。缺失或无法核实的静态关联不会写入。可取消解析或拒绝预览。
