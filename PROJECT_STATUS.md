@@ -2,6 +2,10 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 00｜M10 软件阶段最终验收通过
+
+用户批准 M10-01～M10-14 软件阶段最终验收，M10-F01（含 A、B 及退役清单故障）、F02、F03 全部关闭。认可 PRD-02 部分支持、DEV-03 静态预检及 P1-01、P1-02、P1-08 当前阶段成果，授权合并 [PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13)。最终代码 999fe7004d1d08eef5029cdd3f7c7b3b502f05c7，统一交接 e22adc60f017142074035290913c6225861fd720。00 独立复核 Debian Release 19 工程零警告零错误，574/574 通过，Windows Server 2025 同提交作业及实窗证据核对通过。退役专项同例由 9/20 提升至 20/20。保留[限制和恢复要求](docs/m10/ACCEPTANCE.md)。合并及主线复核结果见原 PR，复核通过后交接 12｜M11 参数与通信对象。下文为历史记录。
+
 ## 2026-12-28 · 11 → 00 申请 M10 第四轮独立正式技术复审
 
 [PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` · main 基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`。第三轮代码 `2eb57804860a0d71670d54c9ade6a5314e11bddf`、交接 `4888ecfc1a9e1650efe248653322fd3201adb4ad`。第四轮代码 `999fe7004d1d08eef5029cdd3f7c7b3b502f05c7`，本节所在纯文档提交为统一交接，完整 SHA 见 PR 正文。
