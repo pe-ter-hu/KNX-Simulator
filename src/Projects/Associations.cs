@@ -39,8 +39,10 @@ public static class Associations
         if (direct != null && expanded != null)
         {
             static string Describe(ObjectRef r) => $"{r.Id} → {r.Base} (DPT {r.Dpt} 位宽 {r.Size} 文本 {r.Text})";
-            string reason = direct.Base != expanded.Base ? "定义不同" : definition == null ? "无可验证定义" :
-                direct with { Id = expanded.Id } != expanded ? "同定义的覆盖字段不同" : "";
+            bool same = direct.Base == expanded.Base;
+            string reason = !same ? "定义不同" : definition == null ? "无可验证定义" : "";
+            string fields = ObjectAttributes.Differences(direct, expanded, same ? definition : null);
+            if (fields != "") reason += (reason == "" ? "" : "，") + "覆盖属性无法确认等价，" + fields;
             if (reason != "")
                 return (null, null, $"应用 {app.Id} 引用歧义，{Describe(direct)} 与 {Describe(expanded)}，{reason}");
         }
@@ -53,6 +55,7 @@ public static class Associations
     {
         var groups = SourceScope.Index(project.Installation, project.Groups.Select(g => g.Id), "GA-", warnings);
         var result = ImmutableArray.CreateBuilder<Binding>();
+        long ambiguityBudget = 4_000_000;
         var checkedPrograms = new Dictionary<string, string>();
         foreach (var d in project.Devices)
         {
@@ -84,6 +87,9 @@ public static class Associations
             {
                 token.ThrowIfCancellationRequested();
                 var (reference, def, ambiguity) = Lookup(app, o.Reference);
+                // 警告会按实例及其组地址展开，避免异常输入重复放大属性明细。
+                ambiguityBudget -= (1L + o.Links.Length) * ambiguity.Length;
+                if (ambiguityBudget < 0) throw new InvalidDataException("对象引用歧义明细超限。");
                 string problem = ambiguity == "" ? conflict : ambiguity;
                 if (app != null && problem == "" && !ImportEvidence.Version(app.Version, out _))
                     problem = $"应用 {app.Id} 版本缺失或非法";

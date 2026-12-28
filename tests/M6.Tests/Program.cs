@@ -19,6 +19,8 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m9-flags"]) { await ReferenceProbes(); return; }
+            if (args is ["--m9-third"]) { await ReferenceCases(); return; }
             if (args is ["--m9-probes"]) { ImportProbes(); return; }
             if (args is ["--m9-revision"]) { await ImportRevision(); return; }
             if (args is ["--m9"]) { await ImportCases(); return; }
@@ -78,6 +80,7 @@ internal static partial class Program
             EngineeringRevision();
             await ImportCases();
             await ImportRevision();
+            await ReferenceCases();
         }
         finally { Dir.Delete(true); }
     }
