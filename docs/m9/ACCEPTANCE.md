@@ -1,10 +1,43 @@
-# M9 工程导入扩展 · 第二轮独立复审申请
+# M9 工程导入扩展 · 第三轮独立复审申请
 
 2026-12-28 · [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 分支 `feature/m9-project-import` · 基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`。PRJ-06 部分支持，待 00 审查和用户验收。V2.3 为规划标识，未发布。
 
-## 00 首轮五项修订及复现对照
+## 第三轮定向修订 · M9-F03
 
-[首轮统一交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/8f50b9260efb880ed3884735d2ae4adab1a4a8fc)后，00 有条件认可，未批准验收。本轮代码 [f83a60d](https://github.com/pe-ter-hu/KNX-Simulator/commit/f83a60dfbcbf89d97b1eaedd4932eee197a570d3)。五项均提请复审，关闭与否由 00 裁定。
+00 第二轮正式关闭 F01、F02、F04、F05。F03 不同定义的原始复现已通过，扩展测试发现同定义的两个引用可能具有不同通信属性。本轮仅申请 F03 复审。[第二轮交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/1e0419bdf32395018924caf06f931dca72112c7e)至[第三轮代码 81f093f](https://github.com/pe-ter-hu/KNX-Simulator/commit/81f093f33ee6bfc2dcf5556de3187425b16c3da4)的修订不涉及设备写入、产品库或 M8 v2 文件格式。
+
+### 引用等价性和证据边界
+
+第二轮比较的记录只含 Id、RefId 所指定义、Text、ObjectSize、DatapointType。两个候选即使通信方向相反，也可能通过比较。第三轮对照 [KNX 工程说明 1.2.5.13](https://support.knx.org/hc/en-us/article_attachments/360024169360)的实例相对引用和回落规则，逐字段核查 [Schema 20 公开 XSD 副本 ComObjectRef_t](https://github.com/Blizzard26/knxTools/blob/b8bd908f485596c7e142bb4e21347430e0ad16b7/src/main/resources/knx.xsd#L4619-L4690)。以下为本软件静态核对规则，未执行完整 XSD 验证。
+
+- [EtsFile](../../src/Projects/EtsFile.cs)读取定义和引用时保留不可变的[属性快照](../../src/Projects/ObjectAttributes.cs)。Id 仍由原始记录持有，比较其余属性的 XML 展开名和解析值，忽略声明顺序及命名空间前缀拼写。不同命名空间保持隔离。快照仅在内存中使用，不把原始 XML 树或新增字段写入工程。
+- [Associations.Lookup](../../src/Projects/Associations.cs)对明确完整 ID 只查指定项，短 ID 查直接和本应用展开两项。唯一命中沿用原检查。双命中须指向同一个存在的定义，且覆盖属性可证等价。不同定义、定义缺失、未支持的引用子内容或不能核实等价的字段均提示歧义。不能只按 DPT、位宽或候选出现顺序决定。
+- 六项标志比较 Enabled、Disabled。单侧缺失仅在同一基础定义明确给出合法值时核对继承。Priority 核对 Low、High、Alert。ObjectSize、DatapointType、Text、FunctionText 可核对同一定义的非空静态值。缺少证据不补造默认值。MayRead 和五项 FlagLocked 的显式布尔值允许 1/true、0/false 等价。
+- Name、Tag、TextParameterRefId、InternalDescription、Roles、SecurityRequired、Semantics 及其他扩展属性逐项保守比较。双侧同名同值可通过，单侧缺失、空串与缺失、不同值均不推测等价。比较只用于判定来源引用，不解释动态参数、安全策略、角色或厂家扩展，不代表对这些功能的支持。
+- M6 保留两份原始引用和来源组，冲突对象标为不完整，不选定义，警告和组详情列明冲突。[M8 Match](../../src/Application/ProjectEditor.cs)按已有完整性检查拒绝冲突并保持草稿不变。[M9 Objects](../../src/Projects/EtsImport.cs)原有通路直接使用同一结果，预览与 .import.txt 显示应用、候选、定义、字段原值和未转换原因。控制字符转义，异常超长的冲突明细按 400 万字符预算拒绝，避免反复展开。对象与去重关联各计一次，诊断提示不重复计为损失。
+
+### 六项同输入对照
+
+下表每行均从 Fixture.ImportFile 单独生成。APP_O-1 为 Enabled，O-1 为 Disabled，同指 D。两个设备均使用 O-1，原有 3 条来源关联。两版本可保存的结构均为 13 节点。每次比对预览、实际报告和关闭重开的正式工程。
+
+| 仅改变的字段 | 第二轮 M6 完整 / M9 重开关联 / 歧义 | 第三轮 M6 完整 / M9 重开关联 / 歧义 |
+|---|---|---|
+| WriteFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+| ReadFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+| CommunicationFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+| TransmitFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+| UpdateFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+| ReadOnInitFlag | 2/2 · 3/3 · 无 | 0/2 · 0/3 · 有 |
+
+每例列出 2 个未转换对象、3 条未转换关联。混合例将第二台设备改用明确完整引用，保留 1 个对象、1 条关联，未转换 3 项。等价双候选仍保留 3 条关联。既有 v2 文件不自动追溯修复。若曾用旧版导入具有重叠候选的工程，请保留原件与备份，在本版另选新路径重新预览核对。
+
+[第三轮测试](../../tests/M6.Tests/ReferenceCases.cs)可用 `dotnet run --project tests/M6.Tests -c Release -- --m9-flags` 执行前 6 组，`--m9-third` 执行全部 60 组。对照用第二轮代码 f83a60d 的独立副本，仅替换测试入口 Program.cs 并加入 ReferenceCases.cs。7～24 为六项同值、反转与缺失，25～32 为组合、顺序、布尔、扩展和转义，33～51 为各属性差异，52～58 为继承、长短引用、定义和混合隔离，59～60 验证 M8 拒绝及合法重新匹配。详见[测试报告](../../TEST_REPORT.md)。
+
+两份公开样本的原始应用 XML 中均未发现同一应用的长短双候选。Test2 的 303 个引用中可见 FunctionText、ObjectSize、Tag、TransmitFlag、UpdateFlag，独立演示产品的 4 个引用只有 Id 和 RefId。实样用于检查正常兼容，冲突矩阵仍为合成验证。更多厂家变体等待授权样本。回退前保留原始工程、报告和有效备份，停用分支回到 main。仅撤销本轮代码会恢复已知误判，不用于处理可疑工程。
+
+## 第二轮归档 · 首轮五项修订及复现对照
+
+[首轮统一交接](https://github.com/pe-ter-hu/KNX-Simulator/commit/8f50b9260efb880ed3884735d2ae4adab1a4a8fc)后，00 有条件认可，未批准验收。本轮代码 [f83a60d](https://github.com/pe-ter-hu/KNX-Simulator/commit/f83a60dfbcbf89d97b1eaedd4932eee197a570d3)。当时五项均提请复审，最新裁定见上文。
 
 用同一 [Fixture.ImportFile](../../tests/M6.Tests/Fixture.cs) 及 [ImportProbes](../../tests/M6.Tests/ImportRevision.cs) 分别运行首轮和第二轮产品代码。新建、保存、关闭、重开并检查 `.import.txt` 与预览逐字一致。首轮 0/5，退出码 1。修订后 5/5，退出码 0。被拒绝的声明在预览阶段终止，未写文件。
 
@@ -20,7 +53,7 @@
 
 - [KNX 官方 ETS5.7 工程格式说明](https://support.knx.org/hc/en-us/articles/360020697760-Project-schema-description)的 Schema 20 文档第 1.2.5.13 节描述了通信对象相对引用。程序版本属性另核对 [Schema 20 公开 XSD 副本第 1425 行](https://github.com/Blizzard26/knxTools/blob/b8bd908f485596c7e142bb4e21347430e0ad16b7/src/main/resources/knx.xsd#L1425)，该副本声明 ApplicationVersion 为必填 xs:unsignedByte。依据为该字段声明，未声称完成整包 XSD 验证或 KNX 认证。
 - 版本数值 0～255，允许十进制前导零、正号及外围 XML 空白。缺失、非法、声明冲突、产品链不全分别处理。按产品、硬件、厂家、程序 ID 和版本交叉检查。对 Test2 形式的长标识另核对十六进制应用号、版本和映射后缀。不能核实的编码不建立可信关联。局部标识不猜测版本。
-- M6 保留原始内容和只读查看，冲突组不参与解析。M6 与 M9 共用对象候选判定，完整引用只查指定 ID，短引用同时核对直接匹配和本应用展开。两个候选须指向存在的同一个定义，且除 ID 外的引用字段一致才能归并。相同 DPT 或位宽不能证明是同一定义。M6 歧义对象标记不完整，M8 核对不能通过该对象。厂商命名变体、特殊设备识别及更多版本仍需实样。
+- M6 保留原始内容和只读查看，冲突组不参与解析。M6 与 M9 共用对象候选判定，完整引用只查指定 ID，短引用同时核对直接匹配和本应用展开。两个候选须指向存在的同一个定义，且当时已读取的引用字段一致才能归并（覆盖字段遗漏由第三轮修正）。相同 DPT 或位宽不能证明是同一定义。M6 歧义对象标记不完整，M8 核对不能通过该对象。厂商命名变体、特殊设备识别及更多版本仍需实样。
 - 特殊标志缺省时不推断设备用途，显式值只接受 true、false、1、0。空值和非法拼写跳过，显式普通类型与特殊真值冲突、两个真值并存或显式特殊类型均不转普通设备。名称不参与分类。无地址、未分配线路、设备号 0 分别记录。
 - 未转换总数为来源节点、设备内静态对象、去重后的对象到组关系、设备位置四类缺口之和。派生显示节点不抵消来源损失。重复组引用阻止该对象关联，按实例和规范化组标识计一次，额外出现次数另列。重复或冲突位置拒绝。设备的线路、产品、应用在明细中单列结果，不再按损失重复累加。其他提示单独显示。数量无法对平时拒绝提交。
 - [第二轮专项](../../tests/M6.Tests/ImportRevision.cs)以 `--m9-probes` 单跑 5 项对照，`--m9-revision` 执行含这 5 项的 78 组。6～16、78 核对 F01，17～40 核对 F02，41～47 核对 F03，48～69 核对 F04，70～77 核对 F05。完整回归还包含下文的首轮 49 组。详见[测试记录](../../TEST_REPORT.md)。

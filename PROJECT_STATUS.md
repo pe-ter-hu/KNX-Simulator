@@ -2,6 +2,19 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 10 → 00 申请 M9 第三轮独立正式技术复审
+
+**待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → main。主线基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，第二轮交接 `1e0419bdf32395018924caf06f931dca72112c7e`，第三轮代码 `81f093f33ee6bfc2dcf5556de3187425b16c3da4`。统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 未发布。
+
+| 交接项 | 证据与边界 |
+|---|---|
+| 00 第二轮裁定 | F01、F02、F04、F05 已正式关闭。仅 F03 保持开启。本轮修订同定义下通信覆盖属性遗漏，申请 00 复审 |
+| 文件 | src/Projects 下 EtsFile.cs、ObjectAttributes.cs、Associations.cs，tests/M6.Tests 下 Program.cs、ReferenceCases.cs。同步本文件、CHANGELOG、TEST_REPORT、COMPATIBILITY、ETS5_PARITY、LONG_TERM_COMPATIBILITY、docs/m9/ACCEPTANCE |
+| 范围 | M6 保留只读证据，歧义对象不完整。M8 Match 拒绝歧义，M9 预览和报告列明差异且不落歧义关联。两个消费入口、v2 文件、通信和界面均未改动 |
+| 实测 | [新旧六项对照](docs/m9/ACCEPTANCE.md)从 0/6 到 6/6。[双平台各 19 工程、424/424、Windows 实窗及模拟](TEST_REPORT.md)。公开 Test2 仍保留 18 节点、1/7 静态关联 |
+| 限制和回退 | PRJ-06 部分支持。冲突矩阵为合成验证，更多版本和厂家、目标机、硬件与断电待验证。保留原件、报告和备份，怀疑旧版误配应另建副本核对。合并前停用分支回到 main |
+| 下一步 | 由 00 独立裁定 F03 及后续验收安排。未经用户最终验收及明确授权不得合并，不启动 M10、M7 或 08 |
+
 ## 2026-12-28 · 10 → 00 申请 M9 第二轮独立正式技术复审
 
 **待验证，未合并。** [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → `main`。基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，首轮交接 `8f50b9260efb880ed3884735d2ae4adab1a4a8fc`，第二轮代码 `f83a60dfbcbf89d97b1eaedd4932eee197a570d3`。第二轮统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 仅作规划。
