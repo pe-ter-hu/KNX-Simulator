@@ -2,6 +2,19 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 10 → 00 申请 M9 第二轮独立正式技术复审
+
+**待验证，未合并。** [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → `main`。基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，首轮交接 `8f50b9260efb880ed3884735d2ae4adab1a4a8fc`，第二轮代码 `f83a60dfbcbf89d97b1eaedd4932eee197a570d3`。第二轮统一交接为本节所在的纯文档提交，完整 SHA 登记在 PR 正文。V2.3 仅作规划。
+
+| 交接项 | 本轮结果 |
+|---|---|
+| 00 首轮有条件认可 | [F01～F05 修订与新旧对照](docs/m9/ACCEPTANCE.md)涵盖来源作用域、应用版本证据、引用歧义、特殊标志和未保存关系。五项均待 00 独立裁定 |
+| 影响范围 | src/Projects 下 SourceScope.cs、ImportEvidence.cs、Associations.cs、EtsFile.cs、EtsImport.cs，tests/M6.Tests 下 ImportRevision.cs 和 Program.cs。M6 共享解析遇到冲突保留原始来源并限制解析。M8 格式及通信路径不变 |
+| 交接文档 | 本文件、CHANGELOG、TEST_REPORT、COMPATIBILITY、ETS5_PARITY、LONG_TERM_COMPATIBILITY 和 docs/m9/ACCEPTANCE。入口及操作流程未变，README 沿用 |
+| 验证 | [双平台 19 工程 Release、各 364/364、实窗与模拟](TEST_REPORT.md)。单份公开 Test2 原始 XML 对照重开工程，18/18 节点，7 条关联中 1 条写入、6 条说明原因 |
+| 风险与恢复 | PRJ-06 部分支持。多厂家、更多工程版本、目标机、真实硬件及断电待验证。保留原件、报告和有效备份，重新打开原工程或从备份恢复副本。合并前停用分支回到基线 |
+| 下一步 | 仅申请 00 第二轮复审。用户最终验收与合并授权尚未取得，不启动 M10、M7 或 08 |
+
 ## 2026-12-28 · 10 → 00 申请 M9 第一轮独立正式技术审查
 
 **待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · `feature/m9-project-import` → main。V2.3 为规划标识。main 基线 `d1cdd70aa456c22600229bf1c0ede374d77fb3dc`，最终代码 `f922e85fc4c2c34ac46fe6174e800a87afe61abf`。统一交接为本节所在文档提交，完整 SHA 在 PR 正文登记。
