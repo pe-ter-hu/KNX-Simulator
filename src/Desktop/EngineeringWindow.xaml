@@ -13,6 +13,7 @@
             <TextBlock x:Name="Feedback" Text="{Binding Status}" ToolTip="{Binding Status}" TextWrapping="Wrap" MaxHeight="67" Foreground="{StaticResource Teal}"/>
         </Border>
         <WrapPanel DockPanel.Dock="Top" Margin="18,8" IsEnabled="{Binding Available}">
+            <Button x:Name="ProductLibrary" Content="产品库…" Click="OpenProducts"/>
             <Button x:Name="ImportFile" Command="{Binding Import}" Content="导入 ETS…" ToolTip="预览 .knxproj 后转换为独立的新工程"/>
             <Button x:Name="NewFile" Command="{Binding Create}" Content="新建"/>
             <Button x:Name="OpenFile" Command="{Binding Open}" Content="打开…"/>

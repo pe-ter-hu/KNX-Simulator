@@ -19,35 +19,18 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m10-sample", var sample]) { ProductSample(sample); return; }
+            if (args is ["--m10-retired"]) { RetirementCases(); return; }
+            if (args is ["--m10-history"]) { OriginHistory(); return; }
+            if (args is ["--m10-revision"]) { ProductRevision(); return; }
+            if (args is ["--m10"]) { await ProductCases(); return; }
             if (args is ["--m9-flags"]) { await ReferenceProbes(); return; }
             if (args is ["--m9-third"]) { await ReferenceCases(); return; }
             if (args is ["--m9-probes"]) { ImportProbes(); return; }
             if (args is ["--m9-revision"]) { await ImportRevision(); return; }
             if (args is ["--m9"]) { await ImportCases(); return; }
-            if (args is ["--m9-sample", var input])
-            {
-                var editor = new ProjectSession().Editor;
-                var draft = editor.PreviewImport(input);
-                Check(draft.Source.Digest == "15CFD093017C8F258D78674B0F964195E96485B3DAAB555587B238BDB49ED8C5");
-                Console.WriteLine(draft.Description);
-                var fileName = FilePath("公开.knxwork");
-                editor.ApplyImport(draft, fileName, true);
-                editor.Open(fileName);
-                var data = editor.Current!.Data;
-                var p = editor.Current!;
-                Check(data.Nodes.Length == 18 && data.Nodes.Count(n => n.Kind == Kind.建筑) == 1 &&
-                    data.Nodes.Count(n => n.Kind == Kind.区域) == 2 && data.Nodes.Count(n => n.Kind == Kind.线路) == 3);
-                Check(p.Address(data.Nodes.Single(n => n.Kind == Kind.设备)) == 4353);
-                var groups = data.Nodes.Where(n => n.Kind == Kind.组地址).OrderBy(p.Address).ToArray();
-                Check(groups.Select(n => (int)p.Address(n)).SequenceEqual([2048,2049,2050,2051,2052,2053,4102]));
-                Check(groups.Select(n => n.Dpt).SequenceEqual(["1.008","","1.008","1.008","","","1.001"]));
-                Check(data.Links.Single() is {InstanceId:"O-4_R-1417", Version:"20", Type:"1.001", Bits:1} edge && edge.Group == groups[6].Id);
-                string[] refs = ["O-4_R-1417","O-40_R-1433","O-41_R-1434","O-70_R-1505","O-71_R-1506","O-100_R-1577","O-101_R-1578"];
-                for (int i=1; i<refs.Length; i++) Check(draft.Description.Contains(refs[i]+" → GA-"+(i+1)+" 缺失或超出"));
-                Check(data.Nodes.SequenceEqual(draft.Source.Candidate.Nodes) && data.Links.SequenceEqual(draft.Source.Candidate.Links));
-                VerifyImportXml(input, p, File.ReadAllText(fileName + ".import.txt"));
-                return;
-            }
+            if (args is ["--m9-sample", var input]) { VerifyTest2(input); return; }
+            if (args is ["--m10-public", var directory]) { await VerifyCatalogSamples(directory); return; }
             if (args is ["--m8-probes"]) { EngineeringProbes(); return; }
             if (args is ["--m8"]) { await EngineeringCases(); EngineeringRevision(); return; }
             if (args is ["--soak"]) { await Online(true); return; }
@@ -81,7 +64,39 @@ internal static partial class Program
             await ImportCases();
             await ImportRevision();
             await ReferenceCases();
+            await ProductCases();
+            ProductRevision();
+            OriginHistory();
+            RetirementCases();
+            if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
+                Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
+                Environment.GetEnvironmentVariable("GITHUB_REF")=="refs/heads/feature/m10-product-database")
+                await VerifyCatalogSamples(null);
         }
         finally { Dir.Delete(true); }
+    }
+
+    private static void VerifyTest2(string input)
+    {
+        var editor = new ProjectSession().Editor;
+        var draft = editor.PreviewImport(input);
+        Check(draft.Source.Digest == "15CFD093017C8F258D78674B0F964195E96485B3DAAB555587B238BDB49ED8C5");
+        Console.WriteLine(draft.Description);
+        var fileName = FilePath("公开.knxwork");
+        editor.ApplyImport(draft, fileName, true);
+        editor.Open(fileName);
+        var data = editor.Current!.Data;
+        var p = editor.Current!;
+        Check(data.Nodes.Length == 18 && data.Nodes.Count(n => n.Kind == Kind.建筑) == 1 &&
+            data.Nodes.Count(n => n.Kind == Kind.区域) == 2 && data.Nodes.Count(n => n.Kind == Kind.线路) == 3);
+        Check(p.Address(data.Nodes.Single(n => n.Kind == Kind.设备)) == 4353);
+        var groups = data.Nodes.Where(n => n.Kind == Kind.组地址).OrderBy(p.Address).ToArray();
+        Check(groups.Select(n => (int)p.Address(n)).SequenceEqual([2048,2049,2050,2051,2052,2053,4102]));
+        Check(groups.Select(n => n.Dpt).SequenceEqual(["1.008","","1.008","1.008","","","1.001"]));
+        Check(data.Links.Single() is {InstanceId:"O-4_R-1417", Version:"20", Type:"1.001", Bits:1} edge && edge.Group == groups[6].Id);
+        string[] refs = ["O-4_R-1417","O-40_R-1433","O-41_R-1434","O-70_R-1505","O-71_R-1506","O-100_R-1577","O-101_R-1578"];
+        for (int i=1; i<refs.Length; i++) Check(draft.Description.Contains(refs[i]+" → GA-"+(i+1)+" 缺失或超出"));
+        Check(data.Nodes.SequenceEqual(draft.Source.Candidate.Nodes) && data.Links.SequenceEqual(draft.Source.Candidate.Links));
+        VerifyImportXml(input, p, File.ReadAllText(fileName + ".import.txt"));
     }
 }

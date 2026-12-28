@@ -93,7 +93,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
 
     // 只在导入时观察同一份已通过归档和结构校验的 XML，不向只读索引附加可变数据。
     internal static EtsFile ReadCore(string path, CancellationToken token, IProgress<int>? progress,
-        Action<XElement, bool>? inspect, ImportEvidence? evidence = null)
+        Action<XElement, bool>? inspect, ImportEvidence? evidence = null, Action<XElement>? inspectProduct = null)
     {
         bool project = Path.GetExtension(path).ToLowerInvariant() switch
         {
@@ -200,6 +200,7 @@ public sealed record EtsFile(string Source, string Digest, string Schema, string
                 return;
             }
 
+            inspectProduct?.Invoke(root);
             if (!project) { creator = Field(root, "CreatedBy"); version = Field(root, "ToolVersion"); }
             foreach (var m in root.Elements(ns + "ManufacturerData").Elements(ns + "Manufacturer"))
             {

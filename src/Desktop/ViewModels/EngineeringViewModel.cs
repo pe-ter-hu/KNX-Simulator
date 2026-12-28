@@ -13,6 +13,7 @@ public sealed class Choice(Guid id, string label)
 public sealed partial class EngineeringViewModel : Bindable
 {
     private readonly ProjectEditor _editor;
+    public ProductViewModel Products(string folder) => new(_editor,folder,IsDevice ? Selected!.Id : null);
     private readonly Action _refresh;
     private Node? _draft;
     private CheckedProject? _displayed;
@@ -143,6 +144,7 @@ public sealed partial class EngineeringViewModel : Bindable
                 "新建" => "已新建，请用“工程信息”设置名称和说明。",
                 _ => verb + "成功。"
             };
+            Status += _editor.OriginWarning;
         }
         catch (Exception e) { Status = $"{verb}失败，保留当前工程。{e.Message}"; }
         finally { Busy = false; Notify(""); _refresh(); }
@@ -192,7 +194,8 @@ public sealed partial class EngineeringViewModel : Bindable
             throw new InvalidDataException("编号必须为非负整数。");
         var n = _draft with { Name = ObjectName.Trim(), Parent = Parent?.Id ?? default,
             Number = number, Location = Location?.Id ?? default, Model = Model.Trim(), Dpt = Dpt.Trim() };
-        return _adding ? _editor.Add(n) : _editor.Edit(n);
+        if (!_adding) return _editor.Edit(n);
+        return n.Kind == Kind.设备 ? _editor.AddNewDevice(n) : _editor.Add(n);
     }
 
     private void Change(Func<ProjectDraft> prepare)
@@ -205,7 +208,7 @@ public sealed partial class EngineeringViewModel : Bindable
             var draft = prepare();
             if (!Confirm(draft.Description)) { Status = "未确认，工程保持不变。"; return; }
             _editor.Apply(draft, true);
-            var id = Editing ? _draft?.Id : Selected?.Id;
+            var id = draft.AddedDevice != Guid.Empty ? draft.AddedDevice : Editing ? _draft?.Id : Selected?.Id;
             Editing = false;
             Refresh(id);
             Status = draft.Description.Split('\n')[0] + "。已更新后续记录的工程索引。";

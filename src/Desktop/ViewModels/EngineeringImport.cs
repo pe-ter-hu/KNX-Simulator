@@ -35,7 +35,7 @@ public sealed partial class EngineeringViewModel
             Status = "正在校验并保存独立工程及差异记录…";
             await Task.Run(() => _editor.ApplyImport(draft,target,true,job.Token));
             Refresh(null);
-            Status = $"已导入 {Rows.Length} 个节点。差异记录见 {target}.import.txt";
+            Status = $"已导入 {Rows.Length} 个节点。差异记录见 {target}.import.txt"+_editor.OriginWarning;
         }
         catch (OperationCanceledException) { Status = "已取消导入，当前工程保持不变。"; }
         catch (Exception e) { Status = $"导入失败。{e.Message}"; }

@@ -26,7 +26,7 @@ public static class Associations
         return "";
     }
 
-    private static (ObjectRef? Reference, Definition? Definition, string Conflict) Lookup(EtsProgram? app, string id)
+    internal static (ObjectRef? Reference, Definition? Definition, string Conflict) Lookup(EtsProgram? app, string id)
     {
         if (app == null) return (null, null, "");
         var direct = app.References.GetValueOrDefault(id);
