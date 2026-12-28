@@ -1,6 +1,23 @@
 # 测试报告
 
-更新时间：2026-12-28
+更新时间：2026-12-29
+
+## 2026-12-29 · M11 开发分支第一轮自测
+
+[代码 424a42d](https://github.com/pe-ter-hu/KNX-Simulator/commit/424a42d4f516354778dbbc5bde920626eccc9ace) · [Windows 作业和日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52406738879/job/162108479747) · [逐项证据、样本和回退](docs/m11/ACCEPTANCE.md)。.NET SDK 10.0.405，Release，警告视为错误。
+
+| 实际执行环境 | 工程 | 警告 / 错误 | 原回归 | M11 新增 | 合计 |
+|---|---:|---:|---:|---:|---:|
+| Debian 13，Windows 桌面交叉编译 | 19 | 0 / 0 | 574/574 | 44/44 | 618/618 |
+| Windows Server 2025，含 WPF 实窗 | 19 | 0 / 0 | 574/574 | 44/44 | 618/618 |
+
+- M2～6 分别为 18、25、49、41、67。M8 为 37，M9 为 49 + 78 + 60，M10 为 56 + 55 + 19 + 20。20 条离线数据 × 20 列、M9-F03 6/6、复现对照、公开样本及 WPF 均不重复计入。M11 1～24 见[参数与对象测试](tests/M6.Tests/ParameterCases.cs)，25～44 见[工程生命周期测试](tests/M6.Tests/ConfigurationCases.cs)。
+- 两端模拟输入 1000、解析 1000、异常/丢弃/发送均 0。M11 另用在线模拟适配器核对草稿前后双页历史与零发送。产品库故障和停用保护沿用 M10 回归。19 工程 34 条依赖无环，Projects 和 Core 无工程引用，Application 仅引用 Core、Projects、Diagnostics。
+- 两端 [9 份产品包](tests/M6.Tests/ProductSamples.cs) SHA-256 与预期一致，混合库 6 版本 7 条固定引用。实包布局 7 份可读，PZEM004t 跨应用动态引用拒绝，H8I8O Schema 14 拒绝。Test2 18/18 个节点、7/7 条来源关系结果相符，静态写入 1/7。
+- [Windows 窗口测试](tests/M2.Windows/ParameterWindowTests.cs)操作真实 WPF 控件，合成产品、文件选择及确认回调。已验证显隐、非法输入、取消、覆盖、关联、解除、拒绝升级、确认保存及重开。回读[截图归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52406738879/artifacts/18094913817)并检查两图，均为 1008 × 681。归档 SHA-256 为 `21386b0e331852dc4f601f067f54a40fd6840d4a04ab6640d6c4ba25831f1095`。M11-Parameters.png 为 `66dd9f970e82a504e33369dee089d5bcbae5d1e886c19b1b156d842e35d2cc9e`，M11-Objects.png 为 `a734dc8850d7a974a0916f6d851a0f05682d86ffec025e85311a8261ca9bbe0c`。Actions 按现有工作流限期保留。
+- 早期 f21a6a9 的[第一次实窗](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52405988464/job/162105949650)在原 M3 恢复测试“新会话就绪”超时。[同提交重跑](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52405988464/job/162106840719)及最终代码均通过，未调整超时或断言。原因未确定。Debian 初次试跑时本机数据目录不存在，原手建凭据保护拒绝绑定，创建隔离测试目录后通过。
+- 复现时使用 `dotnet build KNX-Simulator.slnx -c Release -warnaserror`，再分别执行 `dotnet run --project tests/M2.Tests -c Release --no-build`，按 M3、M4、M5、M6 替换工程。单跑新增项使用 `dotnet run --project tests/M6.Tests -c Release --no-build -- --m11`。公开样本使用同命令的 `--m10-public <目录>`。Windows 另运行 M2.Windows，当前分支 Windows 工作流按既有固定摘要自动核对公开包。
+- 真实 ETS5 同应用版本对照、Windows 11 目标机、原生对话框手工操作、物理掉电及真实设备均待验证。00 审查时需区分现场证据与合成验证。
 
 ## 2026-12-28 · 00｜M10 软件阶段最终验收通过
 
