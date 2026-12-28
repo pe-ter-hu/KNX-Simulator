@@ -54,18 +54,19 @@
                     <TextBox Text="{Binding Details,Mode=OneWay}" TextWrapping="Wrap" IsReadOnly="True" VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
                     <TabControl Grid.Row="1" Margin="0,8">
                         <TabItem Header="对象、引用与参数">
-                            <DataGrid GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}" AlternatingRowBackground="{StaticResource Paper}" ItemsSource="{Binding Fields}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False">
+                            <DataGrid x:Name="StaticFields" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}" AlternatingRowBackground="{StaticResource Paper}" ItemsSource="{Binding Fields}" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column" CanUserAddRows="False">
                                 <DataGrid.Resources>
-                                    <Style TargetType="TextBlock">
+                                    <Style TargetType="TextBlock" x:Key="FieldCell">
                                         <Setter Property="TextWrapping" Value="Wrap"/>
                                         <Setter Property="Padding" Value="4"/>
+                                        <Setter Property="ToolTip" Value="{Binding RelativeSource={RelativeSource Self}, Path=Text}"/>
                                     </Style>
                                 </DataGrid.Resources>
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="类别" Binding="{Binding Kind}" Width="100"/>
-                                    <DataGridTextColumn Header="标识" Binding="{Binding Id}" Width="130"/>
-                                    <DataGridTextColumn Header="引用目标" Binding="{Binding Reference}" Width="120"/>
-                                    <DataGridTextColumn Header="来源属性与约束" Binding="{Binding Attributes}" Width="*" MinWidth="150"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource FieldCell}" Header="类别" Binding="{Binding Kind}" Width="115"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource FieldCell}" Header="标识" Binding="{Binding Id}" Width="130"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource FieldCell}" Header="引用目标" Binding="{Binding Reference}" Width="120"/>
+                                    <DataGridTextColumn ElementStyle="{StaticResource FieldCell}" Header="来源属性与约束" Binding="{Binding Attributes}" Width="*" MinWidth="150"/>
                                 </DataGrid.Columns>
                             </DataGrid>
                         </TabItem>

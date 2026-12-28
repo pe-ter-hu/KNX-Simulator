@@ -46,6 +46,11 @@ internal static partial class Program
             Check(model.Binding.Contains("M-0001_A"),model.Status+" "+model.Binding);
             list.SelectedIndex=0;
             layout();
+            var table=(DataGrid)window.FindName("StaticFields");
+            table.UpdateLayout();
+            var content=(TextBlock)table.Columns[3].GetCellContent(table.Items[0]);
+            Check(content.TextWrapping==TextWrapping.Wrap && content.ActualHeight>content.FontSize*2 &&
+                content.Text.Contains("DatapointType") && content.Text==content.ToolTip?.ToString(),"长属性须换行并提供全文");
             Snapshot(window,"M10-Products");
             click(window,"BackupProducts");
             await Wait();
