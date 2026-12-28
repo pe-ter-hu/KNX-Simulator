@@ -2,6 +2,15 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 11 → 00 申请 M10 第二轮独立正式技术复审
+
+[PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` · main 基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`。首轮代码 `ff1e0a94aab529f624fa22e33096813f64b2ca0a`、交接 `13c8050e7736e3e4830119536416d85741d34c97`。首轮结论有条件认可。第二轮代码 `86b988584d5f708ca0360d5146353da94873f29c`，本节所在的纯文档提交为第二轮统一交接，完整 SHA 见 PR 正文。
+
+- [三项修订与旧版对照](docs/m10/ACCEPTANCE.md) 涉及 Projects/Products 五个文件、Application/ProjectEditor 与 ProjectImport、Desktop/ProductWindow.xaml、M2.Windows 两个文件及 M6.Tests 五个文件，另有八份文档。无新增依赖，未改变 M8 v2、工程身份及通信路径。
+- [回归与实窗](TEST_REPORT.md) 覆盖原 480 组和修订 55 组。PRD-02 部分支持。无本机手建记录且无来源关联的设备限制绑定，缺少证据的旧库须隔离保留并从原包重建。
+- 回退须隔离保存两轮产品库、工程及原包，停用分支返回主线基线，避免旧程序写入新库。
+- 分支状态为待验证，待 00 独立复审。未验收、未合并，V2.4 未发布。M11、M7 和 08 均未启动。
+
 ## 2026-12-28 · 11 → 00 申请 M10 第一轮独立正式技术审查
 
 **分支待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` → main。基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`，最终代码 `ff1e0a94aab529f624fa22e33096813f64b2ca0a`。本节所在纯文档提交即统一交接，完整 SHA 登记在 PR 正文。规划 V2.4 未发布。
