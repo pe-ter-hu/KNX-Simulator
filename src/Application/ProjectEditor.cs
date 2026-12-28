@@ -66,15 +66,22 @@ public sealed partial class ProjectEditor
 
     private void Reset(Engineering? data, string? path, string? stamp, bool dirty)
     {
-        _v3 = data?.Configurations!=null;
         var next = data == null ? null : new CheckedProject(Rebind(data));
-        _session.SwitchEditor(next == null ? null : BuildIndex(next));
+        SwitchProject(next, next == null ? null : BuildIndex(next), path, stamp, dirty);
+    }
+
+    // 导入也从这里接管已校验的快照。格式只跟随当前工程，预览、取消和失败不切换。
+    private void SwitchProject(CheckedProject? next, GroupIndex? index, string? path, string? stamp,
+        bool dirty, bool imported = false)
+    {
+        _session.SwitchEditor(index);
+        _v3 = next?.Data.Configurations != null;
         Current = next;
         FileName = path;
         _stamp = stamp;
         Dirty = dirty;
         _history.Clear();
-        ResetOrigins(path == null ? null : data);
+        ResetOrigins(path == null ? null : next?.Data, imported: imported);
         _importContext = new();
     }
 
@@ -296,7 +303,9 @@ public sealed partial class ProjectEditor
     public void Apply(ProjectDraft draft, bool confirmed)
     {
         if (!confirmed) return;
-        if (!ReferenceEquals(Current, draft.Before)) throw new InvalidOperationException("草稿已过期，请重新预览。");
+        // 首次升级保存不会替换 Current，但保存前预览的撤销可能仍指向 v2。
+        if (!ReferenceEquals(Current, draft.Before) || (_v3 && draft.After.Data.Configurations == null))
+            throw new InvalidOperationException("草稿已过期，请重新预览。");
         draft.ConfigurationDraft?.VerifyCurrent(Current);
         var index = BuildIndex(draft.After);
         _session.SwitchEditor(index);

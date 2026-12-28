@@ -89,15 +89,8 @@ public sealed partial class ProjectEditor
             catch (Exception e) when (e is IOException or UnauthorizedAccessException) { /* 临时报告永不加载。 */ }
         }
 
-        _session.SwitchEditor(index);
-        Current = next;
-        FileName = path;
-        _stamp = stamp;
-        Dirty = false;
-        _history.Clear();
-        ResetOrigins(next.Data,imported:true);
+        SwitchProject(next, index, path, stamp, dirty: false, imported: true);
         SaveOrigins(next.Data);
-        _importContext = new();
         _imports[source.Digest] = source.Origin;
     }
 }
