@@ -1,4 +1,11 @@
-# M11 参数与通信对象｜第二轮独立正式技术复审申请
+# M11 参数与通信对象｜软件阶段最终验收
+## 2026-12-29 · 00 独立复审及用户最终验收
+
+[PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) 基线 c6f3a3b，代码 a662ada，交接 4ef08cd。用户批准 M11-01～16 软件阶段验收和合并。M11-F01（含 A、B 和过期撤销）关闭。认可方案 A、A01～06、工程 v3、DEV-01/02 部分支持、DEV-03 版本保护及 P1-01/02/06/08 阶段成果。保留原兼容限制、ETS5 差距和待验证事项。
+
+00 独立 Release 19 工程零警告零错误，641/641。相同专项 11/23 → 23/23，补测两份升级前撤销预览均被拒绝。Windows 复核作业 52410426052 及实窗证据。合并后由 00 复核 main，通过后结束 M11 并交接 13｜M12 设备诊断与地址。以下保留历次交接时状态。
+
+## 第二轮交接原始记录
 
 2026-12-29 · 12 → 00 · [PR #14](https://github.com/pe-ter-hu/KNX-Simulator/pull/14) · `feature/m11-parameters-objects` → `main`。基线 `c6f3a3b40230350d1c653ac3b602db64391072bb`，本轮代码 [a662adab54ebadcf0119d570ddd77d55532dec09](https://github.com/pe-ter-hu/KNX-Simulator/commit/a662adab54ebadcf0119d570ddd77d55532dec09)。第一轮代码 [424a42d](https://github.com/pe-ter-hu/KNX-Simulator/commit/424a42d4f516354778dbbc5bde920626eccc9ace)，[统一交接 143145a](https://github.com/pe-ter-hu/KNX-Simulator/commit/143145ab76fae085aede2123cc400533b6883940)。00 第一轮有条件认可，要求修订 M11-F01。方案 A [审批原文](ASSESSMENT.md)保持不变。分支待复审，尚未验收、合并或发布。
 

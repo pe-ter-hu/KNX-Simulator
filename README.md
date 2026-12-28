@@ -8,7 +8,7 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
-## M11 参数与通信对象（开发分支待审）
+## M11 参数与通信对象（软件阶段已验收，部分支持）
 
 同一工程窗口从 v3 导入另一份 ETS 工程后，新工程保持 v2。普通改名、编辑、保存和另存无需升级。首次保存实例配置前请在原文件确认升级。已升级工程清空配置仍为 v3。若撤销预览早于升级，请重新预览。
 
