@@ -2,6 +2,20 @@
 
 更新时间：2026-12-28
 
+## 2026-12-28 · 11 → 00 申请 M10 第一轮独立正式技术审查
+
+**分支待验证，未合并。** [pe-ter-hu/KNX-Simulator · PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) · `feature/m10-product-database` → main。基线 `21c299005f5fa55124ecaeb6f54246bd9465b9da`，最终代码 `ff1e0a94aab529f624fa22e33096813f64b2ca0a`。本节所在纯文档提交即统一交接，完整 SHA 登记在 PR 正文。规划 V2.4 未发布。
+
+| 项目 | 本轮提交情况 |
+|---|---|
+| 范围 | [M10-01～14 逐项实现和限制](docs/m10/ACCEPTANCE.md)。独立产品版本、目录检索、静态定义、预览、冲突报告、引用保护、备份恢复与 WPF 操作。PRD-02 部分支持 |
+| 实现 | Projects 新增 Products 下 ProductPackage、ProductLibrary、ProductStore。EtsFile 提供厂家 XML 观察入口，Associations 共享引用判定。Desktop 在 EngineeringWindow、EngineeringViewModel 接入 ProductWindow 和 ProductViewModel |
+| 影响 | M6.Tests 新增 ProductCases 与入口，M2.Windows 新增 ProductWindowTests 并接入 EngineeringWindowTests。15 个源码和测试文件，7 份根文档及本轮核对记录。M8 v2、M9 转换、监视器和通信路径未改，无新依赖 |
+| 风险 | P1-01 固定版本保存在本机，跨机需携带库。P1-02 索引不切换。P1-08 写入前复检、确认、备份及失败保旧。动态编辑、设备编程不在本轮范围 |
+| 验证 | [双平台测试](TEST_REPORT.md)各 480/480，另验 WPF 实窗及[样本矩阵](docs/m10/ACCEPTANCE.md)。Windows 11、真实多厂配套、硬件与断电待验证 |
+| 回退 | 保留工程、原始资料和库备份，核对固定引用后恢复，停用本分支并返回主线基线 |
+| 下一步 | 仅由 00 独立审查身份链、覆盖属性、换绑、内嵌冲突、恢复与实窗。未经用户验收及明确授权不合并。M11、M7 和 08 均未启动 |
+
 ## 2026-12-28 · 00｜M9 软件阶段最终验收通过
 
 [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · 用户批准 M9-01～M9-13 当前软件阶段验收，M9-F01～F05 全部关闭。认可 PRJ-06 部分支持及 P1-01、P1-02、P1-08 本阶段落实结果，授权合并。最终代码 81f093f33ee6bfc2dcf5556de3187425b16c3da4，统一交接 07b9f17a55466f5d0e6deb8f335808637ddc0ee4。保留[兼容性限制](COMPATIBILITY.md)及未验证项。合并结果和主线回归以原 PR 的 00 记录为准。主线复核通过后交接 11｜M10 产品数据库。下文保留历轮送审记录。
@@ -183,7 +197,7 @@ M6-01～12 已在 `feature/m6-ets-parser` 提交实现和验证材料，状态�
 | V2.1 | 总线监视器、记录、过滤、回放、统计及首期只读文件联动 | M5 软件阶段通过，M6 软件阶段通过，未发布 |
 | V2.2 | 工程管理、建筑、拓扑和组地址编辑 | 待开发 |
 | V2.3 | ETS5 工程导入扩展 | 待验证（PR #12 分支，未合并） |
-| V2.4 | 产品数据库管理 | 待开发 |
+| V2.4 | 产品数据库管理 | 分支待验证，主线未合并 |
 | V2.5 | 参数与通信对象 | 待开发 |
 | V2.6 | 设备诊断、线路扫描、物理地址管理 | 待开发 |
 | V2.7 | 应用程序与参数下载 | 待开发 |

@@ -1,5 +1,9 @@
 # 版本更新记录
 
+## 2026-12-28 · M10 产品数据库，分支待审
+
+[PR #13](https://github.com/pe-ter-hu/KNX-Simulator/pull/13) 增加本机厂家目录、Unicode 检索、静态对象与参数资料、产品预览、版本冲突保护、固定工程引用、备份恢复和桌面入口。沿用 M6 归档边界及 M9 应用和引用证据。V2.4 未发布，未合并至主线。详见[证据与限制](docs/m10/ACCEPTANCE.md)。
+
 ## 2026-12-28 · 00｜M9 软件阶段最终验收通过
 
 [PR #12](https://github.com/pe-ter-hu/KNX-Simulator/pull/12) · M9 工程导入扩展通过软件阶段验收，F01～F05 关闭。PRJ-06 部分支持，V2.3 仅作规划标识，未发布。
