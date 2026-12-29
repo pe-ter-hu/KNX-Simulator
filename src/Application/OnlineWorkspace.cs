@@ -139,7 +139,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
         {
             if (input.Capture is not {} capture)
             {
-                if (input.Reply is {} reply) _replySlot?.Accept(stream,reply);
+                _managementReplies?.Accept(stream,input);
                 continue;
             }
             var frame = FrameDecoder.Decode(capture);

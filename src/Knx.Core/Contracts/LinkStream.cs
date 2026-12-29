@@ -73,15 +73,23 @@ public sealed class LinkStream
 
     // 与普通输入使用同一个有界队列，独立计损，不计入原始帧序号或收发统计。
     private long _managementLoss;
+    private long _fixtureRevision;
+    internal long FixtureRevision { get { lock (_sync) return _fixtureRevision; } }
     public long ManagementLoss => Interlocked.Read(ref _managementLoss);
-    public void DeliverFixture(ManagementReply reply)
+    public void DeliverFixture(ManagementReply reply) => EnqueueFixture(new(null,reply));
+
+    // 必须在该请求最后一条模拟应答之后调用。与应答同序入队、同样计损。
+    public void EndFixtureBatch(ManagementRequest request) => EnqueueFixture(new(null,null,request));
+
+    private void EnqueueFixture(LinkInput input)
     {
         lock (_sync)
         {
             if (Session.Capabilities.Management?.Source != ManagementSource.事务模拟 || Session.Mode != Mode.Link)
                 throw new InvalidOperationException("此会话不接收模拟管理应答。");
             if (_closed || Lifetime.IsCancellationRequested) return;
-            if (!_queue.Writer.TryWrite(new(null,reply))) Interlocked.Increment(ref _managementLoss);
+            ++_fixtureRevision;
+            if (!_queue.Writer.TryWrite(input)) Interlocked.Increment(ref _managementLoss);
         }
     }
 

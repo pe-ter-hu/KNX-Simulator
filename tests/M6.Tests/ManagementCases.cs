@@ -42,7 +42,11 @@ internal static partial class Program
             bool free=q.Service==地址占用;
             var reply=new ManagementReply(q,q.Address,Profile.LocalAddress,free?"":q.Identity,
                 free?0:1,true,q.Service==编程识别,free);
-            if(Filter(reply) is {} answer) Stream.DeliverFixture(answer);
+            if(Filter(reply) is {} answer)
+            {
+                Stream.DeliverFixture(answer);
+                Stream.EndFixtureBatch(q);
+            }
             return Task.FromResult(new SendResult(true,"仅模拟接口确认",true));
         }
         public ValueTask DisposeAsync()=>ValueTask.CompletedTask;

@@ -7,7 +7,7 @@ namespace Knx.Application;
 
 public sealed partial class OnlineWorkspace
 {
-    private volatile ReplySlot? _replySlot;
+    private ManagementReplies? _managementReplies;
     private long _managementGeneration;
     private bool _managementEnabled;
     private CancellationTokenSource? _activeManagement;
@@ -29,17 +29,52 @@ public sealed partial class OnlineWorkspace
         try { old?.Cancel(); } catch (ObjectDisposedException) { }
     }
 
-    private sealed class ReplySlot(LinkStream link,ManagementRequest request,ushort local,CancellationToken token)
+    // 仅在 _dispatch 下访问。每个已领取请求保留一份证据，直到整个事务结束。
+    // 重复不增加存储量。任何不同的同源应答都锁定冲突，后续正常应答不能覆盖。
+    private sealed class ManagementReplies(LinkStream link,ushort local)
     {
-        private readonly TaskCompletionSource<ManagementReply> _response =
-            new(TaskCreationOptions.RunContinuationsAsynchronously);
-        public Task<ManagementReply> Response => _response.Task;
-        public volatile bool Armed;
-        public void Accept(LinkStream stream,ManagementReply reply)
+        private readonly Dictionary<ManagementRequest,ManagementReply?> _seen=new();
+        private ManagementRequest? _current;
+        private TaskCompletionSource? _batch;
+        private string? _conflict;
+
+        public void Begin(ManagementRequest request,TaskCompletionSource batch)
         {
-            if (!Armed || token.IsCancellationRequested || !ReferenceEquals(link,stream) ||
-                reply.Request!=request || reply.Source!=request.Address || reply.Recipient!=local) return;
-            _response.TrySetResult(reply);
+            _seen.Add(request,null);
+            _current=request;
+            _batch=batch;
+        }
+
+        public void Accept(LinkStream stream,LinkInput input)
+        {
+            if (!ReferenceEquals(link,stream) || _conflict!=null) return;
+            if (input.BatchEnd is {} end)
+            {
+                if (end==_current && _seen[end]!=null) _batch!.TrySetResult();
+                return;
+            }
+            if (input.Reply is not {} reply || reply.Source!=reply.Request.Address ||
+                reply.Recipient!=local || !_seen.TryGetValue(reply.Request,out var first)) return;
+            if (first==null) _seen[reply.Request]=reply;
+            else if (first!=reply)
+            {
+                static string Describe(ManagementReply r) =>
+                    $"身份 {r.Identity} 数量 {r.Responders} 完整 {r.Complete} 编程 {r.Programming} 空闲 {r.Vacant}";
+                _conflict=$"步骤 {reply.Request.Phase} {reply.Request.Service} {reply.Source:X4} 应答冲突 · "+
+                    $"{Describe(first)} / {Describe(reply)}";
+                _batch?.TrySetResult();
+            }
+        }
+
+        public void Check()
+        {
+            if (_conflict!=null) throw new InvalidOperationException(_conflict);
+        }
+
+        public ManagementReply Read(ManagementRequest request)
+        {
+            Check();
+            return _seen[request] ?? throw new InvalidDataException("缺少本次应答。");
         }
     }
 
@@ -137,6 +172,32 @@ public sealed partial class OnlineWorkspace
             ValidateProduct(plan);
             plan.Deadline.Check(lifetime.Token);
             journal.Open();
+            var replies=new ManagementReplies(plan.Link,plan.Profile.LocalAddress);
+            lock (_dispatch) _managementReplies=replies;
+            // _dispatch 串行消费。若核验期间又有应答入队，重新排空并检查，不让排队中的冲突越过交付点。
+            // 读到同一输入版本即本次判定边界。持续变化则保守中止，不持有接收端的入队锁处理业务。
+            void CheckEvidence(CancellationToken token, bool checkDeadline=false)
+            {
+                for (int attempt=0;attempt<8;attempt++)
+                {
+                    long version=plan.Link.FixtureRevision;
+                    Drain(plan.Link);
+                    replies.Check();
+                    ValidateSession(plan);
+                    if (checkDeadline) plan.Deadline.Check(token);
+                    else token.ThrowIfCancellationRequested();
+                    if (version==plan.Link.FixtureRevision) return;
+                }
+                throw new InvalidOperationException("应答持续变化，无法确认完整证据。");
+            }
+            void SealEvidence()
+            {
+                lock (_dispatch)
+                {
+                    CheckEvidence(lifetime.Token);
+                    _managementReplies=null;
+                }
+            }
             async Task<ManagementReply> Exchange(ManagementService service,ushort address)
             {
                 ValidateSession(plan);
@@ -146,8 +207,8 @@ public sealed partial class OnlineWorkspace
                 using var stage=CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
                 stage.CancelAfter(TimeSpan.FromSeconds(2));
                 var ct=stage.Token;
-                var slot=new ReplySlot(plan.Link,request,plan.Profile.LocalAddress,ct);
-                _replySlot=slot;
+                var batch=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                bool armed=false;
                 // 超时后旧许可不能再被领取。撤销与最终领取共用临界区，不在接收路径等待文件。
                 var gate=new Lock();
                 bool closed=false;
@@ -163,21 +224,28 @@ public sealed partial class OnlineWorkspace
                                 throw new InvalidOperationException("交付前目标或地址占用已变化。");
                         }
                         ValidateProduct(plan);
-                        ValidateSession(plan);
-                        plan.Deadline.Check(ct);
-                        if (service==地址写入) delivered=true;
-                        slot.Armed=true;
-                        return request;
+                        lock (_dispatch)
+                        {
+                            CheckEvidence(ct,checkDeadline:true);
+                            replies.Begin(request,batch);
+                            if (service==地址写入) delivered=true;
+                            armed=true;
+                            return request;
+                        }
                     }
                 });
                 try
                 {
                     Note($"步骤 {phase} · {service} · {address:X4}");
                     var sent=await plan.Adapter.SendAsync(permit,ct).WaitAsync(ct).ConfigureAwait(false);
-                    if (!sent.Submitted || !slot.Armed) throw new IOException("接口没有确认领取本次请求。");
-                    var reply=await slot.Response.WaitAsync(ct).ConfigureAwait(false);
-                    ValidateSession(plan);
-                    plan.Deadline.Check(ct);
+                    if (!sent.Submitted || !armed) throw new IOException("接口没有确认领取本次请求。");
+                    await batch.Task.WaitAsync(ct).ConfigureAwait(false);
+                    ManagementReply reply;
+                    lock (_dispatch)
+                    {
+                        CheckEvidence(ct,checkDeadline:true);
+                        reply=replies.Read(request);
+                    }
                     Note($"应答 {phase} · {reply.Source:X4} · {reply.Identity} · 数量 {reply.Responders} · 完整 {reply.Complete} · 空闲 {reply.Vacant}");
                     if (!reply.Complete || reply.Responders<0) throw new InvalidDataException("应答证据不完整。");
                     return reply;
@@ -187,7 +255,6 @@ public sealed partial class OnlineWorkspace
                 finally
                 {
                     lock (gate) closed=true;
-                    _replySlot=null;
                 }
             }
             void Single(ManagementReply r)
@@ -214,11 +281,13 @@ public sealed partial class OnlineWorkspace
                     Note($"{plan.Review.Line}.{address&255} · "+(item.Responders>1 ? "地址冲突" :
                         plan.Review.Compare(address&255,readings,plan.Identity)));
                 }
+                SealEvidence();
                 return Result(found==0 ? 未响应 : 已响应,$"响应地址 {found}，冲突 {conflicts}，无响应不能证明离线。");
             }
             if (plan.Action==ManagementAction.核对目标)
             {
                 Single(await Exchange(个体检查,plan.Original));
+                SealEvidence();
                 return Result(已响应,"仅模拟身份核对，未绑定工程。");
             }
             if (plan.Action==ManagementAction.模拟改址)
@@ -230,6 +299,7 @@ public sealed partial class OnlineWorkspace
                 ValidateProduct(plan);
                 ValidateSession(plan);
                 plan.Deadline.Check(lifetime.Token);
+                lock (_dispatch) CheckEvidence(lifetime.Token);
                 journal.Prepare();
                 prepared=true;
                 plan.Deadline.Check(lifetime.Token);
@@ -239,8 +309,7 @@ public sealed partial class OnlineWorkspace
             Single(await Exchange(身份回读,plan.Destination));
             Vacant(await Exchange(地址占用,plan.Original));
             ValidateProduct(plan);
-            ValidateSession(plan);
-            lifetime.Token.ThrowIfCancellationRequested();
+            SealEvidence();
             journal.Archive("verified",string.Join("\n",events));
             return Result(回读确认成功,"新址唯一身份一致，旧址已核实，仅模拟，未修改工程。");
         }
@@ -260,6 +329,7 @@ public sealed partial class OnlineWorkspace
         }
         finally
         {
+            lock (_dispatch) _managementReplies=null;
             lock (_state)
             {
                 _activeManagement=null;

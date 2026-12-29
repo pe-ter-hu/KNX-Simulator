@@ -31,4 +31,6 @@ public interface IManagementFixture : ILinkAdapter
     bool StillUnique(string identity,ushort original,ushort destination);
 }
 
-internal readonly record struct LinkInput(Capture? Capture, ManagementReply? Reply);
+// 批次结束是模拟适配器对本请求全部输出的显式边界，不是接口发送确认或某条应答的 Complete。
+internal readonly record struct LinkInput(Capture? Capture, ManagementReply? Reply,
+    ManagementRequest? BatchEnd = null);
