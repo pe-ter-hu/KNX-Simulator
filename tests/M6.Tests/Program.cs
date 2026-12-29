@@ -19,6 +19,8 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m12-f01"]) { await ExpiryCases(); return; }
+            if (args is ["--m12-expiry"]) { await RecheckExpiry(); return; }
             if (args is ["--m12"]) { await DiagnosticCases(); return; }
             if (args is ["--m11-format"]) { FormatCases(); return; }
             if (args is ["--m11"]) { await ParameterCases(); return; }
@@ -74,6 +76,7 @@ internal static partial class Program
             await ParameterCases();
             FormatCases();
             await DiagnosticCases();
+            await ExpiryCases();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
                 Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects" or

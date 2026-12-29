@@ -181,15 +181,18 @@ public sealed class DiagnosticLab
                     "若中断请核对新旧地址和身份，不重发、不反写。不会改动工程或实物。";
             }
             Log(scope);
-            var at = _clock.GetTimestamp();
+            var deadline = new ManagementDeadline(_clock);
+            void CheckPermit()
+            {
+                EnsureCurrent();
+                CheckProduct();
+                if (session != _session) throw new InvalidOperationException("会话变化，重新预览。");
+                deadline.Check(token);
+            }
             token.ThrowIfCancellationRequested();
             if (!confirm($"{Review.Target}\n本机模拟 · {step}\n{scope}"))
                 return Finish(DiagnosticState.未执行,"确认已取消。");
-            EnsureCurrent();
-            CheckProduct();
-            token.ThrowIfCancellationRequested();
-            if (session != _session || _clock.GetElapsedTime(at) >= TimeSpan.FromSeconds(60))
-                throw new InvalidOperationException("确认已过期，请重新预览。");
+            CheckPermit();
             if (step is DiagnosticStep.在线检查 or DiagnosticStep.线路扫描)
             {
                 int found = 0, conflicts = 0;
@@ -226,8 +229,7 @@ public sealed class DiagnosticLab
                 }
                 if (Scenario == LabCase.写前变化) _devices[0] = _devices[0] with { Programming=false };
                 Preflight(target,request.ExpectedSerial);
-                CheckProduct();
-                token.ThrowIfCancellationRequested();
+                CheckPermit();
                 _identified = false;
                 if (Scenario == LabCase.写入拒绝) return Finish(DiagnosticState.执行失败,"替身明确拒绝，未交付。");
                 Directory.CreateDirectory(Path.GetDirectoryName(_intent)!);
@@ -236,12 +238,27 @@ public sealed class DiagnosticLab
                     stream.Write(Encoding.UTF8.GetBytes(Report+"\n模拟写入可能发生，需人工核对，不得重发。"));
                     stream.Flush(true);
                 }
-                EnsureCurrent();
-                token.ThrowIfCancellationRequested();
-                submitted = true;
+                try
+                {
+                    CheckPermit(); // 意图已落盘
+                    var replacement = _devices[0] with { Number=target };
+                    if (!Unique(request.ExpectedSerial) || !File.Exists(_intent))
+                        throw new InvalidOperationException("目标或操作意图发生变化。");
+                    CheckPermit(); // 最后可阻止模拟交付的位置
+                    _devices[0] = replacement;
+                    submitted = true;
+                }
+                finally
+                {
+                    // 仅归档本次完整写入且确定未交付的记录，归档失败仍按未决保护。
+                    if (!submitted)
+                    {
+                        File.Move(_intent,_intent+"."+Guid.NewGuid().ToString("N")+".not-sent");
+                        Log("本次未交付，原意图已另存为未发送记录。");
+                    }
+                }
                 _pendingNumber = target;
                 Writes++;
-                _devices[0] = _devices[0] with { Number=target };
                 if (Scenario == LabCase.旧址冲突) _devices.Add(new(old,"SIM-03",false));
                 if (Scenario == LabCase.回读身份错误) _devices[0] = _devices[0] with { Serial="SIM-99" };
                 Finish(DiagnosticState.可能已执行,"模拟已提交，等待新旧址与身份回读。");
@@ -255,7 +272,7 @@ public sealed class DiagnosticLab
             if (after is not [{ Serial:"SIM-01" }] || before.Length != 0 ||
                 _devices.Count(d => d.Serial == "SIM-01") != 1)
                 return Finish(DiagnosticState.需要人工恢复,"身份或新旧地址冲突，需重新识别，禁止自动重发。");
-            File.Delete(_intent);
+            File.Move(_intent,_intent+"."+Guid.NewGuid().ToString("N")+".verified");
             _pendingNumber = 0;
             progress?.Invoke(3,3);
             return Finish(DiagnosticState.回读确认成功,
