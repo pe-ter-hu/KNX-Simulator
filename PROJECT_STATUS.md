@@ -1,5 +1,11 @@
 # 项目开发进度
 
+## 2026-12-29 · M12-F02 已修订，待 00 第三轮独立技术复审
+
+[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · 开发基线 b4f09835904c416211e703bd7d0e260066608961 · 最终代码 3bb98f2190e1b42d248358d2d512310e9a413dc7。交接完整 SHA 见 PR 正文。main 仍为 fb49a2994d401de990fc8669f6486f764286c9f2。
+
+按 00 第二轮复审结论，M12-F01 已关闭。M12-F02 将首条应答决定结果改为逐请求收齐、一致性核对和跨步骤冲突保护。交付前拒绝，交付后保留未决，完全重复不增加写入。Debian 和 Windows 各 19 工程 Release 零警告零错误，原 728 加新增 49，各 777/777，Windows WPF 实窗通过。请 00 根据[对照与交接](docs/m12/ACCEPTANCE.md)和[测试报告](TEST_REPORT.md)独立复核。真实管理能力未开放，未合并、未最终验收，未启动 M13。以下为历次记录。
+
 ## 2026-12-29 · 13｜M12 第二轮独立正式技术复审申请
 
 [草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main 基线 fb49a2994d401de990fc8669f6486f764286c9f2。第一轮交接 aa0807ad02296aa8e20a5b2776777ce94135f3e4 后，00 在 ded268096dba7d27962c2d88c0bba0100f666b11 记录用户对 P1-05 方案 A 的批准。本轮最终代码 7824a2b160237caa7a6dd9671098a73ffb3abb8f。交接提交见 PR 正文。未合并，main 仍为 M11。
