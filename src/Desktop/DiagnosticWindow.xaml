@@ -1,14 +1,14 @@
 <Window x:Class="Knx.Desktop.DiagnosticWindow"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    Title="设备诊断与地址 · 本机模拟" Width="960" Height="710"
+    Title="设备诊断与地址 · 本机模拟与工程草稿" Width="990" Height="795"
     WindowStartupLocation="CenterOwner" Foreground="{StaticResource Ink}" Background="White">
     <Border Background="White" Padding="18,14">
     <DockPanel>
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="设备诊断与地址" FontWeight="SemiBold" FontSize="22"/>
             <TextBlock Margin="0,5,0,14" Foreground="#865009" TextWrapping="Wrap"
-                Text="仅限本机模拟。实物状态未知，所有实物接口禁用。关闭窗口后模拟状态不保留，未决记录单独保留。"/>
+                Text="诊断仅限本机模拟，实物接口禁用。工程修改须另行输入和确认。关闭窗口后模拟状态不保留，未决记录单独保留。"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <ProgressBar Value="{Binding Percent,Mode=OneWay}" Height="5" Foreground="{StaticResource Teal}"/>
@@ -49,6 +49,12 @@
                             <Button x:Name="Write" Content="预检模拟写入…" Command="{Binding Write}" Style="{StaticResource Primary}"/>
                             <Button Content="恢复核对" Command="{Binding Recover}"/>
                         </WrapPanel>
+                        <Separator Margin="0,8"/>
+                        <TextBlock Text="独立编辑工程地址 · 不使用模拟结果" FontWeight="SemiBold"/>
+                        <DockPanel>
+                            <Button x:Name="LocalChange" Content="预览工程变更…" DockPanel.Dock="Right" Command="{Binding EditLocal}"/>
+                            <TextBox x:Name="LocalInput" Text="{Binding ManualAddress,UpdateSourceTrigger=PropertyChanged}"/>
+                        </DockPanel>
                     </StackPanel>
                 </ScrollViewer>
             </Border>

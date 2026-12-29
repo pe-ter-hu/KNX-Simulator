@@ -2,6 +2,16 @@ using Knx.Application;
 
 namespace Knx.ViewModels;
 
+public sealed partial class EngineeringViewModel
+{
+    internal void AddressChanged(Guid id)
+    {
+        Refresh(id);
+        Notify("");
+        _refresh();
+    }
+}
+
 public sealed partial class ShellViewModel
 {
     public DiagnosticViewModel Diagnostics(string products, string journal)
@@ -10,7 +20,7 @@ public sealed partial class ShellViewModel
         var id = Manager.Selected!.Id;
         var session = _workspace.Current;
         return new(Projects.Editor,id,products,journal,() => Manager.IsDevice && Manager.Selected?.Id == id &&
-            !_closed && !_busy && _live == null && _replay == null && !Exclusive && ReferenceEquals(session,_workspace.Current));
+            !_closed && !_busy && _live == null && _replay == null && !Exclusive && ReferenceEquals(session,_workspace.Current),()=>Manager.AddressChanged(id));
     }
 }
 
@@ -61,6 +71,8 @@ public sealed class DiagnosticViewModel : Bindable
     public string NewAddress { get => field; set { if (Set(ref field,value)) Invalidate(); } } = "";
     public string Serial { get => field; set { if (Set(ref field,value)) Invalidate(); } } = "";
     public bool Authorized { get => field; set { if (Set(ref field,value)) _revision++; } }
+    public string ManualAddress { get => field; set { if (Set(ref field,value)) Invalidate(); } } = "";
+    public ActionCommand EditLocal { get; }
     public ActionCommand Probe { get; }
     public ActionCommand Scan { get; }
     public ActionCommand Identify { get; }
@@ -69,13 +81,31 @@ public sealed class DiagnosticViewModel : Bindable
     public ActionCommand Cancel { get; }
     public ActionCommand Export { get; }
 
-    public DiagnosticViewModel(ProjectEditor editor, Guid device, string products, string journal, Func<bool> allowed)
+    public DiagnosticViewModel(ProjectEditor editor, Guid device, string products, string journal, Func<bool> allowed, Action? addressChanged=null)
     {
         _open = scenario => new(editor,device,products,journal,allowed,scenario);
         _lab = _open(LabCase.单设备);
         Start = End = _lab.Review.Original;
         Status = _lab.State.ToString();
         ActionCommand Operation(DiagnosticStep step) => new(() => Pending = RunAsync(step), () => Ready);
+        EditLocal = new(() =>
+        {
+            try
+            {
+                Invalidate();
+                if (!allowed() || _lab.NeedsRecovery) throw new InvalidOperationException("请先核实工作区和未决记录。");
+                long revision=_revision;
+                var change=new LocalAddressChange(editor,_lab.Review,ManualAddress);
+                if (!change.Apply(Confirm(change.Preview) && revision==_revision && allowed() && !_lab.NeedsRecovery))
+                {
+                    Status="未确认，工程保持不变。";
+                    return;
+                }
+                addressChanged?.Invoke();
+                Status="仅本地工程已更新，尚未保存。记录仍属原快照，请重新打开诊断窗口。";
+            }
+            catch(Exception ex) { Status=ex.Message; }
+        },()=>Ready);
         Probe = Operation(DiagnosticStep.在线检查);
         Scan = Operation(DiagnosticStep.线路扫描);
         Identify = Operation(DiagnosticStep.编程模式);
@@ -106,7 +136,7 @@ public sealed class DiagnosticViewModel : Bindable
         Notify(nameof(Busy));
         Notify(nameof(Ready));
         Notify(nameof(Report));
-        foreach (var command in new[]{Probe,Scan,Identify,Write,Recover,Cancel,Export}) command.Refresh();
+        foreach (var command in new[]{Probe,Scan,Identify,Write,Recover,Cancel,Export,EditLocal}) command.Refresh();
     }
 
     private async Task RunAsync(DiagnosticStep step)

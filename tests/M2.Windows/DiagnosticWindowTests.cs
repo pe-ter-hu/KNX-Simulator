@@ -64,6 +64,17 @@ internal static partial class Program
                 var bottom = export.TranslatePoint(new Point(0,export.ActualHeight),surface).Y;
                 Check(bottom <= surface.ActualHeight && model.Status.StartsWith("回读确认成功"),"窗口底栏及状态");
                 Snapshot(window,"M12-diagnostics");
+                Check(model.ManualAddress=="","模拟地址不填入工程");
+                ((TextBox)window.FindName("LocalInput")).SetCurrentValue(TextBox.TextProperty,"1.1.3");
+                model.Confirm=_=>false;
+                click(window,"LocalChange");
+                Check(!editor.Dirty && editor.Current!.Get(id).Number==1,"拒绝工程修改");
+                model.Confirm=text=>text.Contains("仅修改本地工程") && text.Contains("1.1.1 → 1.1.3");
+                click(window,"LocalChange");
+                Check(editor.Dirty && editor.Current!.Get(id).Number==3 && workspace.Tx==0,"独立确认工程地址");
+                editor.Apply(editor.Undo(),true);
+                Check(editor.Current!.Get(id).Number==1 && workspace.Tx==0,"工程撤销不反写");
+                Console.WriteLine("通过  M12 独立手工地址预览、拒绝、确认及撤销零发送");
                 Console.WriteLine("通过  M12 WPF 工程入口、模拟扫描、编程识别、单次写入回读、工程隔离与零实发");
             }
             finally { window.Close(); }

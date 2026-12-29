@@ -135,8 +135,13 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
     private void Drain(LinkStream stream)
     {
         var reader = stream.Reader;
-        for (int i = reader.Count; i > 0 && reader.TryRead(out var capture); i--)
+        for (int i = reader.Count; i > 0 && reader.TryRead(out var input); i--)
         {
+            if (input.Capture is not {} capture)
+            {
+                if (input.Reply is {} reply) _replySlot?.Accept(stream,reply);
+                continue;
+            }
             var frame = FrameDecoder.Decode(capture);
             Interlocked.Increment(ref _parsed);
             if (frame.Status != ParseStatus.完整) Interlocked.Increment(ref _parseErrors);
