@@ -66,10 +66,10 @@ internal static partial class Program
                 Snapshot(window,"M12-diagnostics");
                 Check(model.ManualAddress=="","模拟地址不填入工程");
                 ((TextBox)window.FindName("LocalInput")).SetCurrentValue(TextBox.TextProperty,"1.1.3");
-                model.Confirm=_=>false;
+                model.ConfirmLocal=_=>false;
                 click(window,"LocalChange");
                 Check(!editor.Dirty && editor.Current!.Get(id).Number==1,"拒绝工程修改");
-                model.Confirm=text=>text.Contains("仅修改本地工程") && text.Contains("1.1.1 → 1.1.3");
+                model.ConfirmLocal=text=>text.Contains("仅修改本地工程") && text.Contains("1.1.1 → 1.1.3");
                 click(window,"LocalChange");
                 Check(editor.Dirty && editor.Current!.Get(id).Number==3 && workspace.Tx==0,"独立确认工程地址");
                 editor.Apply(editor.Undo(),true);
@@ -79,6 +79,12 @@ internal static partial class Program
             }
             finally { window.Close(); }
         }
-        finally { parent.Close();root.Delete(true); }
+        finally
+        {
+            // 撤销也产生新修订。清理本用例的临时工程，避免主窗退出时弹出未保存确认。
+            editor.Close(discard:true);
+            parent.Close();
+            root.Delete(true);
+        }
     }
 }

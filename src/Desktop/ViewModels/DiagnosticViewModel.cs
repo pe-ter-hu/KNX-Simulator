@@ -31,6 +31,7 @@ public sealed class DiagnosticViewModel : Bindable
     private CancellationTokenSource? _cancel;
     private long _revision;
     public Func<string,bool> Confirm { get; set; } = _ => false;
+    public Func<string,bool> ConfirmLocal { get; set; } = _ => false;
     public Func<string?> Pick { get; set; } = () => null;
     public Task Pending { get; private set; } = Task.CompletedTask;
     public DiagnosticPort[] Ports => Enum.GetValues<DiagnosticPort>();
@@ -96,7 +97,7 @@ public sealed class DiagnosticViewModel : Bindable
                 if (!allowed() || _lab.NeedsRecovery) throw new InvalidOperationException("请先核实工作区和未决记录。");
                 long revision=_revision;
                 var change=new LocalAddressChange(editor,_lab.Review,ManualAddress);
-                if (!change.Apply(Confirm(change.Preview) && revision==_revision && allowed() && !_lab.NeedsRecovery))
+                if (!change.Apply(ConfirmLocal(change.Preview) && revision==_revision && allowed() && !_lab.NeedsRecovery))
                 {
                     Status="未确认，工程保持不变。";
                     return;

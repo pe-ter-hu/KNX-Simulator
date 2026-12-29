@@ -222,18 +222,37 @@ internal static partial class Program
             Check((await w.ExecuteManagementAsync(Plan(w,ManagementAction.核对目标),true)).State==已响应);
             Pass("跨步互斥、组读拒绝、模式拒绝及迟到隔离");
         }
-        foreach(var fault in new[]{"断线","取消","回读错误","仅确认","旧址冲突"})
+        // 首次提交、两次交换各三次取时、重识别后、刷盘后。
+        foreach (int edge in new[]{1,8,9})
+        {
+            var clock=new PhaseTime { ExpireOn=edge };
+            string folder=Home();
+            var p=new FixturePort();
+            await using var w=await Start(p,folder,clock);
+            var plan=Plan(w);
+            clock.Active=true;
+            var result=await w.ExecuteManagementAsync(plan,true);
+            Check(result.State==请求被拒绝 && result.Evidence.Contains("过期") &&
+                !result.Pending && clock.Call==edge && p.Requests.Count==(edge==1 ? 0 : 2) && Writes(p)==0,result.Evidence);
+            if(edge==9) Check(Directory.GetFiles(folder,"*.not-sent",SearchOption.AllDirectories).Length==1);
+            clock.Active=false;
+            Check((await w.ExecuteManagementAsync(plan,true)).State==请求被拒绝 && Writes(p)==0);
+            Pass($"提交时限检查点 {edge} 到界拒绝且不可复用");
+        }
+        foreach(var fault in new[]{"断线","取消","回读错误","仅确认","旧址冲突","交付后过期"})
         {
             string folder=Home();
             var p=new FixturePort();
             using var cancel=new CancellationTokenSource();
-            await using(var w=await Start(p,folder))
+            var clock=new LabTime();
+            await using(var w=await Start(p,folder,fault=="交付后过期" ? clock : null))
             {
                 p.Claimed=q=>
                 {
                     if(q.Service!=地址写入) return;
                     if(fault=="断线") p.Disconnect.TrySetException(new IOException("模拟中断"));
                     if(fault=="取消") cancel.Cancel();
+                    if(fault=="交付后过期") clock.Now=60000;
                 };
                 p.Filter=r=>r.Request.Phase switch
                 {
@@ -244,6 +263,8 @@ internal static partial class Program
                 };
                 var result=await w.ExecuteManagementAsync(Plan(w),true,cancel.Token);
                 Check(result.State==结果不确定 && result.Pending && Writes(p)==1,result.Evidence);
+                if(fault=="交付后过期") Check(result.Evidence.Contains("可能已执行") &&
+                    result.Evidence.Contains("过期") && !result.Evidence.Contains("未交付") && p.Requests.Count==3);
             }
             var next=new FixturePort();
             await using var reopened=await Start(next,folder);
@@ -308,6 +329,7 @@ internal static partial class Program
                 p.Requests.Count==1 && Writes(p)==0);
             Pass("扫描中止不再交付后续地址");
         }
-        Console.WriteLine($"M12 管理事务专项 {passed}/{passed}");
+        Check(passed==45);
+        Console.WriteLine($"M12 管理事务专项 {passed}/45");
     }
 }

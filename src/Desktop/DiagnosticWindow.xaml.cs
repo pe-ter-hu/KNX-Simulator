@@ -15,6 +15,8 @@ public partial class DiagnosticWindow : Window
         DataContext = model;
         model.Confirm = text => MessageBox.Show(this,text,"确认本次模拟操作",
             MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) == MessageBoxResult.Yes;
+        model.ConfirmLocal = text => MessageBox.Show(this,text,"确认修改本地工程地址",
+            MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No) == MessageBoxResult.Yes;
         model.Pick = () =>
         {
             var picker = new SaveFileDialog { Filter="新建模拟报告|*.txt",DefaultExt=".txt" };

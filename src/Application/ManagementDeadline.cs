@@ -9,6 +9,6 @@ internal sealed class ManagementDeadline(TimeProvider clock)
         var elapsed = clock.GetElapsedTime(_start);
         token.ThrowIfCancellationRequested();
         if (elapsed < TimeSpan.Zero || elapsed >= TimeSpan.FromSeconds(60))
-            throw new InvalidOperationException("许可已过期，未交付。请重新预览并确认。");
+            throw new InvalidOperationException("许可已过期，禁止继续交付。");
     }
 }

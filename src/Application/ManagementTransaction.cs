@@ -246,7 +246,7 @@ public sealed partial class OnlineWorkspace
         }
         catch(Exception error)
         {
-            if (delivered) return Result(结果不确定,error.Message+" 保留未决意图，仅允许人工只读核对。");
+            if (delivered) return Result(结果不确定,"写入已交付，可能已执行。"+error.Message+" 保留未决意图，仅允许人工只读核对。");
             if (prepared)
             {
                 try { journal.Archive("not-sent",string.Join("\n",events)+"\n未交付 "+error.Message); }
