@@ -1,5 +1,11 @@
 # 项目开发进度
 
+## 2026-12-29 · M12 通用管理报文，申请 00 第四轮独立正式技术复审
+
+[原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 本轮起点 5264cc4346f359bdffd5bbc835612c5d5340fc4e · 最终代码 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce。统一交接提交见 PR 正文。
+
+F01、F02 已由 00 关闭。A01～A08 上轮软件及模拟范围已认可。新增通用管理报文子集、接口封装、编号连接、离线工程核验和封闭样本地址事务。双平台各 19 工程零警告零错误，各 936/936，Windows WPF 实窗通过。DIA-04、PROG-01、P1-05 均有剩余差距。实物实时管理未实现且保持禁用。M23 后 M7 执行另行授权的实物清单。未验收、未合并，未启动后续模块。以下保留历次记录。
+
 ## 2026-12-29 · M12-F02 已修订，待 00 第三轮独立技术复审
 
 [PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · 开发基线 b4f09835904c416211e703bd7d0e260066608961 · 最终代码 3bb98f2190e1b42d248358d2d512310e9a413dc7。交接完整 SHA 见 PR 正文。main 仍为 fb49a2994d401de990fc8669f6486f764286c9f2。
@@ -303,6 +309,7 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-29 | 13 · M12 第四轮 | 管理报文、离线核验、封闭样本改址 | [24 个代码测试文件与 11 份文档](docs/m12/ACCEPTANCE.md) | feature/m12-device-diagnostics-addressing · 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce · 本文所在提交交接 | [两端各 936/936 及实窗](TEST_REPORT.md) | [实时服务与规范缺项](docs/m12/PROTOCOL.md) | 00 独立技术复审 |
 | 2026-12-27 | 06 · M6-01～12 | ETS 只读、产品对象、工程切换、双页及历史 | [程序、解决方案、测试和 CI 共 28 个文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/6f94427d1e79318687f4dc595ba3c2d615dfabee...6a9373204fe9bb3b276b166437468f559f692c3d)，六份根文档及[M6 复核单](docs/m6/ACCEPTANCE.md) | feature/m6-ets-parser · [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本文所在提交统一交接 | [双平台各 175/175、实窗、样本与 600 秒模拟](TEST_REPORT.md) | 格式覆盖、历史版本、实物和性能限制见[兼容清单](COMPATIBILITY.md) | 仅申请 00 首轮独立技术审查 |
 | 2026-12-23 | 项目管理（非软件开发） | 建立多对话分工及交接规则 | CHAT_WORKFLOW.md | main / 本次多文件文档提交（以 GitHub 提交历史为准） | 软件测试未执行；仅文档变更 | ChatGPT 项目聊天需用户建立；M1 未开始 | 启动 M1 边界确认 |
 | 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [首稿资料核对](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)，未执行软件测试 | 首轮有条件认可 | 修订 M1-F01 和 M1-F02 后复审 |
