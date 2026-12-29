@@ -1,5 +1,13 @@
 # 项目开发进度
 
+## 2026-12-30 · 13｜M12 第六轮独立技术审查与阻塞裁定申请
+
+[原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第五轮交接 461da9445e8776a16a96780c38894e23cbca6e30 · 第六轮代码 f3d8524a5e56b2e1639b52344e53b29ff08623da。统一交接 SHA 见 PR 正文。
+
+00 第五轮定向复审已通过，F01～F04 关闭。新增会话只读观察、隔离字节回环、PID 71 发现与 M12-S01 时序记录。变更 22 份源码与测试、12 份文档，Routing 文件和持久化格式不变。双平台各 19 工程、0 警告、0 错误、1085/1085。Windows 实窗通过。
+
+[DIA-04、PROG-01 和 P1-05 的已实现部分](docs/m12/ACCEPTANCE.md)交 00 复核。[七类真实服务缺口](docs/m12/BLOCKERS.md)需先补证及开发，未开放真实主动管理。可停用回环并保留未决证据回退至第五轮。未批准验收或合并，不进入 M13、M7 或 08。
+
 ## 2026-12-30 · 13｜M12 第五轮独立正式技术复审申请
 
 [原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 起点 b194701cd9a949c1f2a3324f3b0993d68135e568 · 最终代码 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3。统一交接 SHA 见 PR 正文。

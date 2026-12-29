@@ -1,5 +1,23 @@
 # 测试报告
 
+## 2026-12-30 · M12 第六轮会话读取与对象表
+
+最终代码 [f3d8524a5e56b2e1639b52344e53b29ff08623da](https://github.com/pe-ter-hu/KNX-Simulator/commit/f3d8524a5e56b2e1639b52344e53b29ff08623da) · [Windows 正式作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52634785195/job/162881747460) · [实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52634785195/artifacts/18191618309)
+
+| 环境 | Release 工程 | 警告 / 错误 | 原回归 | 新增 | 合计 |
+|---|---:|---:|---:|---:|---:|
+| Debian 13 | 19 | 0 / 0 | 1008/1008 | 77/77 | 1085/1085 |
+| Windows Server 2025 | 19 | 0 / 0 | 1008/1008 | 77/77 | 1085/1085 |
+
+- 两端 SDK 10.0.405，Release 警告视为错误，按顺序运行 M2.Tests～M6.Tests。原 1008 = 641 + 35 + 7 + 45 + 27 + 22 + 71 + 65 + 23 + 30 + 42。F01 边界拒绝且写入零次，F02 顺序和批次、F03 跨阶段与回绕、F04 清单和恢复全部通过。保留 20 × 20 字段、M9-F03 六标志、M10 身份及固定引用、M11-F01 23 组与双页隔离。
+- [新增测试](tests/M3.Tests/SessionCases.cs) SHA-256 为 fbbba16bdc6b9c371f923cb501fcfd1c03207af26ee896c8971bb6cd141a9fc2。覆盖表分页与编号连接、时间边界、目标和能力变化、冲突与溢出、取消与中断、旧址和新址反证、报告保护、USB 和隧道拒绝真实主动管理等。定向复跑、实窗和独立样本不重复计入总数。开发中切换合成工程时首次被未保存保护拒绝，已在该临时用例明确丢弃测试草稿，未变更工程保护逻辑。
+- 两端模拟输入、解析均为 1000，异常、丢弃及发送均为 0。HID 替身只见四次既有握手，UDP 回环在观察结束前收到协议 ACK，业务 TX 为 0。未接实物。Routing 生产源码与第五轮相同，字节回环不经链路发送。
+- 两端公开样本摘要及结果 9/9，混合库 6 版本和 7 固定引用。Test2 独立 XML 对正式重开工程节点 18/18、来源关系 7/7，静态和关联各 1/7。Debian 另运行 M6.Tests 的 `--m10-public`，Windows 按工作流自动执行。
+- 19 工程 34 条引用无环。Debian 另外在只引用最终 Knx.Core.dll 与系统库的独立程序中执行 DD0 请求、响应及编号管理连接，编译运行通过。原有工程、产品和日志格式未变。
+- Windows 正式作业首次通过。实窗覆盖原有模拟及离线场景、新窗口预览拒绝、取消、DD0 及零发送。归档 40 张，ZIP SHA-256 为 8d49521a17ee8933eeae7636a8b9af6ec2676f0f2e4af22230b9e509a72daef2。核对 M12-Session.png 的工程目标、会话、原始报文和 DD0。窗口由测试提供模拟路由上下文，生产 Routing 未新增入口。
+- M12-S01 保留[第五轮首次超时](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/job/162680247493)及[原码重跑通过](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/job/162681973977)。本次未更改原 5 秒条件及断言。就绪等待 955 ms，最大采样间隔 45 ms。旧流 75cf1303 恢复中时按钮、命令为不可用，新流 1894a019 在线就绪后均启用，调度线程检查为真，两页仍停止。未复现，未确定首次超时根因，继续观察，M3-F02 保持关闭。
+- Windows 11 目标机、真实 KNX 线路、管理发送、真实地址写入和硬件兼容性未验证。相关未实现能力见[专项阻塞评估](docs/m12/BLOCKERS.md)。
+
 ## 2026-12-30 · M12-F03、F04 第五轮自测
 
 最终代码 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3 · [新旧逐例与文件摘要](docs/m12/COMPARISON.md) · [Windows 同提交重跑](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/job/162681973977) · [实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/artifacts/18167668916)
