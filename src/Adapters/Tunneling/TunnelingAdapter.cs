@@ -73,8 +73,10 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                 _channel = raw[6];
                 _connected = true;
                 ushort address = (ushort)(raw[18] << 8 | raw[19]);
-                return new($"隧道 {_control} / {_channel}",
-                    new(Yes, No, Yes, Yes, No, Yes, Yes, No, No, Yes, Yes, No),
+                string id=$"隧道 {_control} / {_channel}";
+                return new(id,
+                    new(Yes, No, Yes, Yes, No, Yes, Yes, No, No, Yes, Yes, No)
+                    { Management=ManagementProfile.Passive(id,address,"仅核实隧道及 CRD 地址，未核实终端服务。") },
                     $"{local.Choice.Label} · 链路通道 {_channel} · 数据端点 {_data} · 分配地址 {Frame.Individual(address)}");
             }
         }

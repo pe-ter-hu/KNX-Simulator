@@ -33,7 +33,7 @@
        </UniformGrid>
        <TextBlock Text="预期序列号（12 位十六进制）"/>
        <TextBox Text="{Binding Serial,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
-       <TextBlock Text="应用对象索引（设备信息）"/>
+       <TextBlock Text="应用索引（留空按对象表发现）"/>
        <TextBox x:Name="ObjectIndexInput" Text="{Binding Index,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
        <TextBlock Text="隧道通道 / 发送起始序号 / 接收起始序号"/>
        <UniformGrid Columns="3" Margin="0,4,0,0">

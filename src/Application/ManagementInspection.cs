@@ -60,7 +60,6 @@ public sealed partial class ManagementInspection
                 ManagementCodec.CheckSerial(serial);
             string expected=Convert.ToHexString(serial);
             report.AppendLine($"本地 {Frame.Individual(local)} · 工程设备 {Original} · 范围终点 {Frame.Individual(next)}");
-            if(input.Task is InspectionTask.设备信息 or InspectionTask.编号连接设备信息) Require(input.ApplicationIndex>0,"需指定待核对的应用对象索引。");
             Require(input.Packets.Length<=200000,"输入超过 200000 字符。");
             byte tx=input.RequestSequence,rx=input.ResponseSequence;
             void Preview(byte[] request)
@@ -81,7 +80,8 @@ public sealed partial class ManagementInspection
                 case InspectionTask.设备信息:
                     Preview(ManagementCodec.Descriptor(old));
                     foreach(byte pid in new byte[]{11,12,15,54}) Preview(ManagementCodec.Property(old,new(0,pid)));
-                    foreach(byte pid in new byte[]{1,13}) Preview(ManagementCodec.Property(old,new(input.ApplicationIndex,pid)));
+                    if(input.ApplicationIndex==0) Preview(ManagementCodec.Property(old,new(0,71,0)));
+                    else foreach(byte pid in new byte[]{1,13}) Preview(ManagementCodec.Property(old,new(input.ApplicationIndex,pid)));
                     break;
                 case InspectionTask.编号连接设备信息:
                     Require(!input.Format.IndicationsOnly,"路由记录无法核对连接的两个方向。");
@@ -245,9 +245,10 @@ public sealed partial class ManagementInspection
         if (!ok) throw new InvalidDataException(message);
     }
 
-    private static void Describe(List<ManagementPdu> records,ushort device,byte index,string expected,
+    internal static void Describe(List<ManagementPdu> records,ushort device,byte index,string expected,
         ProductKey? product,StringBuilder report)
     {
+        index=ApplicationObject(records,index,report);
         var fields=new Dictionary<(byte,byte),string>();
         foreach(var p in records)
         {
@@ -257,12 +258,13 @@ public sealed partial class ManagementInspection
                 Require(fields.TryAdd((0,0),p.Hex) || fields[(0,0)]==p.Hex,"描述符冲突。");
                 continue;
             }
+            if(p.Code==属性响应 && p.Property is {Object:0,Pid:71}) continue;
             Require(p.Code==属性响应 && p.Property is {Start:1,Count:1},"属性拒绝、起始索引或元素数不匹配。");
             var slot=p.Property!.Value;
             int length=(slot.Object,slot.Pid) switch
             {
                 (0,11)=>6,(0,12)=>2,(0,15)=>10,(0,54)=>1,
-                (_,1) when slot.Object==index=>2,(_,13) when slot.Object==index=>5,_=>-1
+                (_,1) when index!=0 && slot.Object==index=>2,(_,13) when index!=0 && slot.Object==index=>5,_=>-1
             };
             Require(p.Data.Length==length,"属性对象、编号或数据长度不符。");
             var key=(slot.Object,slot.Pid);
@@ -275,6 +277,7 @@ public sealed partial class ManagementInspection
         Require(mode is "未知" or "00" or "01","编程模式保留位异常。");
         report.AppendLine($"DD0 {Get(0,0)} · 序列号 {serial} · 厂家代码 {maker} · 订货信息原值 {Get(0,15)} · 编程模式 {mode}");
         if(product!=null && maker!="未知") Require(product.Maker.Equals("M-"+maker,StringComparison.OrdinalIgnoreCase),"固定产品厂家不符。");
+        if(Get(index,1)!="未知") Require(Get(index,1)=="0003","应用对象类型不符。");
         if(app=="未知") {report.AppendLine("应用与版本未知。");return;}
         Require(Get(index,1)=="0003","缺少应用程序对象类型 3 的证明。");
         byte version=byte.Parse(app[8..],NumberStyles.HexNumber,CultureInfo.InvariantCulture);

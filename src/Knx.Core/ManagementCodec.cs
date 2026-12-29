@@ -85,11 +85,27 @@ public static class ManagementCodec
         return [0x11,0,0xb0,(byte)(device==0?0xe0:0x60),0,0,(byte)(device>>8),(byte)device,(byte)(data.Length-1),..data];
     }
 
-    public static ManagementPdu Parse(ReadOnlySpan<byte> cemi)
+    private static void CheckEnvelope(ReadOnlySpan<byte> cemi)
     {
         Require(cemi.Length is >=10 and <=263 && cemi[0] is 0x29 or 0x11 &&
             cemi.Length>2+cemi[1] && (cemi[2+cemi[1]]&0xd1)==0x90,
             "只接受标准普通广播或个体 L_Data.req / ind，确认帧不能作为应答。");
+    }
+
+    internal static ManagementPdu ParseReceived(Capture capture)
+    {
+        Require(capture.Session.Origin==Origin.Online && capture.Session.Mode==Mode.Link &&
+            capture.Input.Direction==Direction.RX && capture.Input.Format!=RawFormat.TP1,
+            "需要当前在线链路接收记录。");
+        var cemi=capture.Input.Bytes.AsSpan(capture.LinkOffset,capture.LinkLength);
+        CheckEnvelope(cemi);
+        Require(cemi[0]==0x29,"需要链路指示。");
+        return Parse(FrameDecoder.DecodeManagement(capture));
+    }
+
+    public static ManagementPdu Parse(ReadOnlySpan<byte> cemi)
+    {
+        CheckEnvelope(cemi);
         var session=new Session("离线核验",Guid.Empty,Origin.Offline,Mode.Link,0,Capabilities.ForSample(Mode.Link));
         var capture=new Capture(session,0,new("",0,0,Direction.Unknown,RawFormat.cEMI,[..cemi],"","",""),
             DateTimeOffset.UnixEpoch,0,"离线",1);

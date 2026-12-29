@@ -42,6 +42,12 @@ public partial class EngineeringWindow : Window
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     }
 
+    private void ObserveSession(object sender,RoutedEventArgs args)
+    {
+        try { new SessionObservationWindow(((ShellViewModel)DataContext).Observation()) { Owner=this }.ShowDialog(); }
+        catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法观察当前会话"); }
+    }
+
     private void OpenDiagnostics(object sender, RoutedEventArgs args)
     {
         try

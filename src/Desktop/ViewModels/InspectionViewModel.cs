@@ -66,7 +66,7 @@ public sealed class InspectionViewModel : Bindable
             static byte Number(string value)=>byte.TryParse(value,out byte n)?n:
                 throw new InvalidDataException("对象索引、通道和序号应为 0～255 十进制整数。");
             var response=_inspection.Inspect(new(Format,Task,Local,End,Serial,
-                Task is InspectionTask.设备信息 or InspectionTask.编号连接设备信息 ?Number(Index):(byte)0,Number(Channel),Number(Tx),Number(Rx),Input));
+                Task is InspectionTask.设备信息 or InspectionTask.编号连接设备信息 ? (string.IsNullOrWhiteSpace(Index)?(byte)0:Number(Index)):(byte)0,Number(Channel),Number(Tx),Number(Rx),Input));
             Report=response.Report;
             Status="离线核验 · "+response.State;
             Export.Refresh();

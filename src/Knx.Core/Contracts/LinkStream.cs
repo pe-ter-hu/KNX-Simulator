@@ -19,6 +19,7 @@ public sealed class LinkStream
     public Session Session { get; }
     public ProtocolLog Protocol { get; }
     public CancellationToken Lifetime { get; }
+    internal ulong LastSequence { get { lock (_sync) return _sequence; } }
     public int Rx => Volatile.Read(ref _rx);
     public int Tx => Volatile.Read(ref _tx);
     public long Dropped => Interlocked.Read(ref _dropped);

@@ -143,6 +143,7 @@ public sealed partial class OnlineWorkspace(ILinkProvider provider, LinkOptions 
                 continue;
             }
             var frame = FrameDecoder.Decode(capture);
+            _readWindow?.Observe(stream,frame);
             Interlocked.Increment(ref _parsed);
             if (frame.Status != ParseStatus.完整) Interlocked.Increment(ref _parseErrors);
             var original = SampleInterpretation.FromIndex(frame, Projects.Current.Index ?? Index);

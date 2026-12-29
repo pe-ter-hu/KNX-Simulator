@@ -77,7 +77,9 @@ public sealed class UsbAdapter(IHidDevice device, TimeSpan? timeout = null) : IL
             throw new IOException("USB 未确认总线已连接。");
         if (await QueryAsync(0, token) is not [0])
             throw new InvalidDataException("当前不是链路模式，禁止主动读写。");
-        return new($"USB {device.Label}", new(Yes, No, Yes, Yes, No, Yes, Unknown, No, Unknown, Yes, Yes, No),
+        string id=$"USB {device.Label}";
+        return new(id, new(Yes, No, Yes, Yes, No, Yes, Unknown, No, Unknown, Yes, Yes, No)
+            { Management=ManagementProfile.Passive(id,0,"仅核实单报告 cEMI 和链路模式，个体地址及权限未知。") },
             $"{device.Label} · 已读取 cEMI、总线连接及链路模式。仅单报告，确认以实收为准。");
     }
 

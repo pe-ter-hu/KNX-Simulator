@@ -227,15 +227,45 @@ internal static partial class Program
         Layout();
         Check(live.SelectedPort?.Id == "loop", "只采用明确选择的网卡");
         Click(window, "LoadButton");
+        var recoveryClock=System.Diagnostics.Stopwatch.StartNew();
+        var changes=new List<string>();
+        string? last=null;
+        long lastTick=0,maxGap=0;
+        void SampleRecovery()
+        {
+            long now=recoveryClock.ElapsedMilliseconds;
+            maxGap=Math.Max(maxGap,now-lastTick);
+            lastTick=now;
+            string state=$"流 {provider.Stream?.Session.SessionId} · 释放 {provider.Released} · {live.State} · "+
+                $"调度 {window.Dispatcher.CheckAccess()} · 总线命令 {live.Bus.Record.CanExecute(null)} · "+
+                $"按钮 {((Button)bus.FindName("RecordButton")).IsEnabled} · 记录 {live.Group.Recording}/{live.Bus.Recording}";
+            if(last!=state) changes.Add($"{now}ms {state}");
+            last=state;
+        }
         async Task WaitForAsync(Func<bool> condition, string description)
         {
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(5))
+            bool watch=description=="新会话就绪";
+            try
             {
-                await Task.Delay(10);
-                Layout();
+                if(watch) SampleRecovery();
+                while (!condition() && clock.Elapsed < TimeSpan.FromSeconds(5))
+                {
+                    await Task.Delay(10);
+                    Layout();
+                    if(watch) SampleRecovery();
+                }
+                Check(condition(), description);
             }
-            Check(condition(), description);
+            finally
+            {
+                if(watch)
+                {
+                    SampleRecovery();
+                    foreach(string change in changes) Console.WriteLine("M12-S01 "+change);
+                    Console.WriteLine($"M12-S01 就绪等待 {clock.ElapsedMilliseconds}ms · 最大采样间隔 {maxGap}ms · {live.SessionInfo}");
+                }
+            }
         }
         await WaitForAsync(() => live.State.Contains("在线就绪") && live.Group.Record.CanExecute(null), "模拟接口就绪");
         live.RefreshLive();
@@ -256,6 +286,7 @@ internal static partial class Program
         var groupState = (TextBlock)group.FindName("RecordState");
         var busState = (TextBlock)bus.FindName("RecordState");
         var old = provider.Stream;
+        SampleRecovery();
         provider.Interrupt.SetResult();
         await WaitForAsync(() => groupState.Text.Contains("连接中断") && groupState.Text.Contains("记录已开启"),
             "中断时显示真实群组记录意图");
@@ -264,12 +295,14 @@ internal static partial class Program
             live.Bus.Recording, "中断时仅停止群组，禁止重新开启");
         tabs.SetCurrentValue(TabControl.SelectedIndexProperty, 1);
         Layout();
+        SampleRecovery();
         provider.Release.SetResult();
         await WaitForAsync(() => busState.Text.Contains("恢复中") && busState.Text.Contains("记录已开启"),
             "恢复时显示真实总线记录意图");
         Click(bus, "RecordButton");
         Check(busState.Text.Contains("已停止") && !((Button)bus.FindName("RecordButton")).IsEnabled,
             "恢复时可停止总线，禁止重新开启");
+        lastTick=recoveryClock.ElapsedMilliseconds; maxGap=0;
         await WaitForAsync(() => provider.Stream != old && live.State.Contains("在线就绪") &&
             ((Button)bus.FindName("RecordButton")).IsEnabled, "新会话就绪");
         Check(!live.Group.Recording && !live.Bus.Recording, "两页停止意图保留");
@@ -292,6 +325,7 @@ internal static partial class Program
         await VerifyEngineering(window, Layout, Click);
         await VerifyParameters(window,Layout,Click);
         await VerifyDiagnostics(window,Layout,Click);
+        await VerifyObservation(window,Layout,Click);
         window.Close();
     }
 
@@ -308,7 +342,8 @@ internal static partial class Program
             return this;
         }
         public Task<LinkProfile> OpenAsync(ProtocolLog log, CancellationToken token) =>
-            Task.FromResult(new LinkProfile("模拟路由", Capabilities.ForSample(Mode.Link), "仅验证控件，未打开物理接口"));
+            Task.FromResult(new LinkProfile("模拟路由", Capabilities.ForSample(Mode.Link) with
+                { Management=ManagementProfile.Passive("模拟路由",0x11fe,"实窗替身",true) }, "仅验证控件，未打开物理接口"));
         public Task RunAsync(LinkStream stream, CancellationToken token)
         {
             bool first = Stream == null;
