@@ -1,5 +1,11 @@
 # 项目开发进度
 
+## 2026-12-30 · 13｜M12 第五轮独立正式技术复审申请
+
+[原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 起点 b194701cd9a949c1f2a3324f3b0993d68135e568 · 最终代码 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3。统一交接 SHA 见 PR 正文。
+
+F03 修订接收序号跨阶段接续及回绕。F04 修订非目标设备关系和恢复证据。第四轮同例分别 13/30、14/42，本轮 30/30、42/42。两端各 19 工程 Release，0 警告、0 错误，各 1008/1008。原 M3-F02 实窗首次超时，同提交重跑通过，详见[测试记录](TEST_REPORT.md)。F01、F02 保持关闭。F03、F04 由 00 复审裁定。真实服务未启用，未合并、未最终验收，未启动后续模块。
+
 ## 2026-12-29 · M12 通用管理报文，申请 00 第四轮独立正式技术复审
 
 [原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 本轮起点 5264cc4346f359bdffd5bbc835612c5d5340fc4e · 最终代码 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce。统一交接提交见 PR 正文。
@@ -309,6 +315,7 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-30 | 13 · M12 第五轮 | F03 序号与 F04 清单恢复 | [4 个代码及测试文件、11 份文档](docs/m12/ACCEPTANCE.md) | feature/m12-device-diagnostics-addressing · 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3 · 本文提交交接 | [两端各 1008/1008，实窗重跑通过](TEST_REPORT.md) | 实物未执行，旧未决须人工处理，实窗偶发超时 | 00 独立技术复审 |
 | 2026-12-29 | 13 · M12 第四轮 | 管理报文、离线核验、封闭样本改址 | [24 个代码测试文件与 11 份文档](docs/m12/ACCEPTANCE.md) | feature/m12-device-diagnostics-addressing · 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce · 本文所在提交交接 | [两端各 936/936 及实窗](TEST_REPORT.md) | [实时服务与规范缺项](docs/m12/PROTOCOL.md) | 00 独立技术复审 |
 | 2026-12-27 | 06 · M6-01～12 | ETS 只读、产品对象、工程切换、双页及历史 | [程序、解决方案、测试和 CI 共 28 个文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/6f94427d1e79318687f4dc595ba3c2d615dfabee...6a9373204fe9bb3b276b166437468f559f692c3d)，六份根文档及[M6 复核单](docs/m6/ACCEPTANCE.md) | feature/m6-ets-parser · [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本文所在提交统一交接 | [双平台各 175/175、实窗、样本与 600 秒模拟](TEST_REPORT.md) | 格式覆盖、历史版本、实物和性能限制见[兼容清单](COMPATIBILITY.md) | 仅申请 00 首轮独立技术审查 |
 | 2026-12-23 | 项目管理（非软件开发） | 建立多对话分工及交接规则 | CHAT_WORKFLOW.md | main / 本次多文件文档提交（以 GitHub 提交历史为准） | 软件测试未执行；仅文档变更 | ChatGPT 项目聊天需用户建立；M1 未开始 | 启动 M1 边界确认 |

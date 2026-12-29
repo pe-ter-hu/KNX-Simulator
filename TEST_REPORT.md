@@ -1,5 +1,22 @@
 # 测试报告
 
+## 2026-12-30 · M12-F03、F04 第五轮自测
+
+最终代码 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3 · [新旧逐例与文件摘要](docs/m12/COMPARISON.md) · [Windows 同提交重跑](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/job/162681973977) · [实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/artifacts/18167668916)
+
+| 环境 | Release 工程 | 警告 / 错误 | 原回归 | F03 | F04 | 总数 |
+|---|---:|---:|---:|---:|---:|---:|
+| Debian 13 | 19 | 0 / 0 | 936/936 | 30/30 | 42/42 | 1008/1008 |
+| Windows Server 2025 | 19 | 0 / 0 | 936/936 | 30/30 | 42/42 | 1008/1008 |
+
+- SDK 10.0.405，Release 警告视为错误，M2.Tests 至 M6.Tests 全量执行。原 936 含历史 641、B 35、F01 7、A 45、F02 的 27 和 22、协议 71、工程报文 65、离线事务 23。新增 72 组置于 M3.Tests。专项单跑、WPF 及公开样本不重复计数。
+- Debian 在两份独立工作树用相同测试输入及入口实际运行。第四轮 F03 为 13/30，F04 为 14/42。修订后通过 72/72。另连续重跑三次输出与修订后定向日志逐字节一致。前段序号 0、1 后须从 2 开始，254、255 后须从 0 开始。B 消失时新程序留未决，补齐后才允许只读确认。
+- 两端均保留 20 条样例 400 项字段断言、M9-F03 六项、M10 产品及固定引用、M11-F01 23/23、双监视器历史与发送隔离、19 工程 34 条引用无环。模拟输入及解析各 1000，发送、丢弃、异常各 0。Debian 另以独立目录仅引用 Knx.Core.dll，完成 DD0 与编号连接。
+- 公开样本均核对摘要，产品 9/9，混合库 6 版本、7 固定引用。Test2 独立节点 18/18、来源关系 7/7、静态与关联各 1/7。Debian 单独运行 M6.Tests 的 `--m10-public`，Windows 沿用原作业。
+- [首次 Windows 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52576009892/job/162680247493)完成编译和控制台测试，WPF 在 M3-F02 的“新会话就绪”五秒等待处失败。该断言同时检查新流、在线就绪及总线按钮可用。日志没有分项状态，未能确定具体原因。历史报告也有同位置超时。保留等待、断言与全部代码，原提交完整重跑通过。此偶发风险仍需跟踪。
+- Windows 实窗归档共 39 张，已核对 M3-Link 和 M12-diagnostics、M12-wire、M12-connection。实窗覆盖模拟改址、工程隔离及离线核验。F03、F04 封闭清单与磁盘故障由自动化 API 用例覆盖，没有对应实物或桌面交付入口。
+- Windows 11 目标机、真实管理收发、线路、ETS 和多厂家硬件均未验证。按 [H01～H12](docs/m12/HARDWARE.md) 保留至 M23 后 M7。
+
 ## 2026-12-29 · M12 第四轮软件验证
 
 最终代码 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce · [Windows 作业日志](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52509442236/job/162451201071) · [实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52509442236/artifacts/18140455287) · [核验依据](docs/m12/PROTOCOL.md)
