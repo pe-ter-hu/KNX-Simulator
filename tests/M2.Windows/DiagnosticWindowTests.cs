@@ -59,6 +59,10 @@ internal static partial class Program
                 var report = ((TextBox)window.FindName("Evidence")).Text;
                 Check(report.Contains("回读确认成功") && report.Contains("模拟写入 1") &&
                     editor.Current!.Get(id).Number==1 && !editor.Dirty && workspace.Tx==0,"模拟回读与工程隔离");
+                var export = (Button)window.FindName("ExportReport");
+                var surface = (FrameworkElement)window.Content;
+                var bottom = export.TranslatePoint(new Point(0,export.ActualHeight),surface).Y;
+                Check(bottom <= surface.ActualHeight && model.Status.StartsWith("回读确认成功"),"窗口底栏及状态");
                 Snapshot(window,"M12-diagnostics");
                 Console.WriteLine("通过  M12 WPF 工程入口、模拟扫描、编程识别、单次写入回读、工程隔离与零实发");
             }

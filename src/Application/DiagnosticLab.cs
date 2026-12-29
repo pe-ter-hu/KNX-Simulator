@@ -29,6 +29,7 @@ public sealed class DiagnosticLab
     public int Writes { get; private set; }
     public int Reads { get; private set; }
     public DiagnosticState State { get; private set; } = DiagnosticState.未执行;
+    public string LastResult { get; private set; } = "未执行";
     public string Report => "M12 本机模拟 · 实物状态未知 · 真实发送 0\n"+Review.Target+"\n"+
         $"情形 {Scenario} · 模拟查询 {Reads} · 模拟写入 {Writes}\n"+string.Join("\n",_events);
     public bool NeedsRecovery => _pendingNumber != 0 || File.Exists(_intent);
@@ -68,7 +69,8 @@ public sealed class DiagnosticLab
     private DiagnosticState Finish(DiagnosticState state,string reason)
     {
         State = state;
-        Log($"{state} · {reason}");
+        LastResult = $"{state} · {reason}";
+        Log(LastResult);
         return state;
     }
 

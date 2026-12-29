@@ -128,7 +128,7 @@ public sealed class DiagnosticViewModel : Bindable
             },cancel.Token,(done,total) => Percent = done*100/total);
             if (result is DiagnosticState.已响应 or DiagnosticState.未响应 or DiagnosticState.回读确认成功)
                 Percent = 100;
-            Status = result+" · "+Report.Split('\n')[^1];
+            Status = _lab.LastResult;
         }
         catch (Exception ex) { Status = "操作中断，核对记录后再继续。"+ex.Message; }
         finally
