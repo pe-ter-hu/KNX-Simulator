@@ -1,4 +1,11 @@
 # 项目开发进度
+
+## 2026-12-29 · 13｜M12 开发中，P1-05 待专项审批
+
+[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main 基线 fb49a2994d401de990fc8669f6486f764286c9f2 · 本轮代码 35704cb48c6288d61c4f3cb98de8fef3646d44e1 · 本段所在提交为本机阶段统一交接。未合并，主线保持 M11。
+
+[逐项范围与回退](docs/m12/ACCEPTANCE.md) · [测试证据](TEST_REPORT.md) · [P1-05 评估](docs/m12/ASSESSMENT.md)。仅实现工程侧预检、模拟事务、窗口和报告。请 00 独立审查本轮并组织方案 A 审批，实物验证须另行授权。DIA-04、PROG-01 未完成，不申请 M12 最终验收。
+
 ## 2026-12-29 · M11 软件阶段正式结束
 
 00 验收记录 487d4ad，PR #14 合并至 [main ac6623a](https://github.com/pe-ter-hu/KNX-Simulator/commit/ac6623a67d1c88b10f3c9997344d6b72b267c7ef)，与验收树文件差异为零。Debian 独立构建及 [Windows 主线作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52412204951/job/162126781962) 均通过。Release 19 工程零警告零错误，双平台各 641/641，WPF 同窗验证通过。模拟输入与解析各 1000，发送、异常、丢弃均为零。Debian 另核公开产品 9/9、Test2 节点 18/18、来源关系 7/7，静态保留 1/7。
