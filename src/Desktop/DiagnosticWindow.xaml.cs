@@ -30,5 +30,11 @@ public partial class DiagnosticWindow : Window
         };
     }
 
+    private void OpenInspection(object sender,RoutedEventArgs e)
+    {
+        if(DataContext is DiagnosticViewModel {Ready:true} vm)
+            new InspectionWindow(vm.Inspection){Owner=this}.ShowDialog();
+    }
+
     private void ShowLatest(object sender, TextChangedEventArgs args) => ((TextBox)sender).ScrollToEnd();
 }

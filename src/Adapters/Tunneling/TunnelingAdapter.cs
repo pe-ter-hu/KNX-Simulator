@@ -244,4 +244,18 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
         }
         finally { _udp.Dispose(); _broken.Dispose(); }
     }
+
+    public sealed class ManagementFormat : IManagementFormat
+    {
+        public string Name=>"KNXnet/IP Tunneling";
+        public byte[] Wrap(ReadOnlySpan<byte> request,byte channel,byte sequence) =>
+            KnxIp.Packet(KnxIp.Tunnel,[4,channel,sequence,0,..new CemiManagementFormat().Wrap(request,channel,sequence)]);
+        public byte[] Unwrap(ReadOnlySpan<byte> packet,byte channel,byte sequence)
+        {
+            if(KnxIp.Service(packet)!=KnxIp.Tunnel || packet.Length<=10 || packet[6]!=4 ||
+                packet[7]!=channel || packet[8]!=sequence || packet[9]!=0)
+                throw new InvalidDataException("隧道服务、通道、顺序或状态无效。ACK 不是设备响应。");
+            return packet[10..].ToArray();
+        }
+    }
 }

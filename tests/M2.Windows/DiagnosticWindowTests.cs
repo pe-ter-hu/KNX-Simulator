@@ -64,6 +64,30 @@ internal static partial class Program
                 var bottom = export.TranslatePoint(new Point(0,export.ActualHeight),surface).Y;
                 Check(bottom <= surface.ActualHeight && model.Status.StartsWith("回读确认成功"),"窗口底栏及状态");
                 Snapshot(window,"M12-diagnostics");
+                Check(((Button)window.FindName("InspectWire")).IsVisible,"离线核验入口");
+                var inspect=new InspectionWindow(model.Inspection){Owner=window};
+                try
+                {
+                    inspect.Show();
+                    layout();
+                    var vm=(InspectionViewModel)inspect.DataContext;
+                    ((TextBox)inspect.FindName("LocalAddressInput")).SetCurrentValue(TextBox.TextProperty,"1.1.254");
+                    ((TextBox)inspect.FindName("Packets")).SetCurrentValue(TextBox.TextProperty,"2900B060110111FE0303400701");
+                    layout();
+                    click(inspect,"Inspect");
+                    layout();
+                    var evidence=((TextBox)inspect.FindName("InspectionReport")).Text;
+                    Check(evidence.Contains("DD0 0701") && evidence.Contains("离线报文核验") &&
+                        evidence.Contains("1100B06000001101010300") && vm.Formats.Count==4,"离线协议核验与请求预览 "+evidence);
+                    var target=Path.Combine(root.FullName,"离线报告.txt");
+                    vm.Pick=()=>target;
+                    click(inspect,"ExportInspection");
+                    layout();
+                    Check(File.ReadAllText(target).Contains("DD0 0701") && !editor.Dirty && workspace.Tx==0,"离线导出");
+                    Snapshot(inspect,"M12-wire");
+                    Console.WriteLine("通过  M12 WPF 离线报文、四种格式、DD0 预览、报告导出和工程零变更");
+                }
+                finally {inspect.Close();}
                 Check(model.ManualAddress=="","模拟地址不填入工程");
                 ((TextBox)window.FindName("LocalInput")).SetCurrentValue(TextBox.TextProperty,"1.1.3");
                 model.ConfirmLocal=_=>false;

@@ -82,8 +82,10 @@ public sealed class DiagnosticViewModel : Bindable
     public ActionCommand Cancel { get; }
     public ActionCommand Export { get; }
 
+    public ManagementInspection Inspection { get; }
     public DiagnosticViewModel(ProjectEditor editor, Guid device, string products, string journal, Func<bool> allowed, Action? addressChanged=null)
     {
+        Inspection=new(editor,device,products,allowed);
         _open = scenario => new(editor,device,products,journal,allowed,scenario);
         _lab = _open(LabCase.单设备);
         Start = End = _lab.Review.Original;

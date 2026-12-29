@@ -104,6 +104,7 @@ internal static partial class Program
             catch (Exception error) { Console.Error.WriteLine($"失败  {name}\n{error}"); }
         }
         Console.WriteLine($"M3 本机回环及模拟测试 {passed}/{tests.Length}。未连接 KNX 硬件。");
+        ProtocolTests();
         return passed == tests.Length ? 0 : 1;
     }
 

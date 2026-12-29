@@ -1,0 +1,59 @@
+<Window x:Class="Knx.Desktop.InspectionWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="离线管理报文核验" Width="1010" Height="730"
+ WindowStartupLocation="CenterOwner" Background="White" Foreground="{StaticResource Ink}">
+ <Border Padding="18,14">
+  <DockPanel>
+   <StackPanel DockPanel.Dock="Top">
+    <TextBlock FontSize="21" FontWeight="SemiBold" Text="离线管理报文核验"/>
+    <TextBlock Margin="0,4,0,12" TextWrapping="Wrap" Foreground="#865009"
+     Text="仅核对已有报文，未连接设备。预览不会发送，报告不证明现场状态，也不会更新工程。"/>
+   </StackPanel>
+   <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+     <Button Content="清空报文" Command="{Binding Clear}"/>
+     <Button x:Name="Inspect" Content="预览并核验" Style="{StaticResource Primary}" Command="{Binding Analyze}"/>
+     <Button x:Name="ExportInspection" Content="导出离线报告…" Command="{Binding Export}"/>
+    </StackPanel>
+    <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+   </DockPanel>
+   <Grid>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="327"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+    <Border Background="{StaticResource Paper}" Padding="12">
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <TextBlock Text="工程目标" FontWeight="SemiBold" FontSize="15"/>
+       <TextBlock Text="{Binding Target}" TextWrapping="Wrap" Margin="0,5,0,12"/>
+       <TextBlock Text="报文格式与核验项目"/>
+       <ComboBox ItemsSource="{Binding Formats}" SelectedItem="{Binding Format}" DisplayMemberPath="Name" Margin="0,5"/>
+       <ComboBox ItemsSource="{Binding Tasks}" SelectedItem="{Binding Task}" Margin="0,0,0,10"/>
+       <TextBlock Text="接口个体地址 / 扫描终点或新址"/>
+       <UniformGrid Columns="2" Margin="0,4,0,10">
+        <TextBox x:Name="LocalAddressInput" Text="{Binding Local,UpdateSourceTrigger=PropertyChanged}" Margin="0,0,4,0"/>
+        <TextBox Text="{Binding End,UpdateSourceTrigger=PropertyChanged}"/>
+       </UniformGrid>
+       <TextBlock Text="预期序列号（12 位十六进制）"/>
+       <TextBox Text="{Binding Serial,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+       <TextBlock Text="应用对象索引（设备信息）"/>
+       <TextBox Text="{Binding Index,UpdateSourceTrigger=PropertyChanged}" Margin="0,4,0,10"/>
+       <TextBlock Text="隧道通道 / 发送起始序号 / 接收起始序号"/>
+       <UniformGrid Columns="3" Margin="0,4,0,0">
+        <TextBox Text="{Binding Channel,UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBox Text="{Binding Tx,UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBox Text="{Binding Rx,UpdateSourceTrigger=PropertyChanged}"/>
+       </UniformGrid>
+      </StackPanel>
+     </ScrollViewer>
+    </Border>
+    <Grid Grid.Column="1" Margin="16,0,0,0">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="2*"/><RowDefinition Height="Auto"/><RowDefinition Height="3*"/></Grid.RowDefinitions>
+     <TextBlock TextWrapping="Wrap" Margin="0,0,0,6" Text="按顺序每行一条十六进制报文，留空只预览。编号连接和改址记录中，本地发出的报文行首加 &gt;，其余填接收记录。"/>
+     <TextBox Grid.Row="1" x:Name="Packets" Text="{Binding Input,UpdateSourceTrigger=PropertyChanged}" MaxLength="200000"
+      AcceptsReturn="True" FontFamily="Consolas" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto" Padding="8"/>
+     <TextBlock Grid.Row="2" Text="核验报告" FontWeight="SemiBold" FontSize="15" Margin="0,12,0,6"/>
+     <TextBox Grid.Row="3" x:Name="InspectionReport" Text="{Binding Report,Mode=OneWay}" IsReadOnly="True"
+      TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Padding="8"/>
+    </Grid>
+   </Grid>
+  </DockPanel>
+ </Border>
+</Window>

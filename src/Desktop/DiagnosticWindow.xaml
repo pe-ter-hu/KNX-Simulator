@@ -8,12 +8,13 @@
         <StackPanel DockPanel.Dock="Top">
             <TextBlock Text="设备诊断与地址" FontWeight="SemiBold" FontSize="22"/>
             <TextBlock Margin="0,5,0,14" Foreground="#865009" TextWrapping="Wrap"
-                Text="诊断仅限本机模拟，实物接口禁用。工程修改须另行输入和确认。关闭窗口后模拟状态不保留，未决记录单独保留。"/>
+                Text="诊断限本机模拟和离线报文，实物接口禁用。工程修改须另行输入和确认。关闭窗口后模拟状态不保留，未决记录单独保留。"/>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
             <ProgressBar Value="{Binding Percent,Mode=OneWay}" Height="5" Foreground="{StaticResource Teal}"/>
             <DockPanel Margin="0,8,0,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <Button x:Name="InspectWire" Content="离线报文核验…" Click="OpenInspection"/>
                     <Button Content="取消任务" Command="{Binding Cancel}"/>
                     <Button x:Name="ExportReport" Content="导出报告…" Command="{Binding Export}"/>
                 </StackPanel>

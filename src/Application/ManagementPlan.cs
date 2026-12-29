@@ -59,11 +59,19 @@ public sealed class ManagementPlan
 public sealed record ManagementResult(DiagnosticState State, string Evidence, bool Pending);
 
 // 锁按模拟身份跨会话、跨工程生效。重启不重建许可。未决文件仅用于比对和人工核对。
-internal sealed class ManagementJournal(string root, ManagementPlan plan) : IDisposable
+internal sealed record JournalTarget(Guid Operation,Guid Session,AddressReview Review,string Identity,
+    string Interface,ushort Original,ushort Destination,bool Recovery,bool Wire);
+
+internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisposable
 {
+    public ManagementJournal(string root,ManagementPlan plan) : this(root,new JournalTarget(plan.Operation,
+        plan.Link.Session.SessionId,plan.Review,plan.Identity,plan.Profile.Interface,plan.Original,plan.Destination,
+        plan.Action==ManagementAction.只读恢复,false)) { }
+
+    private string Source=>plan.Wire ? "离线标准报文" : "事务模拟";
     private sealed record Intent(string Source,Guid Operation,Guid Session,Guid Project,long Revision,
         Guid Device,string Identity,string Interface,ushort Original,ushort Destination,DateTimeOffset Created);
-    private readonly string _path = Path.Combine(root,"Transactions-Sim",Convert.ToHexString(
+    private readonly string _path = Path.Combine(root,plan.Wire ? "Transactions-Offline" : "Transactions-Sim",Convert.ToHexString(
         System.Text.Encoding.UTF8.GetBytes(plan.Identity))+".pending");
     private FileStream? _lease;
     private Intent? _record;
@@ -73,15 +81,15 @@ internal sealed class ManagementJournal(string root, ManagementPlan plan) : IDis
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         _lease = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        if (plan.Action == ManagementAction.只读恢复)
+        if (plan.Recovery)
         {
             if (!Pending || new FileInfo(_path).Length > 8192)
                 throw new InvalidDataException("找不到可核对的模拟意图。");
             var previous = JsonSerializer.Deserialize<Intent>(File.ReadAllBytes(_path));
-            if (previous == null || previous.Source != "事务模拟" || previous.Operation == Guid.Empty ||
+            if (previous == null || previous.Source != Source || previous.Operation == Guid.Empty ||
                 previous.Session == Guid.Empty || previous.Project != plan.Review.Snapshot.Data.Id ||
                 previous.Device != plan.Review.Device.Id || previous.Revision != plan.Review.Snapshot.Data.Revision ||
-                previous.Identity != plan.Identity || previous.Interface != plan.Profile.Interface ||
+                previous.Identity != plan.Identity || previous.Interface != plan.Interface ||
                 previous.Original != plan.Original || previous.Destination != plan.Destination)
                 throw new InvalidDataException("未决意图与目标不符，保留证据。");
             _record=previous;
@@ -91,8 +99,8 @@ internal sealed class ManagementJournal(string root, ManagementPlan plan) : IDis
 
     public void Prepare()
     {
-        var intent = new Intent("事务模拟",plan.Operation,plan.Link.Session.SessionId,plan.Review.Snapshot.Data.Id,
-            plan.Review.Snapshot.Data.Revision,plan.Review.Device.Id,plan.Identity,plan.Profile.Interface,
+        var intent = new Intent(Source,plan.Operation,plan.Session,plan.Review.Snapshot.Data.Id,
+            plan.Review.Snapshot.Data.Revision,plan.Review.Device.Id,plan.Identity,plan.Interface,
             plan.Original,plan.Destination,DateTimeOffset.UtcNow);
         using var file = new FileStream(_path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
         JsonSerializer.Serialize(file,intent);

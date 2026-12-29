@@ -10,6 +10,9 @@ namespace Knx.Desktop;
 // 仅在启动装配处绑定具体驱动。枚举和连接均由用户明确触发。
 internal sealed class DesktopLinks : ILinkProvider
 {
+    public static IManagementFormat[] OfflineFormats() => [new CemiManagementFormat(),
+        new UsbAdapter.ManagementFormat(),new TunnelingAdapter.ManagementFormat(),new RoutingAdapter.ManagementFormat()];
+
     public IReadOnlyList<PortChoice> List(Transport kind) => kind == Transport.Usb
         ? WindowsHid.List() : LocalAddress.Enumerate().Select(address => address.Choice).ToArray();
 

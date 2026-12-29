@@ -135,4 +135,17 @@ public sealed class UsbAdapter(IHidDevice device, TimeSpan? timeout = null) : IL
         _failed.Dispose();
         await device.DisposeAsync();
     }
+
+    public sealed class ManagementFormat : IManagementFormat
+    {
+        public string Name=>"KNX USB · cEMI 单报告";
+        public byte[] Wrap(ReadOnlySpan<byte> request,byte channel,byte sequence) =>
+            Pack(Emi,Cemi,new CemiManagementFormat().Wrap(request,channel,sequence));
+        public byte[] Unwrap(ReadOnlySpan<byte> packet,byte channel,byte sequence)
+        {
+            if(packet.Length!=64 || !Valid(packet.ToArray()) || packet[7]!=Emi || packet[8]!=Cemi)
+                throw new InvalidDataException("不是受支持的 USB cEMI 单报告。");
+            return packet.Slice(11,packet[6]).ToArray();
+        }
+    }
 }

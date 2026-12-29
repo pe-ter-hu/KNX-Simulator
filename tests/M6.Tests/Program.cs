@@ -19,6 +19,7 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m12-wire"]) { InspectionCases(); SerialTrialCases(); return; }
             if (args is ["--m12-f02"]) { await ConflictCases(); await BoundaryCases(); return; }
             if (args is ["--m12-a"]) { await ManagementCases(); return; }
             if (args is ["--m12-f01"]) { await ExpiryCases(); return; }
@@ -82,6 +83,8 @@ internal static partial class Program
             await ManagementCases();
             await ConflictCases();
             await BoundaryCases();
+            InspectionCases();
+            SerialTrialCases();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
                 Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects" or

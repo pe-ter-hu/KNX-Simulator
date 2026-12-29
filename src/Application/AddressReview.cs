@@ -76,6 +76,9 @@ public sealed class AddressReview
         return "模拟身份与工程地址一致，未绑定实物";
     }
 
+    internal int ParseLocal(string value) => value==Line+".254" ? 254 : Parse(value);
+    internal string Registration(int number) => _registered.ContainsKey(number) ? "工程已登记" : "工程未登记";
+
     public void CheckDestination(int number)
     {
         if (number == Device.Number) throw new InvalidOperationException("新旧地址相同。");

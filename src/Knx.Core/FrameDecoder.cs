@@ -8,7 +8,12 @@ namespace Knx.Core;
 // 链路层以外的字节仍保留在 Capture，字段偏移始终相对于完整交付。
 public static class FrameDecoder
 {
-    public static Frame Decode(Capture capture)
+    public static Frame Decode(Capture capture) => Decode(capture,false);
+
+    // 离线管理核验只复用链路结构校验，TPCI/APCI 由独立的管理解码器严格鉴别。
+    internal static Frame DecodeManagement(Capture capture) => Decode(capture,true);
+
+    private static Frame Decode(Capture capture,bool management)
     {
         bool online = capture.Session.Origin == Origin.Online;
         var raw = online ? capture.Input.Bytes.AsSpan(capture.LinkOffset, capture.LinkLength) : capture.Input.Bytes.AsSpan();
@@ -76,7 +81,7 @@ public static class FrameDecoder
         var service = Service.解析失败;
         if (error.Length == 0)
         {
-            service = Identify(kind, addressKind, apdu);
+            service = management ? Service.其他 : Identify(kind, addressKind, apdu);
             if (online)
             {
                 if (service == Service.解析失败 && (addressKind != AddressKind.Group ||
