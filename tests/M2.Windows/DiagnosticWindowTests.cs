@@ -85,7 +85,34 @@ internal static partial class Program
                     layout();
                     Check(File.ReadAllText(target).Contains("DD0 0701") && !editor.Dirty && workspace.Tx==0,"离线导出");
                     Snapshot(inspect,"M12-wire");
-                    Console.WriteLine("通过  M12 WPF 离线报文、四种格式、DD0 预览、报告导出和工程零变更");
+                    var formats=(ComboBox)inspect.FindName("PacketFormat");
+                    var packets=(TextBox)inspect.FindName("Packets");
+                    const string response="2900B060110111FE0303400701";
+                    foreach(var (index,raw) in new[]{(1,"0113150008000D01030000"+response+new string('0',80)),
+                        (2,"06100420001704000000"+response),(3,"061005300013"+response)})
+                    {
+                        formats.SelectedIndex=index;
+                        packets.SetCurrentValue(TextBox.TextProperty,raw);
+                        layout();
+                        Check(vm.Report=="" && !vm.Export.CanExecute(null),"切换格式清除旧证据");
+                        click(inspect,"Inspect");
+                        layout();
+                        Check(vm.Report.Contains("DD0 0701") && vm.Report.Contains(raw) &&
+                            vm.Report.Contains("请求预览")== (index!=3),"实窗格式 "+index+" "+vm.Report);
+                    }
+                    formats.SelectedIndex=0;
+                    ((ComboBox)inspect.FindName("InspectionTaskChoice")).SelectedItem=InspectionTask.编号连接设备信息;
+                    ((TextBox)inspect.FindName("ObjectIndexInput")).SetCurrentValue(TextBox.TextProperty,"2");
+                    packets.SetCurrentValue(TextBox.TextProperty,
+                        ">1100B060000011010080\n>1100B060000011010543D5000B1001\n2900B060110111FE00C2\n"+
+                        "2900B060110111FE0B43D6000B1001AABBCC112233\n>1100B0600000110100C2\n>1100B060000011010081");
+                    layout();
+                    click(inspect,"Inspect");
+                    layout();
+                    Check(vm.Report.Contains("序列号 AABBCC112233") && vm.Report.Contains("完整编号记录") &&
+                        !editor.Dirty && workspace.Tx==0,"实窗编号连接 "+vm.Status+vm.Report);
+                    Snapshot(inspect,"M12-connection");
+                    Console.WriteLine("通过  M12 WPF 离线报文、四种格式、DD0 预览、编号连接、报告导出和工程零变更");
                 }
                 finally {inspect.Close();}
                 Check(model.ManualAddress=="","模拟地址不填入工程");
