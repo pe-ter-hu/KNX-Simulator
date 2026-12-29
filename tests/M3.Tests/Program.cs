@@ -67,8 +67,9 @@ internal static partial class Program
         w.Record(MonitorKind.Group, true);
     }
 
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
+        if(args is ["--m12-f03-f04"]) return AddressEvidenceCases() ? 0 : 1;
         (string, Func<Task>)[] tests =
         [
             ("cEMI 地址、偏移、服务、方向、异常头与截短", Frames),
@@ -105,6 +106,7 @@ internal static partial class Program
         }
         Console.WriteLine($"M3 本机回环及模拟测试 {passed}/{tests.Length}。未连接 KNX 硬件。");
         ProtocolTests();
+        Check(AddressEvidenceCases(),"M12-F03、F04 同例复核");
         return passed == tests.Length ? 0 : 1;
     }
 

@@ -1,4 +1,6 @@
+using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Knx.Core.Contracts;
 using Knx.Projects;
 
@@ -62,6 +64,9 @@ public sealed record ManagementResult(DiagnosticState State, string Evidence, bo
 internal sealed record JournalTarget(Guid Operation,Guid Session,AddressReview Review,string Identity,
     string Interface,ushort Original,ushort Destination,bool Recovery,bool Wire);
 
+// 仅离线事务使用。保留原始前置记录，恢复时按相同的格式和上下文重新解码。
+internal sealed record WireBaseline(int Version, Guid Operation, OfflineLineImage Before, byte Tx, byte Rx, string Request);
+
 internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisposable
 {
     public ManagementJournal(string root,ManagementPlan plan) : this(root,new JournalTarget(plan.Operation,
@@ -70,21 +75,78 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
 
     private string Source=>plan.Wire ? "离线标准报文" : "事务模拟";
     private sealed record Intent(string Source,Guid Operation,Guid Session,Guid Project,long Revision,
-        Guid Device,string Identity,string Interface,ushort Original,ushort Destination,DateTimeOffset Created);
+        Guid Device,string Identity,string Interface,ushort Original,ushort Destination,DateTimeOffset Created,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? EvidenceHash=null);
     private readonly string _path = Path.Combine(root,plan.Wire ? "Transactions-Offline" : "Transactions-Sim",Convert.ToHexString(
         System.Text.Encoding.UTF8.GetBytes(plan.Identity))+".pending");
     private FileStream? _lease;
     private Intent? _record;
-    public bool Pending => File.Exists(_path);
+    private bool _orphaned;
+    public bool Pending => _orphaned || (plan.Wire && _record!=null) || File.Exists(_path);
+    private string Prefix(Intent intent) => _path+"."+intent.Operation.ToString("N");
+    private static void Save(string path,byte[] data)
+    {
+        using var stream=new FileStream(path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+        stream.Write(data);
+        stream.Flush(true);
+    }
+
+    // 摘要检测截断、错配与意外损坏，不提供来源认证。
+    private static string Digest(Intent intent,byte[] data)
+    {
+        using var hash=IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(JsonSerializer.SerializeToUtf8Bytes(intent with {EvidenceHash=null}));
+        hash.AppendData(data);
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
+    public WireBaseline ReadBaseline()
+    {
+        if (!plan.Wire || _record?.EvidenceHash==null)
+            throw new InvalidDataException("旧版未决缺少前置清单，禁止自动结案，请人工核查。");
+        string path=Prefix(_record)+".before.json";
+        if(!File.Exists(path) || new FileInfo(path).Length is <=0 or >3000000)
+            throw new InvalidDataException("原始前置证据缺失或超限。");
+        var raw=File.ReadAllBytes(path);
+        if(Digest(_record,raw)!=_record.EvidenceHash)
+            throw new InvalidDataException("前置清单或意图已损坏，须人工核查。");
+        var baseline=JsonSerializer.Deserialize<WireBaseline>(raw);
+        if (baseline is not {Version:1,Before:not null} || baseline.Operation!=_record.Operation ||
+            !raw.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(baseline)))
+            throw new InvalidDataException("离线清单版本或结构不兼容。");
+        return baseline;
+    }
+
+    public void Observe(OfflineLineImage image)
+    {
+        if(!plan.Wire || _record==null) throw new InvalidOperationException("无离线意图。");
+        if(image.SerialResponses.Length>200000 || image.AdditionalResponses.Length>200000)
+            throw new InvalidDataException("回读记录超限，保留原意图。");
+        Save(Prefix(_record)+"."+plan.Operation.ToString("N")+".after.json",
+            JsonSerializer.SerializeToUtf8Bytes(new {Version=1,_record.Operation,Attempt=plan.Operation,
+                _record.EvidenceHash,Created=DateTimeOffset.UtcNow,After=image}));
+    }
 
     public void Open()
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         _lease = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        if(plan.Wire && !Pending)
+        {
+            // 未决索引丢失但仍有原始清单时，不能把它视为新事务。
+            const string suffix=".before.json";
+            foreach(string path in Directory.EnumerateFiles(Path.GetDirectoryName(_path)!,Path.GetFileName(_path)+".*"+suffix))
+            {
+                string prefix=path[..^suffix.Length];
+                if(File.Exists(prefix+".verified") || File.Exists(prefix+".not-sent")) continue;
+                _orphaned=true;
+                throw new InvalidDataException("发现未归档清单但缺少未决索引，请人工核查。");
+            }
+        }
         if (plan.Recovery)
         {
             if (!Pending || new FileInfo(_path).Length > 8192)
-                throw new InvalidDataException("找不到可核对的模拟意图。");
+                throw new InvalidDataException("找不到可核对的未决意图。");
             var previous = JsonSerializer.Deserialize<Intent>(File.ReadAllBytes(_path));
             if (previous == null || previous.Source != Source || previous.Operation == Guid.Empty ||
                 previous.Session == Guid.Empty || previous.Project != plan.Review.Snapshot.Data.Id ||
@@ -93,39 +155,58 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
                 previous.Original != plan.Original || previous.Destination != plan.Destination)
                 throw new InvalidDataException("未决意图与目标不符，保留证据。");
             _record=previous;
+            if(plan.Wire) Verify();
         }
         else if (Pending) throw new InvalidOperationException("存在未决意图，请先人工只读恢复。");
     }
 
-    public void Prepare()
+    public void Prepare(WireBaseline? baseline=null)
     {
+        if(plan.Wire!=(baseline!=null) || plan.Recovery)
+            throw new InvalidOperationException("操作来源或意图类型不符。");
         var intent = new Intent(Source,plan.Operation,plan.Session,plan.Review.Snapshot.Data.Id,
             plan.Review.Snapshot.Data.Revision,plan.Review.Device.Id,plan.Identity,plan.Interface,
             plan.Original,plan.Destination,DateTimeOffset.UtcNow);
-        using var file = new FileStream(_path,FileMode.CreateNew,FileAccess.Write,FileShare.None);
-        JsonSerializer.Serialize(file,intent);
-        file.Flush(true);
+        if(baseline!=null)
+        {
+            var data=JsonSerializer.SerializeToUtf8Bytes(baseline);
+            intent=intent with {EvidenceHash=Digest(intent,data)};
+            string file=Prefix(intent)+".before.json";
+            try { Save(file,data); }
+            finally { _orphaned=File.Exists(file); }
+        }
+        Save(_path,JsonSerializer.SerializeToUtf8Bytes(intent));
+        _orphaned=false;
         _record=intent;
     }
 
     public void Verify()
     {
-        if (_record==null || !Pending || new FileInfo(_path).Length>8192 ||
-            JsonSerializer.Deserialize<Intent>(File.ReadAllBytes(_path))!=_record)
+        if(plan.Wire && _record!=null && !File.Exists(_path)) _orphaned=true;
+        if (_record==null || !File.Exists(_path) || new FileInfo(_path).Length>8192)
+            throw new InvalidDataException("意图缺失或超限，停止交付。");
+        var bytes=File.ReadAllBytes(_path);
+        if(JsonSerializer.Deserialize<Intent>(bytes)!=_record ||
+            (plan.Wire && !bytes.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(_record))))
             throw new InvalidDataException("意图损坏或已变化，停止交付。");
+        if(plan.Wire) ReadBaseline();
     }
 
     public void Archive(string outcome,string evidence)
     {
         Verify();
         string name = _path+"."+_record!.Operation.ToString("N")+"."+outcome;
-        using (var file = new FileStream(name+"."+plan.Operation.ToString("N")+".txt",
+        // 先保存证据，只有未决索引成功改名才表示结案。证据名不预告成功。
+        string report=plan.Wire ? Prefix(_record)+".review" : name;
+        using (var file = new FileStream(report+"."+plan.Operation.ToString("N")+".txt",
             FileMode.CreateNew,FileAccess.Write,FileShare.None))
         {
             file.Write(System.Text.Encoding.UTF8.GetBytes(evidence));
             file.Flush(true);
         }
+        if(plan.Wire) Verify();
         File.Move(_path,name);
+        if(plan.Wire) _record=null;
     }
 
     public void Dispose() => _lease?.Dispose();
