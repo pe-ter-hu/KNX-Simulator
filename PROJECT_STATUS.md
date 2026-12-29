@@ -1,10 +1,12 @@
 # 项目开发进度
 
-## 2026-12-29 · 13｜M12 开发中，P1-05 待专项审批
+## 2026-12-29 · 13｜M12 第二轮独立正式技术复审申请
 
-[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main 基线 fb49a2994d401de990fc8669f6486f764286c9f2 · 本轮代码 35704cb48c6288d61c4f3cb98de8fef3646d44e1 · 本段所在提交为本机阶段统一交接。未合并，主线保持 M11。
+[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main 基线 fb49a2994d401de990fc8669f6486f764286c9f2。第一轮交接 aa0807ad02296aa8e20a5b2776777ce94135f3e4 后，00 在 ded268096dba7d27962c2d88c0bba0100f666b11 记录用户对 P1-05 方案 A 的批准。本轮最终代码 7824a2b160237caa7a6dd9671098a73ffb3abb8f。交接提交见 PR 正文。未合并，main 仍为 M11。
 
-[逐项范围与回退](docs/m12/ACCEPTANCE.md) · [测试证据](TEST_REPORT.md) · [P1-05 评估](docs/m12/ASSESSMENT.md)。仅实现工程侧预检、模拟事务、窗口和报告。请 00 独立审查本轮并组织方案 A 审批，实物验证须另行授权。DIA-04、PROG-01 未完成，不申请 M12 最终验收。
+同例跨时限模拟写入从 1 次降至 0 次。B 保留独立演练。A 在现有通信路径加入逐服务能力、管理许可、应答关联、事务互斥、意图和恢复保护。工程改址单独手工预览确认。详见[逐项范围与回退](docs/m12/ACCEPTANCE.md)、[测试证据](TEST_REPORT.md)、[P1-05 评估及审批](docs/m12/ASSESSMENT.md)。
+
+请 00 独立裁定 M12-F01 与 P1-05。DIA-04、PROG-01 仍有限制，实物管理禁用。逐接口协议、厂家及隔离实物验证待 00 在 M12 另行组织。未批准合并或最终验收，未启动 M13、M7 或 08。
 
 ## 2026-12-29 · M11 软件阶段正式结束
 
