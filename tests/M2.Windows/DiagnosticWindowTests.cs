@@ -1,0 +1,69 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Knx.Application;
+using Knx.Desktop;
+using Knx.Offline;
+using Knx.Projects;
+using Knx.ViewModels;
+
+internal static partial class Program
+{
+    private static async Task VerifyDiagnostics(MainWindow main,Action layout,Action<FrameworkElement,string> click)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        var workspace = new OfflineWorkspace(new SampleSource());
+        var shell = new ShellViewModel(workspace,_=>true);
+        var editor = workspace.Projects.Editor;
+        string file = Path.Combine(root.FullName,"演练.knxwork");
+        editor.Create("培训线路");
+        Guid id = default;
+        foreach(var kind in new[]{Kind.区域,Kind.线路,Kind.设备})
+        {
+            var n = new Node(Guid.NewGuid(),kind,kind.ToString(),id,1);
+            editor.Apply(editor.Add(n),true);
+            id = n.Id;
+        }
+        editor.Save(file);
+        editor.Close();
+        main.DataContext = shell;
+        var parent = new EngineeringWindow(shell) { Owner=main };
+        try
+        {
+            parent.Show();
+            shell.Manager.Pick = _=>file;
+            click(parent,"OpenFile");
+            await shell.Manager.Pending.WaitAsync(TimeSpan.FromSeconds(10));
+            ((ListBox)parent.FindName("ObjectList")).SelectedItem=shell.Manager.Rows.Single(x=>x.Id==id);
+            layout();
+            Check(((Button)parent.FindName("DiagnoseDevice")).IsVisible,"诊断入口");
+            var model = shell.Diagnostics(root.FullName,root.FullName);
+            var window = new DiagnosticWindow(model){Owner=parent};
+            try
+            {
+                window.Show();
+                layout();
+                model.Confirm = text => text.Contains("本机模拟") && text.Contains("1.1.1");
+                ((TextBox)window.FindName("SerialInput")).SetCurrentValue(TextBox.TextProperty,"SIM-01");
+                ((TextBox)window.FindName("NextAddress")).SetCurrentValue(TextBox.TextProperty,"1.1.2");
+                foreach(string action in new[]{"Scan","Identify","Write"})
+                {
+                    ((CheckBox)window.FindName("Authorize")).SetCurrentValue(CheckBox.IsCheckedProperty,true);
+                    layout();
+                    Check(model.Authorized && model.Serial=="SIM-01" && model.NewAddress=="1.1.2","输入绑定");
+                    click(window,action);
+                    await model.Pending.WaitAsync(TimeSpan.FromSeconds(10));
+                    layout();
+                    Check(!model.Authorized && model.Percent==100,model.Status);
+                }
+                var report = ((TextBox)window.FindName("Evidence")).Text;
+                Check(report.Contains("回读确认成功") && report.Contains("模拟写入 1") &&
+                    editor.Current!.Get(id).Number==1 && !editor.Dirty && workspace.Tx==0,"模拟回读与工程隔离");
+                Snapshot(window,"M12-diagnostics");
+                Console.WriteLine("通过  M12 WPF 工程入口、模拟扫描、编程识别、单次写入回读、工程隔离与零实发");
+            }
+            finally { window.Close(); }
+        }
+        finally { parent.Close();root.Delete(true); }
+    }
+}

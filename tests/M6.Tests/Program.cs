@@ -19,6 +19,7 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m12"]) { await DiagnosticCases(); return; }
             if (args is ["--m11-format"]) { FormatCases(); return; }
             if (args is ["--m11"]) { await ParameterCases(); return; }
             if (args is ["--m10-sample", var sample]) { ProductSample(sample); return; }
@@ -72,9 +73,11 @@ internal static partial class Program
             RetirementCases();
             await ParameterCases();
             FormatCases();
+            await DiagnosticCases();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
-                Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects")
+                Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects" or
+                    "refs/heads/feature/m12-device-diagnostics-addressing")
                 await VerifyCatalogSamples(null);
         }
         finally { Dir.Delete(true); }
