@@ -52,6 +52,7 @@
                             <WrapPanel Visibility="{Binding IsDevice, Converter={StaticResource Visible}}">
                                 <Button x:Name="ConfigureDevice" Content="参数与通信对象…" Style="{StaticResource Primary}" Click="OpenParameters"/>
                                 <Button x:Name="DiagnoseDevice" Content="设备诊断与地址…" Click="OpenDiagnostics"/>
+                                <Button x:Name="ProgramDevice" Content="设备编程…" Click="OpenProgramming"/>
                                 <Button Content="当前会话观察…" Click="ObserveSession"/>
                                 <Button Command="{Binding Match}" Content="核对 M6 来源…"/>
                                 <Button Command="{Binding Detach}" Content="解除来源关联…"/>

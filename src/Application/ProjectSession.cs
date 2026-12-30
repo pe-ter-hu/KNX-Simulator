@@ -45,11 +45,30 @@ public sealed class ProjectSession
         if (_readOnly != null) throw new InvalidOperationException("请先关闭可编辑工程。");
     }
 
+    // 仅供断开在线链路的隔离演练。复用会话切换版本，短租约不跨越整个等待队列。
+    private bool _programming;
+    private long _interfaceRevision;
+    internal long OfflineRevision
+    {
+        get { lock (_gate) return _online==null ? _interfaceRevision : throw new InvalidOperationException("请先断开在线接口。"); }
+    }
+    internal void ClaimProgramming(long revision)
+    {
+        lock (_gate)
+        {
+            if (_programming || OfflineRevision!=revision) throw new InvalidOperationException("编程忙或会话变化。");
+            _programming=true;
+        }
+    }
+    internal void ReleaseProgramming() { lock (_gate) _programming=false; }
+
     internal void Attach(OnlineWorkspace online)
     {
         lock (_gate)
         {
             if (_online != null) throw new InvalidOperationException("一个工程上下文只能同时绑定一个在线工作区。");
+            if (_programming) throw new InvalidOperationException("离线编程事务尚未结束。");
+            ++_interfaceRevision;
             _online = online;
         }
     }

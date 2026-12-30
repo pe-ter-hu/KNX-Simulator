@@ -24,6 +24,7 @@ public sealed partial class ProjectEditor
     internal ProjectEditor(ProjectSession session) => _session = session;
     private readonly List<(Engineering Data, ImmutableHashSet<Guid> Origins)> _history = [];
     private string? _stamp;
+    internal string? SavedStamp => _stamp;
     public string? FileName { get; private set; }
     public bool Dirty { get; private set; }
     public CheckedProject? Current { get; private set; }

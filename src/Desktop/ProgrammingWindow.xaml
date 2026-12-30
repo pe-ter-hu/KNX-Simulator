@@ -1,0 +1,46 @@
+<Window x:Class="Knx.Desktop.ProgrammingWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="设备编程  ·  离线演练"
+    Width="1020" Height="720" MinWidth="800" MinHeight="520" WindowStartupLocation="CenterOwner"
+    FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="{StaticResource Ink}" Background="White">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="22,16">
+            <StackPanel>
+                <TextBlock Foreground="White" FontSize="22" FontWeight="SemiBold" Text="设备编程    /    离线演练"/>
+                <TextBlock Foreground="#A9DDDC" Margin="0,6,0,0" Text="仅核对本机替身。不会连接总线、写入设备或修改工程。未知结果须人工只读核对。"/>
+            </StackPanel>
+        </Border>
+        <StackPanel DockPanel.Dock="Bottom" Background="{StaticResource Paper}">
+            <ProgressBar Value="{Binding Percent, Mode=OneWay}" Height="5" Maximum="100"/>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="20,12" Foreground="{StaticResource Teal}"/>
+        </StackPanel>
+        <Grid Margin="18">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="282"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+            <DockPanel Margin="0,0,16,0">
+                <StackPanel DockPanel.Dock="Top" IsEnabled="{Binding Available}">
+                    <TextBlock Text="工程设备" FontWeight="SemiBold"/>
+                    <ComboBox x:Name="Devices" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" DisplayMemberPath="Label"/>
+                    <TextBlock Text="下载范围或恢复方式" Margin="0,12,0,3"/>
+                    <ComboBox x:Name="Scope" ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}"/>
+                    <TextBlock Text="替身响应" Margin="0,12,0,3"/>
+                    <ComboBox x:Name="Trial" ItemsSource="{Binding Trials}" SelectedItem="{Binding Trial}"/>
+                    <Button x:Name="Preview" Command="{Binding Preview}" Content="选择原包并预检…" Margin="0,16,0,4"/>
+                    <Button x:Name="Approve" Command="{Binding Authorize}" IsEnabled="{Binding Ready}" Content="核对并授权入队…" Style="{StaticResource Primary}" Margin="0,2"/>
+                </StackPanel>
+                <WrapPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+                    <Button x:Name="StartQueue" Command="{Binding Run}" IsEnabled="{Binding Queued}" Content="执行队列"/>
+                    <Button x:Name="CancelQueue" Command="{Binding Cancel}" Content="取消全部"/>
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Top" Text="等待执行    /    串行" Margin="0,18,0,7" FontWeight="SemiBold"/>
+                <ListBox ItemsSource="{Binding Waiting}" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+            </DockPanel>
+            <DockPanel Grid.Column="1">
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                    <Button x:Name="Export" DockPanel.Dock="Right" Content="导出执行记录…" Command="{Binding Export}" IsEnabled="{Binding CanExport}"/>
+                    <TextBlock Text="差异、支持范围与执行证据" VerticalAlignment="Center" FontSize="17" FontWeight="SemiBold"/>
+                </DockPanel>
+                <TextBox x:Name="Evidence" IsReadOnly="True" Text="{Binding Report, Mode=OneWay}" TextWrapping="Wrap"
+                    VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" Padding="12" Background="{StaticResource Paper}"/>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

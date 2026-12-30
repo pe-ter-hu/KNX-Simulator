@@ -48,6 +48,17 @@ public partial class EngineeringWindow : Window
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法观察当前会话"); }
     }
 
+    private void OpenProgramming(object sender,RoutedEventArgs args)
+    {
+        try
+        {
+            var root=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator");
+            var vm=((ShellViewModel)DataContext).Programming(System.IO.Path.Combine(root,"Products"),root);
+            new ProgrammingWindow(vm) {Owner=this}.ShowDialog();
+        }
+        catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法打开离线编程"); }
+    }
+
     private void OpenDiagnostics(object sender, RoutedEventArgs args)
     {
         try

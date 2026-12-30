@@ -20,6 +20,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     private int _cursor;
 
     public ProjectSession Projects { get; } = new();
+    internal long SessionRevision { get; private set; }
     public Session? Current { get; private set; }
     public Mode? LastMode { get; private set; }
     public bool WithIndex { get; private set; }
@@ -61,6 +62,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
             _ => null
         };
         LastMode = mode;
+        ++SessionRevision;
         Current = new(mode == Mode.Link ? "L" : "R", Guid.NewGuid(), Origin.Offline, mode,
             1, Capabilities.ForSample(mode));
         WithIndex = withIndex;
@@ -87,6 +89,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     public void End()
     {
         Bus.FinishInput();
+        ++SessionRevision;
         Current = null;
         _returnLinkWithIndex = null;
         _inputs = [];
