@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Knx.Application;
 using Knx.Core;
 using Knx.Core.Contracts;
@@ -17,6 +18,18 @@ internal static partial class Program
             Interlocked.Exchange(ref Next,null)?.Invoke();
             return base.GetTimestamp();
         }
+    }
+
+    // 可显式标记到达时刻的纯接收替身，使用同一工作区入队及窗口切换。
+    private sealed class PassivePort(ManualLink link):ILinkAdapter
+    {
+        public Task<LinkProfile> OpenAsync(ProtocolLog log,CancellationToken token)=>
+            Task.FromResult(new LinkProfile("边界",Capabilities.ForSample(Mode.Link) with
+                {Management=ManagementProfile.Passive("边界",0x11fe,"只读")},"模拟接收"));
+        public Task RunAsync(LinkStream stream,CancellationToken token)=>link.RunAsync(stream,token);
+        public Task<SendResult> SendAsync(AuthorizedFrame frame,CancellationToken token)=>
+            throw new NotSupportedException("观察不得发送。");
+        public ValueTask DisposeAsync()=>link.DisposeAsync();
     }
 
     private sealed record PageCheck(string First,string? Counter=null,int Element=0,
@@ -93,6 +106,40 @@ internal static partial class Program
                 local,address,"",2,0,0,0,packets));
             all&=new PageCheck(numberedType).Verify("编号汇总时上下文失效",stale.State,0,stale.Report,usb.Tx,
                 checks==2 && stale.State==请求被拒绝 && stale.Report.Contains("工程或固定引用已变化"));
+            var manual=new ManualLink();
+            var clock=new BoundaryClock();
+            await using var passive=new OnlineWorkspace(new Factory(()=>new PassivePort(manual)),UsbOptions)
+                {ManagementFolder=temp.FullName,ManagementTime=clock};
+            var target=SetupRead(passive);
+            passive.Connect(); await Ready(passive);
+            void Offer(string raw,Arrival at)=>manual.Stream.Deliver(at,Direction.RX,RawFormat.cEMI,Hex(raw),0,raw.Length/2);
+            async Task Tail(string name,string extra,PageCheck expected,bool closing=false,bool missing=false)
+            {
+                var plan=passive.PreviewRead(target,SessionQuery.设备与应用,address,local);
+                var pending=passive.ExecuteReadAsync(plan,true);
+                foreach(var frame in new[]{size,page,type}) Offer(frame,Arrival.Now());
+                if(!missing) Offer(app,Arrival.Now());
+                if(closing)
+                {
+                    // 采集窗已切换，最终汇总尚未发布。
+                    clock.Next=()=>Offer(extra,Arrival.Now());
+                }
+                else
+                {
+                    // 预排一份时间戳落在 3 秒截止点之后的记录。解码前确保已到该时刻。
+                    var t=Arrival.Now();
+                    var end=new Arrival(t.Time.AddSeconds(3),t.Tick+3*Stopwatch.Frequency);
+                    Offer(extra,end);
+                    clock.Next=()=>Check(SpinWait.SpinUntil(()=>Stopwatch.GetTimestamp()>=end.Tick,500));
+                }
+                var result=await pending;
+                all&=expected.Verify(name,result.State,0,result.Evidence,passive.Tx,
+                    result.State==(missing?已响应:请求被拒绝) && !result.Pending && clock.Next==null);
+            }
+            await Tail("被动截止后切换前反证",bad,new(page,bad,3,1,1));
+            const string outside="2900B060110111FE0703D6004710040004";
+            await Tail("被动汇总前超出实际计数",outside,new(page,outside),closing:true);
+            await Tail("被动截止后版本不得补缺",app,new(page),missing:true);
             return all;
         }
         finally {temp.Delete(true);}

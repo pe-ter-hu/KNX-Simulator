@@ -67,7 +67,8 @@ public sealed partial class OnlineWorkspace
             {
                 if(c.T0<_start || c.T0>now || !ReferenceEquals(c.Session,plan.Link.Session)) continue;
                 bool eligible=!historyOnly && window.InTime(c);
-                if(!plan.Loop && !eligible && !historyOnly) continue;
+                // 被动观察到期后，已入队的目标反证仍要核对，不能把它当作本窗口内的肯定答复。
+                if(!plan.Loop && !eligible && !historyOnly && _directory==null) continue;
                 ManagementPdu p;
                 try { p=ManagementCodec.ParseReceived(c); }
                 catch(InvalidDataException)
@@ -130,6 +131,8 @@ public sealed partial class OnlineWorkspace
                     if(p.Code==序列地址响应)
                         log.AppendLine($"03DD · 普通广播 · 序列 {p.Hex[..12]} · 附加原值 {p.Hex[12..16]}（不按域或物理地址解释）");
                 }
+                if(!plan.Loop && _directory!=null && p.Property is {Object:0,Pid:71,Start:0})
+                    _directory.ConfirmSize(ManagementInspection.DirectorySize(p));
                 _seen.Add(key,(step,value));
                 answers.Add(p);
             }

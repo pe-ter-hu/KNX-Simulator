@@ -24,7 +24,16 @@ public sealed partial class ManagementInspection
     // 每个元素只记首次采信位置。回环的非请求页只能比较，不能填补空位。
     internal sealed class DirectoryEvidence(int size)
     {
-        private readonly (ushort Type,int Step,ulong Sequence)?[] _items=new (ushort,int,ulong)?[size];
+        private (ushort Type,int Step,ulong Sequence)?[] _items=new (ushort,int,ulong)?[size];
+
+        // 观察可能先见页再见计数。确认实际边界时先检查已采信页，再收紧余下窗口。
+        public void ConfirmSize(int count)
+        {
+            for(int i=count;i<_items.Length;i++)
+                if(_items[i] is {} first)
+                    throw new InvalidDataException($"步骤 {first.Step} #{first.Sequence} 的 PID 71 第 {i+1} 项越界。");
+            Array.Resize(ref _items,count);
+        }
 
         // 返回本页是否含有尚未采信的元素。相同的重叠值不改变首次证据。
         public bool CheckPage(ManagementPdu p,int step,ulong sequence,bool accept)
