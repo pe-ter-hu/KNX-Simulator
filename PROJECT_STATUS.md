@@ -1,5 +1,13 @@
 # 项目开发进度
 
+## 2026-12-30 · 00（二）｜M12 主线复核通过，软件阶段结束
+
+原 main `fb49a2994d401de990fc8669f6486f764286c9f2`，分支 `feature/m12-device-diagnostics-addressing`，第八轮最终代码 `f0c6e02ffeeddcc1b0e5261564b650a644958f82`，统一交接 `922be4ce7f4a920d9bfd44d940946abab2263af8`。经用户授权，[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) 合并至 [main e89e609](https://github.com/pe-ter-hu/KNX-Simulator/commit/e89e6091d7c4225f133feda7442d0a1df3414f80)。合并树与交接树一致。
+
+用户批准 M12-01～M12-12 当前软件范围验收，F01～F07 全部关闭。P1-05 方案 A 和 A01～A08 当前保护范围认可。DIA-04、PROG-01、P1-05 部分实现。七类协议和软件缺口继续登记，S01 保留观察，Windows 11 和 H01～H12 均待验证，按专项决定后移至 M23 后由 07 组织。 [验收与限制](docs/m12/ACCEPTANCE.md) · [主线复核](TEST_REPORT.md) · [未完成服务](docs/m12/BLOCKERS.md)。V2.6 未发布。
+
+**下一步唯一入口为 14｜M13 设备编程。** 00 交接本次归档提交作为开发基线。可启动 PROG-02、PROG-03 的离线预检、只读支持矩阵和隔离事务演练。尚无已核准的实物下载组合。M13 正式设备下载受阻，须补齐逐服务依据及许可、稳定身份、型号及应用版本、传输确认、独立回读与恢复条件，并另获实物授权。不得用模拟、网关确认或被动观察代替目标核验。未授权改架构、写设备或编程。M13 后由 00 做 ETS5 核心复核，后续按 DEVELOPMENT_PLAN 执行。以下为历史记录。
+
 ## 2026-12-30 · 13｜M12 第八轮定向修订完成，待 00（二）独立正式技术复审
 
 [原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · `feature/m12-device-diagnostics-addressing` · main `fb49a2994d401de990fc8669f6486f764286c9f2` · 第七轮交接 `4b7b8064a5362f55718fef1bd7b12d363d4d63fd` · [最终代码 f0c6e02ffeeddcc1b0e5261564b650a644958f82](https://github.com/pe-ter-hu/KNX-Simulator/commit/f0c6e02ffeeddcc1b0e5261564b650a644958f82)。未合并，main 仍以 M11 为验收基线。

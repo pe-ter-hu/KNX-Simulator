@@ -1,4 +1,10 @@
-# M12 第八轮 · F07 定向修订与独立正式技术复审申请
+# M12 设备诊断与地址 · 软件阶段验收
+
+## 2026-12-30 · 00（二）｜M12 主线最终验收记录
+
+用户批准 M12-01～M12-12 当前软件范围验收，F01～F07 全部关闭。P1-05 方案 A 和 A01～A08 当前保护范围认可。DIA-04、PROG-01、P1-05 部分实现。七类协议和软件缺口继续登记，S01 保留观察，Windows 11 和 H01～H12 均待验证，按专项决定后移至 M23 后由 07 组织。
+
+原 main `fb49a2994d401de990fc8669f6486f764286c9f2`，分支 `feature/m12-device-diagnostics-addressing`，第八轮最终代码 `f0c6e02ffeeddcc1b0e5261564b650a644958f82`，统一交接 `922be4ce7f4a920d9bfd44d940946abab2263af8`。经用户授权，[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) 合并至 [main e89e609](https://github.com/pe-ter-hu/KNX-Simulator/commit/e89e6091d7c4225f133feda7442d0a1df3414f80)。合并树与交接树一致。 [双平台主线复核](../../TEST_REPORT.md)通过。本模块软件阶段结束。[七类缺口](BLOCKERS.md)及[实物安排](HARDWARE.md)继续有效。M13 仅衔接离线工作。以下保留原送审历史。
 
 2026-12-30 · 13｜M12 设备诊断与地址 → 00｜项目总控与开发进度（二）
 

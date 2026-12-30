@@ -1,5 +1,11 @@
 # 测试报告
 
+## 2026-12-30 · 00（二）｜M12 主线独立复核
+
+[合并提交](https://github.com/pe-ter-hu/KNX-Simulator/commit/e89e6091d7c4225f133feda7442d0a1df3414f80)。Linux SDK 10.0.405 干净工作树 Release 与 [Windows Server 2025 主线作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52725362078/job/163181183675) 均通过，19 工程、0 警告、0 错误。M2～M6 五个入口，按原口径各 1329/1329（1085 + 99 + 97 + 48）。20×20 样例断言及原始字节、历史工程保护、未决事务与只读恢复通过。99 行和 48 行分别与下方第八轮摘要一致。解决方案与 19 个受控工程一致，34 条引用无环。仅引用主线 Knx.Core 的独立进程验证描述读、连接和断开。
+
+Windows 实窗核对冲突、双原文、导出、重开与取消。归档 18228969319 共 42 张，SHA-256 与 GitHub 一致。S01 就绪等待 990 ms，最大采样间隔 65 ms，保留观察。 未接实物。合并前 00 另验 6 组被动边界与 4160 次元素遍历，均通过，不计入主线正式回归。
+
 ## 2026-12-30 · M12 第八轮最终代码自测
 
 [最终代码 f0c6e02ffeeddcc1b0e5261564b650a644958f82](https://github.com/pe-ter-hu/KNX-Simulator/commit/f0c6e02ffeeddcc1b0e5261564b650a644958f82) · [Windows 作业 52708134128 / 163123462188](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/job/163123462188) · [WPF 归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/artifacts/18223156175) · [48 组逐例对照](docs/m12/COMPARISON.md)

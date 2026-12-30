@@ -8,7 +8,7 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
-## M12 设备诊断与地址（开发分支）
+## M12 设备诊断与地址（软件阶段已验收，真实管理写入未开放）
 
 ### 核对设备与应用的对象表
 
