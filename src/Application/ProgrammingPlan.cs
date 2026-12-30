@@ -57,9 +57,9 @@ internal sealed record ProgramImage(string Application, ImmutableArray<string> P
         foreach (var id in active.Order(StringComparer.Ordinal))
         {
             var obj=sheet.Objects[id];
-            if (!numbers.Add(obj.Number) || obj.Bits is null or <=0 ||
-                DeviceDraft.TypeProblem(obj.Dpt,obj.Size,Associations.Normalize(obj.Dpt))!=null)
-                throw new InvalidDataException($"对象 {id} 编号冲突或 DPT、长度不受支持。");
+            if (!numbers.Add(obj.Number)) throw new InvalidDataException($"对象 {id} 编号 {obj.Number} 重复。");
+            if (DeviceDraft.TypeProblem(obj.Dpt,obj.Size,Associations.Normalize(obj.Dpt)) is string problem)
+                throw new InvalidDataException($"对象 {id}（{obj.Size}） · {problem}。禁止根据位宽推断类型。");
             var flags=obj.Flags.Keys.Order(StringComparer.Ordinal).Select(key=>key+"="+
                 (draft.Effective(id,key) ?? throw new InvalidDataException("对象标志未知。")));
             objects.Add($"对象 {obj.Number} · {id} / {obj.Definition} · {obj.Dpt} · {obj.Size} · {string.Join(" ",flags)}");

@@ -19,6 +19,7 @@ internal static partial class Program
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
+            if (args is ["--m13-sample",var output]) { ProgrammingSample(output); return; }
             if (args is ["--m13"]) { await ProgrammingCases(); return; }
             if (args is ["--m12-wire"]) { InspectionCases(); SerialTrialCases(); return; }
             if (args is ["--m12-f02"]) { await ConflictCases(); await BoundaryCases(); return; }

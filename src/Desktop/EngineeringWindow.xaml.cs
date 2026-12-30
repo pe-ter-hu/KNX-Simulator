@@ -99,14 +99,25 @@ public partial class EngineeringWindow : Window
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
+        if (programming)
+        {
+            panel.Margin = new Thickness(0);
+            panel.Children.Add(new TextBlock { Text = "核对离线任务    /    只操作本机替身，不写入设备或工程",
+                FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = (System.Windows.Media.Brush)owner.FindResource("Ink"),
+                Margin = new Thickness(16,16,16,8) });
+            DockPanel.SetDock(panel.Children[0], Dock.Top);
+            buttons.Margin = new Thickness(10);
+        }
         var ok = new Button { Content = programming ? "授权本次离线任务入队" : "确认", Style = (Style)owner.FindResource("Primary") };
         ok.Click += (_, _) => dialog.DialogResult = true;
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = "取消", IsCancel = true, IsDefault = true });
         DockPanel.SetDock(buttons, Dock.Bottom);
         panel.Children.Add(buttons);
-        panel.Children.Add(new TextBox { Text = description, TextWrapping = TextWrapping.Wrap, IsReadOnly = true,
-            VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var details = new TextBox { Text = description, TextWrapping = TextWrapping.Wrap, IsReadOnly = true,
+            VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (programming) details.Margin = new Thickness(16,0,16,0);
+        panel.Children.Add(details);
         dialog.Content = panel;
         return dialog.ShowDialog() == true;
     }

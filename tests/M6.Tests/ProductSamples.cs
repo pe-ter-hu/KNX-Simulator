@@ -66,6 +66,7 @@ internal static partial class Program
             }
             ProductSample(path);
             VerifyParameterSample(path,name);
+            VerifyProgrammingSample(path,name);
             var project=Manual(FilePath(name+".knxwork")).Current!;
             var device=project.Data.Nodes.Single(n=>n.Kind==Kind.设备).Id;
             if(name=="knx-demo-rf")

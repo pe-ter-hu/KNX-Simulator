@@ -8,6 +8,57 @@ using static Knx.Application.ProgramTrial;
 
 internal static partial class Program
 {
+    // 与 M11 参数夹具共用内容。固定时间和换行，便于手工复核同一原包，只允许新文件。
+    private static void ProgrammingSample(string output)
+    {
+        if (!string.Equals(Path.GetExtension(output),".knxprod",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("请指定新建的 .knxprod 文件名。");
+        using var bytes=new MemoryStream();
+        using(var zip=new System.IO.Compression.ZipArchive(bytes,System.IO.Compression.ZipArchiveMode.Create,true))
+        {
+            var entry=zip.CreateEntry("M-1/Hardware.xml",System.IO.Compression.CompressionLevel.NoCompression);
+            entry.LastWriteTime=new DateTimeOffset(2026,1,1,0,0,0,TimeSpan.Zero);
+            using var xml=entry.Open();
+            xml.Write(System.Text.Encoding.UTF8.GetBytes(Fixture.ParameterXml().ReplaceLineEndings("\n")));
+        }
+        using var file=new FileStream(output,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+        bytes.WriteTo(file);
+        Console.WriteLine("M13 合成样本 M-1 / K / APP v9，仅用于隔离演练。");
+    }
+
+    private static void VerifyProgrammingSample(string package,string name)
+    {
+        string root=FilePath("编程核对-"+name);
+        var workspace=new OfflineWorkspace(new SampleSource());
+        var editor=workspace.Projects.Editor;
+        editor.Create("样本预检");
+        Guid Add(Kind kind,Guid parent=default)
+        {
+            var node=new Node(Guid.NewGuid(),kind,kind.ToString(),parent,1);
+            editor.Apply(editor.Add(node),true);
+            return node.Id;
+        }
+        var device=Add(Kind.设备,Add(Kind.线路,Add(Kind.区域)));
+        string path=FilePath(name+"-预检.knxwork");
+        editor.Save(path);
+        var before=File.ReadAllBytes(path);
+        var db=ProductLibrary.Open(root);
+        db=db.Commit(db.PreviewImport(package),true);
+        db=db.Commit(db.PreviewBind(editor.Current!,device,db.Entries.Single()),true,editor.Current);
+        using var queue=new ProgrammingQueue(workspace,root,root,()=>true);
+        string reason=name=="knx-pzem004t" ? "动态对象缺失" : "DPT 缺失";
+        try
+        {
+            queue.Preview(device,package,[queue.Fixture(device)],ProgramScope.完整);
+            throw new Exception("公开样本不应通过设备编程预检。");
+        }
+        catch(InvalidDataException ex) when (ex.Message.Contains(reason))
+        {
+            Check(workspace.Tx==0 && queue.Count==0 && !editor.Dirty && File.ReadAllBytes(path).SequenceEqual(before));
+            Console.WriteLine($"M13 公开样本 {name} 预检拒绝 · {ex.Message}");
+        }
+    }
+
     private static async Task ProgrammingCases()
     {
         int count=0;
@@ -37,7 +88,11 @@ internal static partial class Program
         var b=Add(Kind.设备,line,2);
         var group=Add(Kind.组地址,Add(Kind.中组,Add(Kind.主组)),1,"1.001");
         editor.Save(file);
-        Fixture.Zip(package,("M-1/Hardware.xml",Fixture.ParameterXml()));
+        ProgrammingSample(package);
+        var sample=File.ReadAllBytes(package);
+        Reject(()=>ProgrammingSample(package),"");
+        Reject(()=>ProgrammingSample(file),"knxprod");
+        Check(File.ReadAllBytes(package).SequenceEqual(sample));
         var db=ProductLibrary.Open(folder);
         db=db.Commit(db.PreviewImport(package),true);
         CheckedProject P()=>editor.Current!;
