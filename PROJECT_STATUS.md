@@ -1,5 +1,22 @@
 # 项目开发进度
 
+## 2026-12-30 · 14｜M13 第一轮统一交接，申请 00（二）独立正式技术审查
+
+**开发中，V2.7 规划。** 主线验收范围仍为 M1～M6、M8～M12 各自限定的软件阶段。M13 仅在开发分支自测，未获阶段验收、合并或真实操作授权。
+
+| 项目 | 交接内容 |
+|---|---|
+| 仓库、分支与 PR | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，目标 main |
+| 基线与提交 | M12 合并 e89e6091d7c4225f133feda7442d0a1df3414f80，验收归档及开发基线 [45956b476cc0eb125ad640cd1f03fdf067c2513d](https://github.com/pe-ter-hu/KNX-Simulator/commit/45956b476cc0eb125ad640cd1f03fdf067c2513d)。最终代码 [e96fac3ff5556877db334bd1d8d6414c7ac2d555](https://github.com/pe-ter-hu/KNX-Simulator/commit/e96fac3ff5556877db334bd1d8d6414c7ac2d555)。含本节的文档提交为统一交接，完整 SHA 见 PR 正文 |
+| 范围 | [M13-01～14 逐项状态](docs/m13/ACCEPTANCE.md)。01～04 限手工工程、固定引用、同版原包和唯一替身。05～07 仅清单演练，真实下载受阻。08～12 限离线范围、队列、执行、证据和恢复。13～14 提交矩阵和保护评估，专项复核尚未进行 |
+| 实际修改 | [12 份程序与 5 份测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/45956b476cc0eb125ad640cd1f03fdf067c2513d...e96fac3ff5556877db334bd1d8d6414c7ac2d555)。Application 复用管理许可、日志和会话，增加计划、队列、证据核查，读取已有工程摘要。Desktop 和 ViewModels 新增设备编程入口、授权及工作区。M2.Windows 和 M6.Tests 扩充实窗、自动化、样本复现。另有根目录和 docs/m13 各 7 份文档 |
+| 编译、回归与实窗 | [测试报告](TEST_REPORT.md)。两平台各 19 工程 Release、0 警告、0 错误，原 1329 加新增 80，共 1409/1409。[Windows 作业 52752280630 / 163271967115](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52752280630/job/163271967115) · [47 张 WPF 图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52752280630/artifacts/18241457261)。M12-S01 首次超时，原码重跑通过，保留观察 |
+| 对标、方案与核心 | [PROG-02、PROG-03](ETS5_PARITY.md) 和 [P1-05 方案 A](docs/m13/ASSESSMENT.md) 部分实现。保持 .knxwork v3、19 工程及 34 条引用。无新增工程、适配器路径或反向依赖 |
+| 兼容与缺口 | [支持矩阵](docs/m13/SUPPORT_MATRIX.md)核准实物组合 0。公开包逐份拒绝，本机合成包演练可复现。[七类协议缺口和厂家资料](docs/m13/BLOCKERS.md)阻塞在线目标确认、程序装载、字段和设备表编译、真实下载、独立核验及设备恢复 |
+| 仅待实测与审批 | [目标机及硬件清单](docs/m13/HARDWARE.md)。Windows 11、异常退出及独立物理禁发观察待验。M12 H01～H12 原决定不变。本轮无需新增用户决策。真实接口、服务、隔离环境、恢复写和重大架构变化须另行审查批准 |
+| 风险和回退 | 替身状态不能证明现场成功。交付后异常保留未知，证据损毁时停止并人工调查，不重发。停止演练，保全整个 Programming-Sim、固定库、原包和工程，退回 45956b4 软件，无工程迁移。软件回退不能恢复实物 |
+| 唯一下一步 | 请 00｜项目总控与开发进度（二）以本提交及实际证据独立审查。保留 Draft，不合并。本轮[核心差距工作稿](docs/m13/ETS5_GAPS.md)待阶段完成时更新，00 组织专项对标复核后方可进入 M14 |
+
 ## 2026-12-30 · 00（二）｜M12 主线复核通过，软件阶段结束
 
 原 main `fb49a2994d401de990fc8669f6486f764286c9f2`，分支 `feature/m12-device-diagnostics-addressing`，第八轮最终代码 `f0c6e02ffeeddcc1b0e5261564b650a644958f82`，统一交接 `922be4ce7f4a920d9bfd44d940946abab2263af8`。经用户授权，[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) 合并至 [main e89e609](https://github.com/pe-ter-hu/KNX-Simulator/commit/e89e6091d7c4225f133feda7442d0a1df3414f80)。合并树与交接树一致。
