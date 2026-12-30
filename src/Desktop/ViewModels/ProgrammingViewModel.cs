@@ -18,7 +18,7 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
     private readonly ProgrammingQueue _queue;
     private ProgrammingPlan? _plan;
     private CancellationTokenSource? _stop;
-    private readonly List<ProgramOutcome> _results=[];
+    private readonly List<string> _results=[];
     public Choice[] Devices { get; }
     public Choice Device { get => field; set { if(value!=null && Set(ref field,value)) Reset(); } }
     public ProgramScope[] Scopes { get; }=Enum.GetValues<ProgramScope>();
@@ -61,7 +61,7 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
         {
             _stop?.Cancel();
             var cancelled=_queue.CancelWaiting();
-            _results.AddRange(cancelled);
+            _results.AddRange(cancelled.Select(item=>item.Report));
             Reset();
             Status="已撤销预览和等待项。执行中的任务按交付状态判定。";
             if (cancelled.Length!=0) Report=cancelled[^1].Report;
@@ -72,8 +72,7 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
             try
             {
                 if (!CanExport || Save() is not {} path) return;
-                var report=_results[^1] with {Report=string.Join("\n\n",_results.Select(x=>x.Report))};
-                report.Export(path);
+                ProgramOutcome.ExportReports(path,_results);
                 Status="已导出本窗口执行记录 · "+path;
             }
             catch(Exception e) { Status=e.Message; }
@@ -112,7 +111,15 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
         var id=Device.Id;
         var scope=Scope;
         var trial=Trial;
-        var plan=await Task.Run(()=>_queue.Preview(id,file,[_queue.Fixture(id)],scope,trial),token);
+        ProgrammingPlan plan;
+        try { plan=await Task.Run(()=>_queue.Preview(id,file,[_queue.Fixture(id)],scope,trial),token); }
+        catch(Exception ex) when (ex is not OperationCanceledException)
+        {
+            Report=$"{DateTimeOffset.UtcNow:O} · 离线 · 预检拒绝 · {scope} · {Device.Label} · {id}\n"+
+                $"本次预览未授权、未交付。请保留原始材料。\n{ex.Message}";
+            _results.Add(Report);
+            throw;
+        }
         token.ThrowIfCancellationRequested();
         _plan=plan;
         Report=plan.Preview;
@@ -141,7 +148,7 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
         while(_queue.Count!=0 && !token.IsCancellationRequested)
         {
             var result=await _queue.RunNextAsync(token,((IProgress<ProgramProgress>)progress).Report);
-            _results.Add(result);
+            _results.Add(result.Report);
             Report=result.Report;
             Percent=result.Stage==ProgramStage.最终成功 ? 100 : 0;
             Status=$"{result.Stage} · 离线演练 · 已记录 {_results.Count} 项"+(result.Pending?" · 保留未决，禁止重发":"");

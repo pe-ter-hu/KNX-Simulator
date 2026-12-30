@@ -20,6 +20,7 @@ public sealed class DeviceDraft
     public ImmutableArray<(string Id,Guid Group)> Links { get; }
     public ImmutableHashSet<(string Id,Guid Group)> Suspended { get; }
     private readonly string _package;
+    internal string PackagePath=>_package;
     internal void VerifyCurrent(CheckedProject? current)
     {
         Verify(current,_library);

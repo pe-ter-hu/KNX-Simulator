@@ -85,7 +85,8 @@ internal sealed partial class ManagementJournal(string root, JournalTarget plan)
     private string Source=>plan.Programming ? "离线编程替身" : plan.Wire ? "离线标准报文" : "事务模拟";
     private sealed record Intent(string Source,Guid Operation,Guid Session,Guid Project,long Revision,
         Guid Device,string Identity,string Interface,ushort Original,ushort Destination,DateTimeOffset Created,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? EvidenceHash=null);
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? EvidenceHash=null,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ReadingHead? Readings=null);
     private readonly string _path = Path.Combine(root,plan.Programming ? "Programming-Sim" : plan.Wire ? "Transactions-Offline" : "Transactions-Sim",Convert.ToHexString(
         System.Text.Encoding.UTF8.GetBytes(plan.Identity))+".pending");
     private FileStream? _lease;
@@ -167,6 +168,7 @@ internal sealed partial class ManagementJournal(string root, JournalTarget plan)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         _lease = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        if(plan.Programming) CheckOrphans();
         if(plan.WithEvidence && !Pending)
         {
             // 未决索引丢失但仍有原始清单时，不能把它视为新事务。
@@ -211,6 +213,7 @@ internal sealed partial class ManagementJournal(string root, JournalTarget plan)
             plan.Original,plan.Destination,DateTimeOffset.UtcNow);
         if(baseline!=null)
         {
+            if (plan.Programming) intent=intent with {Readings=new(0,ProgrammingFiles.Hash(baseline))};
             intent=intent with {EvidenceHash=Digest(intent,baseline)};
             string file=Prefix(intent)+".before.json";
             try { Save(file,baseline); }

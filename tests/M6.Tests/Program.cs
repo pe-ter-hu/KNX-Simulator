@@ -14,12 +14,15 @@ internal static partial class Program
 
     private static async Task Main(string[] args)
     {
+        if (args is ["--m13-child",var home,var point]) { Dir.Delete(true); await CrashChild(home,point); return; }
         try
         {
             Fixture.Project(A, "甲");
             Fixture.Project(B, "乙", "DPST-5-1");
             Fixture.Product(Product);
             if (args is ["--m13-sample",var output]) { ProgrammingSample(output); return; }
+            if (args is ["--m13-compare",var seed]) { await ProgrammingBoundaries(seed); return; }
+            if (args is ["--m13-p0"]) { await ProgrammingBoundaries(); return; }
             if (args is ["--m13"]) { await ProgrammingCases(); return; }
             if (args is ["--m12-wire"]) { InspectionCases(); SerialTrialCases(); return; }
             if (args is ["--m12-f02"]) { await ConflictCases(); await BoundaryCases(); return; }
@@ -88,6 +91,7 @@ internal static partial class Program
             InspectionCases();
             SerialTrialCases();
             await ProgrammingCases();
+            await ProgrammingBoundaries();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
                 Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects" or

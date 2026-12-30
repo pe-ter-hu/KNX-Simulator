@@ -149,6 +149,36 @@ internal static partial class Program
                         evidence.ScrollToEnd();
                         layout();
                         Snapshot(window,"M13-Recovery");
+                        var store=Path.Combine(root.FullName,"Programming-Sim");
+                        var state=Directory.GetFiles(store,"*.state").Single();
+                        var saved=File.ReadAllBytes(state);
+                        ((ComboBox)window.FindName("Scope")).SelectedItem=ProgramScope.仅参数;
+                        layout();
+                        await Press("Preview");
+                        await Approve(true);
+                        var source=File.ReadAllBytes(package);
+                        File.AppendAllText(package,"!");
+                        await Press("StartQueue");
+                        Check(vm.Status.Contains("失败") && vm.Percent==0 && vm.Report.Contains("原包") &&
+                            !vm.Report.Contains("已发送") && File.ReadAllBytes(state).SequenceEqual(saved),vm.Report);
+                        evidence.ScrollToEnd();
+                        layout();
+                        Snapshot(window,"M13-DeliveryBlocked");
+                        File.WriteAllBytes(package,source);
+                        var read=Directory.GetFiles(store,"*.read").First();
+                        File.Delete(read);
+                        File.Delete(read[..^5]+".after.json");
+                        await Press("Preview");
+                        Check(!vm.Ready && !vm.Queued && vm.Percent==0 && vm.Status.Contains("回读证据") &&
+                            evidence.Text.Contains("预检拒绝") && vm.CanExport,vm.Status);
+                        Snapshot(window,"M13-EvidenceBlocked");
+                        string blocked=Path.Combine(root.FullName,"异常记录.txt");
+                        vm.Save=()=>blocked;
+                        await Press("Export");
+                        var text=File.ReadAllText(blocked);
+                        Check(text.Contains("原包已变化") && text.EndsWith(vm.Report,StringComparison.Ordinal) &&
+                            File.ReadAllBytes(state).SequenceEqual(saved),"异常导出及禁止覆盖");
+                        Console.WriteLine("M13 第二轮 WPF 原包变化拒绝、整对缺失阻断、两类异常导出和替身保持通过");
                     }
                 }
                 finally { window.Close(); }

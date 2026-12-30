@@ -9,11 +9,12 @@ namespace Knx.Application;
 public sealed record ProgramProgress(Guid TaskId,ProgramStage Stage,int Percent,string Detail);
 public sealed record ProgramOutcome(Guid TaskId,ProgramStage Stage,bool Pending,string Report)
 {
-    public void Export(string path)
+    public void Export(string path)=>ExportReports(path,[Report]);
+    public static void ExportReports(string path,IEnumerable<string> reports)
     {
         if (!string.Equals(Path.GetExtension(path),".txt",StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("仅导出到新 TXT 文件。");
-        WriteNew(path,Encoding.UTF8.GetBytes(Report));
+        WriteNew(path,Encoding.UTF8.GetBytes(string.Join("\n\n",reports)));
     }
 }
 
@@ -33,7 +34,13 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
 
     private void CheckSession(long revision,long port)
     {
-        if (_end.IsCancellationRequested || !allowed() || workspace.SessionRevision!=revision ||
+        if (!allowed()) throw new InvalidOperationException("离线工作区不可用或会话已变化。");
+        CheckContext(revision,port);
+    }
+
+    private void CheckContext(long revision,long port)
+    {
+        if (_end.IsCancellationRequested || workspace.SessionRevision!=revision ||
             workspace.Current?.Mode==Mode.BusMonitor || _projects.OfflineRevision!=port)
             throw new InvalidOperationException("非离线、独占、窗口关闭或接口会话已变化。");
     }
@@ -73,13 +80,17 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
 
     private string DeviceFile(ProgramTarget target)=>Path.Combine(_folder,"Programming-Sim",target.Identity+".state");
 
-    private ProgramState? Previous(ManagementJournal journal,ProgramTarget target)
+    private (ProgramState? State,string Seal) Previous(ManagementJournal journal,ProgramTarget target,ProgramPins? pins=null)
     {
         string path=DeviceFile(target);
-        var state=File.Exists(path) ? Decode<ProgramState>(Read(path)) : null;
+        ProgramState? state=null;
+        if (File.Exists(path))
+        {
+            pins?.Hold(path,true);
+            state=Decode<ProgramState>(Read(path));
+        }
         if (state!=null && state.Target!=target) throw new InvalidDataException("替身状态与当前身份或固定版本不符。");
-        journal.CheckPrevious(state);
-        return state;
+        return (state,journal.CheckPrevious(state,pins));
     }
 
     public ProgrammingPlan Preview(Guid device,string package,IReadOnlyList<ProgramTarget> candidates,
@@ -115,7 +126,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         if (recovery)
         {
             intent=journal.ReadProgram();
-            journal.CheckPrevious(intent.Before);
+            CheckHistory(journal,intent);
             journal.CheckReadings(intent,false);
             if (trial!=ProgramTrial.正常 || intent.Target!=target || intent.ProjectStamp!=stamp ||
                 !Encode(intent.Expected).AsSpan().SequenceEqual(Encode(image)))
@@ -123,22 +134,119 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         }
         else
         {
-            var before=Previous(journal,target);
-            intent=new(1,id,Session,stamp,scope,trial,target,before,image.Select(before?.Image,scope));
+            var (before,seal)=Previous(journal,target);
+            intent=new(2,id,Session,stamp,scope,trial,target,before,image.Select(before?.Image,scope),seal);
         }
         _=Encode(intent);
         CheckSession(revision,port);
-        return new(this,id,draft,review,intent,revision,port,new(clock??TimeProvider.System),created);
+        return new(this,id,draft,review,intent,revision,port,new(clock??TimeProvider.System),created,journal.PendingSeal,
+            recovery || intent.Before==null ? null : File.GetLastWriteTimeUtc(DeviceFile(target)));
     }
 
     private void Validate(ProgrammingPlan plan,CancellationToken token)
     {
+        CheckSession(plan.Revision,plan.InterfaceRevision);
+        ValidateBound(plan,token);
+    }
+
+    private void ValidateBound(ProgrammingPlan plan,CancellationToken token,ProgramPins? pins=null)
+    {
         var snapshot=plan.Review.Snapshot;
+        pins?.Hold(Editor.FileName??throw new InvalidOperationException("未打开工程。"));
+        pins?.Hold(plan.Draft.PackagePath);
+        pins?.Hold(Path.Combine(products,"products.json"));
         plan.Draft.VerifyCurrent(Editor.Current);
         if (Stamp(snapshot)!=plan.Intent.ProjectStamp || Fixture(plan.Target.Device)!=plan.Target)
             throw new InvalidOperationException("工程、来源或目标变化。");
-        CheckSession(plan.Revision,plan.InterfaceRevision);
+        CheckContext(plan.Revision,plan.InterfaceRevision);
         plan.Deadline.Check(token);
+    }
+
+    private static void CheckHistory(ManagementJournal journal,ProgramIntent intent,ProgramPins? pins=null)
+    {
+        if (journal.CheckPrevious(intent.Before,pins)!=intent.PreviousSeal)
+            throw new InvalidDataException("已归档历史与授权时不符。");
+    }
+
+    private static void CheckPending(ManagementJournal journal,ProgrammingPlan plan)
+    {
+        journal.Verify();
+        if (plan.Recovery && journal.PendingSeal!=plan.PendingSeal ||
+            !Encode(journal.ReadProgram()).AsSpan().SequenceEqual(Encode(plan.Intent)))
+            throw new InvalidDataException("原未决任务或回读历史已变化。");
+        CheckHistory(journal,plan.Intent);
+        journal.CheckReadings(plan.Intent,false);
+    }
+
+    private ProgramState? CheckBaseline(ManagementJournal journal,ProgrammingPlan plan,ProgramPins? pins=null)
+    {
+        var (prior,seal)=Previous(journal,plan.Target,pins);
+        if (seal!=plan.Intent.PreviousSeal || !Encode(prior).AsSpan().SequenceEqual(Encode(plan.Intent.Before)) ||
+            prior!=null && File.GetLastWriteTimeUtc(DeviceFile(plan.Target))!=plan.PriorWrite)
+            throw new InvalidDataException("替身基线变化，请重新预览。");
+        return prior;
+    }
+
+    // 所有队列在同一目标租约内操作。先移走并验证实际前态，发布只用不覆盖的同目录移名。
+    // 即便有外部文件抢占空位也不能覆盖。调用移名后无法证明未生效的失败一律保留未决。
+    private void Publish(ManagementJournal journal,ProgrammingPlan plan,byte[] bytes,CancellationToken token,
+        ref bool uncertain)
+    {
+        string device=DeviceFile(plan.Target);
+        string temp=device+"."+plan.TaskId.ToString("N")+".tmp";
+        string held=temp+".prior";
+        bool own=false,detached=false,published=false;
+        try
+        {
+            using(var output=new FileStream(temp,FileMode.CreateNew,FileAccess.Write,FileShare.None))
+            {
+                own=true;
+                output.Write(bytes);
+                output.Flush(true);
+            }
+            // allowed 是外部回调。它必须在本轮最终材料核验之前返回。
+            CheckSession(plan.Revision,plan.InterfaceRevision);
+            using var pins=new ProgramPins();
+            pins.Hold(temp,true);
+            ValidateBound(plan,token,pins);
+            journal.ProtectIntent(pins);
+            journal.CheckReadings(plan.Intent,false,pins);
+            var before=CheckBaseline(journal,plan,pins);
+            if (before!=null)
+            {
+                if (new FileInfo(device).IsReadOnly) throw new IOException("替身状态只读，停止交付。");
+                File.Move(device,held);
+                detached=true;
+            }
+            plan.Deadline.Check(token);
+            if (detached && (File.GetLastWriteTimeUtc(held)!=plan.PriorWrite ||
+                !Read(held).AsSpan().SequenceEqual(Encode(before))))
+                throw new InvalidDataException("移交前态已被替换，停止交付。");
+            if (!Read(temp).AsSpan().SequenceEqual(bytes))
+                throw new InvalidDataException("交付暂存已变化。");
+            CheckContext(plan.Revision,plan.InterfaceRevision);
+            if (Editor.Dirty || !ReferenceEquals(Editor.Current,plan.Review.Snapshot))
+                throw new InvalidOperationException("工程快照已变化。");
+            token.ThrowIfCancellationRequested();
+            uncertain=true;
+            File.Move(temp,device,overwrite:false);
+            published=true;
+            own=false;
+            if (detached) File.Delete(held);
+        }
+        finally
+        {
+            try
+            {
+                if (detached && !published)
+                {
+                    // 只复位原来的目录项，绝不重写文件或覆盖后来者。
+                    try { File.Move(held,device,overwrite:false); }
+                    catch { uncertain=true; throw; }
+                }
+            }
+            finally { if (own) File.Delete(temp); }
+        }
     }
 
     public void Authorize(ProgrammingPlan plan,bool confirmed,CancellationToken token=default)
@@ -225,8 +333,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
             Note(已领取执行,20,plan.Recovery?"只读核对，禁止重写":"仅本机演练");
             if (plan.Recovery)
             {
-                if (!Encode(journal.ReadProgram()).AsSpan().SequenceEqual(Encode(intent)))
-                    throw new InvalidDataException("原未决任务已更换。");
+                CheckPending(journal,plan);
             }
             else
             {
@@ -234,9 +341,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 journal.PrepareProgram(intent);
                 prepared=true;
                 await Task.Delay(80,token);
-                var prior=Previous(journal,plan.Target);
-                if (!Encode(prior).AsSpan().SequenceEqual(Encode(intent.Before)))
-                    throw new InvalidDataException("替身基线变化，请重新预览。");
+                var prior=CheckBaseline(journal,plan);
                 // 替身从上一次实际文件应用选定范围。最终回读独立对照预检时冻结的全量清单。
                 var selected=intent.Scope switch
                 {
@@ -248,16 +353,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 var state=new ProgramState(intent.Operation,intent.Session,plan.Target,selected);
                 if (intent.Trial==ProgramTrial.回读不一致)
                     state=state with {Image=selected with {Application="模拟损坏"}};
-                string temp=device+"."+plan.TaskId.ToString("N")+".tmp";
-                WriteNew(temp,Encode(state));
-                try
-                {
-                    journal.Verify();
-                    Validate(plan,token);
-                    submitted=true;
-                    File.Move(temp,device,true);
-                }
-                finally { File.Delete(temp); }
+                Publish(journal,plan,Encode(state),token,ref submitted);
                 Note(已发送,45,"替身文件，真实发送 0");
                 await Task.Delay(80,token);
                 Note(通信确认,60,"仅模拟交付确认，不能结案");
@@ -269,19 +365,29 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 Note(设备响应,75,"替身应答，待独立核对");
             }
             Validate(plan,token);
-            byte[] raw=Read(device);
-            journal.ObserveProgram(raw);
+            CheckPending(journal,plan);
+            plan.Deadline.Check(token);
+            byte[] raw=journal.ObserveProgram(device);
             Note(回读验证,90,$"替身原件 SHA256 {Hash(raw)} · 原任务 {intent.Operation}");
             if (!raw.AsSpan().SequenceEqual(Encode(intent.Result)))
                 throw new InvalidDataException("回读任务、身份或清单不一致。");
-            journal.CheckPrevious(intent.Before);
-            journal.Archive("verified",log.ToString(),()=>
+            using (var pins=new ProgramPins())
             {
-                Validate(plan,token);
-                journal.CheckReadings(intent,true);
-                if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("回读后替身状态变化。");
-                plan.Deadline.Check(token);
-            });
+                journal.Archive("verified",log.ToString(),()=>
+                {
+                    System.Diagnostics.Trace.WriteLine("M13 归档前");
+                    CheckSession(plan.Revision,plan.InterfaceRevision);
+                    ValidateBound(plan,token,pins);
+                    journal.ProtectIntent(pins,archive:true);
+                    CheckHistory(journal,intent,pins);
+                    journal.CheckReadings(intent,true,pins);
+                    pins.Hold(device);
+                    if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("回读后替身状态变化。");
+                    CheckContext(plan.Revision,plan.InterfaceRevision);
+                    plan.Deadline.Check(token);
+                });
+            }
+            System.Diagnostics.Trace.WriteLine("M13 归档后");
             return Finish(最终成功,"100% · 离线回读一致，未写实物或工程。");
         }
         catch(Exception ex)
@@ -293,7 +399,8 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
             }
             if (prepared)
             {
-                try { journal.Archive("not-sent",log+"\n未交付 "+ex.Message); }
+                log.AppendLine($"交付前{(ex is OperationCanceledException ? 取消 : 失败)} · 未交付 · {ex.Message}");
+                try { journal.Archive("not-sent",log.ToString()); }
                 catch(Exception failure) { return Finish(等待人工恢复,failure.Message); }
             }
             return Finish(journal.Pending ? 等待人工恢复 : ex is OperationCanceledException ? 取消 : 失败,ex.Message);
