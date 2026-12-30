@@ -1,5 +1,25 @@
 # 项目开发进度
 
+## 2026-12-31 · 14｜M13 第二轮统一交接，申请 00（二）独立正式技术复审
+
+**M13 开发中。两项 P0 已定向修订，均待 00 复审。** V2.7 仍为规划。M13 未计入 main，未最终验收、未合并、未发布。
+
+| 项目 | 本轮交接 |
+|---|---|
+| 仓库与分支 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，原审查记录保留 |
+| 主线与起点 | main 验收基线 [45956b476cc0eb125ad640cd1f03fdf067c2513d](https://github.com/pe-ter-hu/KNX-Simulator/commit/45956b476cc0eb125ad640cd1f03fdf067c2513d)，第二轮开发基线 [f954ccc5d6db15cafebb2f27794922a5a0ebc431](https://github.com/pe-ter-hu/KNX-Simulator/commit/f954ccc5d6db15cafebb2f27794922a5a0ebc431) |
+| 代码与交接 | 最终代码 [a5b9f79685403d698c9c4e3a2a03b1d10d2e538b](https://github.com/pe-ter-hu/KNX-Simulator/commit/a5b9f79685403d698c9c4e3a2a03b1d10d2e538b)。包含本节的文档提交为统一交接，完整 SHA 见原 PR 正文 |
+| F01 | 旧实现只检查现存文件。v2 以意图内链头和独立阶段记录交叉核验，绑定任务、会话、尝试、原件和历史。旧版保留隔离。只读核对不发布 |
+| F02 | 旧实现外部许可回调晚于部分校验。现先完成回调，再持有材料读句柄复核，验证实际暂移的前态，不覆盖移名生效。失败按可否证明交付处理，参见[边界](docs/m13/PROTOCOL.md) |
+| 实际影响 | [本轮代码差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/f954ccc5d6db15cafebb2f27794922a5a0ebc431...a5b9f79685403d698c9c4e3a2a03b1d10d2e538b)含 5 个 Application 文件、1 个编程视图模型和 3 个测试文件。新增预检拒绝展示和导出。根目录、docs/m13 各 7 份文档。无新增工程或依赖，无正式工程格式和驱动改动 |
+| M13-01～14 | [逐项状态和 60 例证据](docs/m13/ACCEPTANCE.md)。01～04 限手工工程与固定版本。05～07 为清单演练，真实下载受阻。08～12 为离线预览、队列、报告、证据及只读保护。13～14 为矩阵、隔离和差距工作稿 |
+| 回归 | [Linux、Windows 各 1469/1469](TEST_REPORT.md)，Release 各 19 工程零警告零错误。保留 1409，新增 60。00 原 16 例从 5 例符合到 16 例符合，完整同输入 36 例从 13 例到 36 例。核心独立、34 引用无环、公开包 9/9、Test2 18/18 和 7/7 |
+| Windows | [作业 52833412924 / 163548598309](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52833412924/job/163548598309) · [49 张实窗截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52833412924/artifacts/18276065354)，M13 7 张。M12-S01 保留观察，5 秒断言未调整 |
+| 架构与差距 | [P1-05 方案 A 逐项复核](docs/m13/ASSESSMENT.md)，重点 A03、04、06、07。PROG-02、03 部分实现。[支持矩阵](docs/m13/SUPPORT_MATRIX.md)真实组合 0。M12-F01～F07 保持原状态 |
+| 未完成 | [七类缺口与厂家资料](docs/m13/BLOCKERS.md)。真实身份、装载、编码、表编译、在线交付和设备恢复需补软件与依据。仅待现场验证的事项见 [T01～T03](docs/m13/HARDWARE.md) |
+| 决策与回退 | 本轮无新增架构审批。真实接口、管理写入及核心改动仍需另审。跨机、掉电、非协作写入及整套材料一致回退无保证。停用队列并保全原目录和输入。可退至 main 45956b4，勿用第一轮程序续办 |
+| 下一步 | 唯一接收方为 00｜项目总控与开发进度（二）。请按原 PR 审查条件复核两个 P0 和既有保护。M13 完成后再由 00 组织 [ETS5 核心差距专项复核](docs/m13/ETS5_GAPS.md)。不启动 M14 |
+
 ## 2026-12-30 · 14｜M13 第一轮统一交接，申请 00（二）独立正式技术审查
 
 **开发中，V2.7 规划。** 主线验收范围仍为 M1～M6、M8～M12 各自限定的软件阶段。M13 仅在开发分支自测，未获阶段验收、合并或真实操作授权。
