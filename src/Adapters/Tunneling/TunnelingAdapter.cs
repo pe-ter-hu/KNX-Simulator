@@ -23,6 +23,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
     private byte _channel, _nextIn, _nextOut;
     private volatile bool _connected;
     private bool _received;
+    private byte[]? _previousIncoming;
     private string _failure = "";
     private LinkStream _stream = null!;
     private ProtocolLog _log = null!;
@@ -160,12 +161,19 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                         // 确认发送失败也要保留已收数据。投递只做捕获和 TryWrite，不等待解析或 UI。
                         if (!duplicate)
                         {
+                            _previousIncoming = raw;
                             _received = true;
                             _nextIn = unchecked((byte)(_nextIn + 1));
                             _stream.Deliver(Direction.RX, RawFormat.KnxNetIp, raw, 10, raw.Length - 10);
                         }
+                        else if (!raw.AsSpan().SequenceEqual(_previousIncoming))
+                        {
+                            // 保留传输层确认，但让当前观察失效，不把相同序号的相反内容当作安全重复。
+                            _log.Note(at,Direction.RX,"同隧道序号内容冲突，保留两份原始证据。",raw,true);
+                            _log.Note(at,Direction.RX,"同序号原始记录",_previousIncoming!);
+                        }
                         await ControlAsync(KnxIp.Ack, [4, _channel, sequence, 0], _data, token);
-                        if (duplicate) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
+                        if (duplicate && raw.AsSpan().SequenceEqual(_previousIncoming)) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
                         continue;
                     }
                 }

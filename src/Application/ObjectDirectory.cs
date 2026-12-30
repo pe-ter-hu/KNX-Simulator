@@ -14,13 +14,19 @@ public sealed partial class ManagementInspection
         return response.Word;
     }
 
+    internal static int DirectoryCount(IEnumerable<ManagementPdu> replies)
+    {
+        var values=replies.Select(DirectorySize).Distinct().ToArray();
+        Require(values.Length==1,"对象表缺少唯一计数。");
+        return values.Single();
+    }
+
     internal static byte ApplicationObject(IEnumerable<ManagementPdu> records,byte requested,StringBuilder report)
     {
         var entries=records.Where(p=>p.Code==ManagementCode.属性响应 && p.Property is {Object:0,Pid:71}).ToArray();
         if(entries.Length==0) return requested;
-        var sizes=entries.Where(p=>p.Property!.Value.Start==0).Select(DirectorySize).Distinct().ToArray();
-        Require(sizes.Length==1,"对象表缺少唯一计数。");
-        ushort?[] types=new ushort?[sizes[0]];
+        int size=DirectoryCount(entries.Where(p=>p.Property!.Value.Start==0));
+        ushort?[] types=new ushort?[size];
         foreach(var p in entries)
         {
             var slot=p.Property!.Value;

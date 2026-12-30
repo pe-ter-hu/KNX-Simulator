@@ -110,7 +110,10 @@ public sealed partial class ManagementInspection
                 if(request && input.Task==InspectionTask.改址记录复核) recordedWrite=true;
                 var raw=Bytes(request ? line[1..] : line);
                 var data=input.Format.Unwrap(raw,input.Channel,request?tx++:rx++);
+                var envelope=ManagementEnvelope.Inspect(data);
+                report.AppendLine($"介质 {envelope.Medium} · {envelope.Broadcast} · 原始 {Convert.ToHexString(raw)}");
                 var p=ManagementCodec.Parse(data);
+                if(p.Code==序列地址响应) report.AppendLine($"03DD 附加原值 {p.Hex[12..16]}，不用于目标判定。");
                 report.AppendLine($"记录 {records.Count+1} · {p.Code} · {Frame.Individual(p.Source)} → {Frame.Individual(p.Destination)} · {Convert.ToHexString(raw)}");
                 if(request)
                 {
@@ -281,7 +284,6 @@ public sealed partial class ManagementInspection
         if(app=="未知") {report.AppendLine("应用与版本未知。");return;}
         Require(Get(index,1)=="0003","缺少应用程序对象类型 3 的证明。");
         byte version=byte.Parse(app[8..],NumberStyles.HexNumber,CultureInfo.InvariantCulture);
-        report.AppendLine($"应用厂家 {app[..4]} · 应用号 {app[4..8]} · 版本 {version}（{version>>4}.{version&15}）");
         if(product!=null)
         {
             string prefix=$"M-{app[..4]}_A-{app[4..8]}-";
@@ -289,5 +291,6 @@ public sealed partial class ManagementInspection
                 product.Version==version,"固定应用标识或版本不符。");
             report.AppendLine("固定应用号与版本相符，硬件版本和来源仍需另核。");
         }
+        report.AppendLine($"应用厂家 {app[..4]} · 应用号 {app[4..8]} · 版本 {version}（{version>>4}.{version&15}）");
     }
 }

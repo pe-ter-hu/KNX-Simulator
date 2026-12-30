@@ -22,60 +22,13 @@ public sealed partial class OnlineWorkspace
         public void Observe(LinkStream stream,Frame frame)
         {
             var c=frame.Capture;
-            if(!ReferenceEquals(stream,link) || c.Sequence<=after || c.T0<_start ||
-                Stopwatch.GetElapsedTime(_start,c.T0)>=duration || c.Input.Direction!=Direction.RX ||
+            if(!ReferenceEquals(stream,link) || c.Sequence<=after || c.Input.Direction!=Direction.RX ||
                 frame.Kind!=FrameKind.Indication || frame.AddressKind==AddressKind.Group) return;
             if(Inputs.Count>=512) Overflow=true;
             else Inputs.Add(c);
         }
 
-        public List<ManagementPdu> Decode(SessionReadPlan plan,ManagementPdu? request,StringBuilder log)
-        {
-            if(Overflow) throw new IOException("观察窗口超过 512 条，证据不完整。");
-            var answers=new List<ManagementPdu>();
-            int ignored=0;
-            foreach(var c in Inputs)
-            {
-                ManagementPdu p;
-                try { p=ManagementCodec.ParseReceived(c); }
-                catch(InvalidDataException) { ignored++; continue; }
-                if(p.Source==plan.Local || p.Destination!=0 && p.Destination!=plan.Local) continue;
-                // 只作反证。断开、否认或另一服务的有效回包不能确认目标，但会否定“该址静默”。
-                if(plan.Query is SessionQuery.改址前核对 or SessionQuery.改址后核对 &&
-                    p.Source==(plan.Query==SessionQuery.改址前核对?plan.Last:plan.First) &&
-                    p.Code is 断开 or 否认 or 确认 or 描述响应 or 属性响应 or 编程地址响应 or 序列地址响应)
-                {
-                    log.AppendLine($"{c.CapturedAt:O} #{c.Sequence} 占用反证 {p.Code} · {Convert.ToHexString(c.Input.Bytes.AsSpan())}");
-                    throw new InvalidDataException($"{Frame.Individual(p.Source)} 存在响应，禁止继续。");
-                }
-                if(p.Sequence!=null) continue;
-                bool include=request!=null ? request.Code switch
-                {
-                    描述读=>p.Code==描述响应 && p.Source==request.Destination,
-                    编程地址读=>p.Code==编程地址响应,
-                    序列地址读=>p.Code==序列地址响应,
-                    属性读=>p.Code==属性响应 && p.Source==request.Destination &&
-                        p.Property!.Value with {Count=request.Property!.Value.Count}==request.Property,
-                    _=>false
-                } : plan.Query switch
-                {
-                    SessionQuery.描述符与同线范围=>p.Code==描述响应 && p.Source>=plan.First && p.Source<=plan.Last,
-                    SessionQuery.编程候选=>p.Code==编程地址响应,
-                    SessionQuery.序列号定位=>p.Code==序列地址响应,
-                    SessionQuery.设备与应用=>p.Source==plan.First && (p.Code==描述响应 ||
-                        p.Code==属性响应 && p.Property is {Object:0,Pid:11 or 12 or 15 or 54 or 71} or {Pid:1 or 13}),
-                    _=>p.Code==描述响应 && (p.Source==plan.First || p.Source==plan.Last) ||
-                        p.Code==序列地址响应 || p.Code==编程地址响应 && plan.Query==SessionQuery.改址前核对
-                };
-                if(!include) continue;
-                log.AppendLine($"{c.CapturedAt:O} #{c.Sequence} {p.Code} {Frame.Individual(p.Source)} · {Convert.ToHexString(c.Input.Bytes.AsSpan())}");
-                if(p.Property is {Count:0}) throw new InvalidDataException("设备拒绝或属性不可用。");
-                if(request?.Property is {} slot && p.Property!=slot) throw new InvalidDataException("属性返回计数不符。");
-                answers.Add(p);
-            }
-            if(ignored!=0) log.AppendLine($"另有 {ignored} 条无效或不支持的指示，不能据此确认完整性。");
-            return answers;
-        }
+        public bool InTime(Capture c)=>c.T0>=_start && Stopwatch.GetElapsedTime(_start,c.T0)<duration;
     }
 
     public async Task<ManagementResult> ExecuteReadAsync(SessionReadPlan plan,bool confirmed,
@@ -86,6 +39,8 @@ public sealed partial class OnlineWorkspace
         ManagementResult Finish(DiagnosticState state,string reason)=>new(state,
             log.AppendLine($"{DateTimeOffset.UtcNow:O} · {state} · {reason}").ToString(),false);
         if(!confirmed) return Finish(未执行,"未确认。");
+        if(plan.Link.Lifetime.IsCancellationRequested || !ReferenceEquals(Current,plan.Link.Session))
+            return Finish(请求被拒绝,"预览所属会话已结束，请重新预览。");
         if(!_send.Wait(0)) return Finish(请求被拒绝,"链路事务忙，不排队。");
         using var lifetime=CancellationTokenSource.CreateLinkedTokenSource(token,plan.Link.Lifetime);
         var ct=lifetime.Token;
@@ -93,7 +48,34 @@ public sealed partial class OnlineWorkspace
         {
             lock(_state) _activeManagement=lifetime;
             var evidence=new List<ManagementPdu>();
+            var history=new ReadEvidence(plan,log);
             int step=0;
+            // 交替窗口保存两次领取之间的反证。只在已排空到同一入队序号时切换。
+            // 解码和日志不持有分发锁，持续输入时有界拒绝，不阻塞底层确认。
+            ReadWindow? Boundary(bool close,CancellationToken guard)
+            {
+                for(int attempt=0;attempt<8;attempt++)
+                {
+                    ReadWindow? tail;
+                    lock(_dispatch)
+                    {
+                        CheckReadContext(plan,guard);
+                        ulong mark=plan.Link.LastSequence;
+                        Drain(plan.Link);
+                        tail=_readWindow;
+                        if(tail==null || tail.Inputs.Count==0)
+                        {
+                            CheckReadContext(plan,guard);
+                            if(mark!=plan.Link.LastSequence) continue;
+                            return _readWindow=close?null:new(plan.Link,mark,
+                                TimeSpan.FromMilliseconds(plan.Loop?100:3000));
+                        }
+                        _readWindow=new(plan.Link,mark,TimeSpan.Zero);
+                    }
+                    history.Decode(tail,null,step,true);
+                }
+                throw new IOException("事务边界持续变化，证据不完整。");
+            }
             async Task<List<ManagementPdu>> Collect(byte[]? data)
             {
                 GuardRead(plan,ct);
@@ -107,12 +89,7 @@ public sealed partial class OnlineWorkspace
                 void Open()
                 {
                     GuardRead(plan,stage.Token);
-                    lock(_dispatch)
-                    {
-                        CheckReadContext(plan,stage.Token);
-                        _readWindow=window=new(plan.Link,plan.Link.LastSequence,
-                            TimeSpan.FromMilliseconds(plan.Loop?100:3000));
-                    }
+                    window=Boundary(false,stage.Token);
                 }
                 try
                 {
@@ -130,10 +107,30 @@ public sealed partial class OnlineWorkspace
                     }
                     while(window!.Remaining is {Ticks:>0} wait)
                         await Task.Delay(wait+TimeSpan.FromMilliseconds(1),stage.Token).ConfigureAwait(false);
-                    lock(_dispatch) { Drain(plan.Link); _readWindow=null; }
+                    lock(_dispatch)
+                    {
+                        Drain(plan.Link);
+                        _readWindow=plan.Loop?new(plan.Link,0,TimeSpan.Zero):null;
+                    }
                     GuardRead(plan,stage.Token);
-                    var replies=window.Decode(plan,request,log);
+                    var replies=history.Decode(window,request,step);
                     if(replies.Count==0) log.AppendLine("窗口内无匹配响应。");
+                    if(request?.Property is { } slot)
+                    {
+                        if(slot is {Object:0,Pid:71,Start:>0})
+                        {
+                            if(replies.Count!=1 || replies.Single().Data.Length!=slot.Count*2 ||
+                                slot.Start==1 && !replies.Single().Hex.StartsWith("0000",StringComparison.Ordinal))
+                                throw new InvalidDataException("对象表缺页、元素宽度异常或首项非设备对象。");
+                        }
+                        else if(slot is {Object:0,Pid:not 71})
+                        {
+                            ManagementInspection.Describe(replies,plan.First,0,slot.Pid==11?plan.Serial:"",
+                                plan.Review.ExpectedProduct,new());
+                        }
+                        else if(slot.Pid==1 && replies.Any(x=>x.Hex!="0003"))
+                            throw new InvalidDataException("应用类型证据不符。");
+                    }
                     evidence.AddRange(replies);
                     return replies;
                 }
@@ -157,7 +154,7 @@ public sealed partial class OnlineWorkspace
                             await Collect(ManagementCodec.Property(first,new(0,pid)));
                         var count=await Collect(ManagementCodec.Property(first,new(0,71,0)));
                         if(count.Count==0) break;
-                        int size=ManagementInspection.DirectorySize(count[0]);
+                        int size=ManagementInspection.DirectoryCount(count);
                         for(ushort i=1;i<=size;i+=5)
                             await Collect(ManagementCodec.Property(first,new(0,71,i,(byte)Math.Min(5,size-i+1))));
                         byte index=ManagementInspection.ApplicationObject(evidence,0,new());
@@ -178,6 +175,7 @@ public sealed partial class OnlineWorkspace
                     case SessionQuery.编程候选: await Collect(ManagementCodec.Programming()); break;
                 }
             }
+            if(plan.Loop) Boundary(true,ct);
             var outcome=AssessRead(plan,evidence,log);
             GuardRead(plan,ct);
             return Finish(outcome,"仅限本次观察，不能据此放行或结案。");
@@ -213,10 +211,15 @@ public sealed partial class OnlineWorkspace
             for(ushort n=plan.First;n<=plan.Last;n++)
                 report.AppendLine($"{Frame.Individual(n)} · {plan.Review.Registration(n&255)} · "+
                     (descriptors[n].FirstOrDefault() is {} dd?$"DD0 {dd.Word:X4}":$"{absent}，不推定离线"));
+            if(descriptors.Count<plan.Last-plan.First+1) report.AppendLine("范围记录不完整，缺失地址状态未知。");
             report.AppendLine($"有证据 {descriptors.Count}/{plan.Last-plan.First+1}，DD0 不能确认唯一身份。");
             return descriptors.Count==0?absent:已响应;
         }
-        if(records.Count==0) return absent;
+        if(records.Count==0)
+        {
+            report.AppendLine($"{absent} · 无匹配证据，无法判断是否空闲。");
+            return plan.Query is SessionQuery.改址前核对 or SessionQuery.改址后核对?状态未知:absent;
+        }
         if(plan.Query==SessionQuery.设备与应用)
         {
             ManagementInspection.Describe(records,plan.First,0,plan.Serial,plan.Review.ExpectedProduct,report);

@@ -103,6 +103,18 @@ public static class ManagementCodec
         return Parse(FrameDecoder.DecodeManagement(capture));
     }
 
+    internal static PropertySlot? RejectedProperty(Capture capture,ushort target,ushort recipient)
+    {
+        if(capture.Input.Format==RawFormat.TP1) return null;
+        var raw=capture.Input.Bytes.AsSpan(capture.LinkOffset,capture.LinkLength);
+        if(raw.Length<10 || raw[0]!=0x29 || raw.Length<=2+raw[1] || (raw[2+raw[1]]&0xd1)!=0x90) return null;
+        var f=FrameDecoder.DecodeManagement(capture);
+        if(f.Status!=ParseStatus.完整 || f.Source.Value!=target || f.Destination.Value!=recipient ||
+            f.AddressKind!=AddressKind.Individual ||
+            f.Apdu.AsSpan() is not [3,0xd6,var obj,var pid,var hi,var lo,..]) return null;
+        return new(obj,pid,(ushort)((hi&15)<<8|lo),(byte)(hi>>4));
+    }
+
     public static ManagementPdu Parse(ReadOnlySpan<byte> cemi)
     {
         CheckEnvelope(cemi);

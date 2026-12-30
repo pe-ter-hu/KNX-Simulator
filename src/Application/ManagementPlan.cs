@@ -117,14 +117,27 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
         return baseline;
     }
 
+    private (string Path,byte[] Bytes)? _observation;
+
+    private void VerifyObservation()
+    {
+        if(_observation is not {} copy || !File.Exists(copy.Path) ||
+            new FileInfo(copy.Path).Length!=copy.Bytes.Length ||
+            !File.ReadAllBytes(copy.Path).AsSpan().SequenceEqual(copy.Bytes))
+            throw new InvalidDataException("本次回读原始证据缺失或变化，保留未决。");
+    }
+
     public void Observe(OfflineLineImage image)
     {
         if(!plan.Wire || _record==null) throw new InvalidOperationException("无离线意图。");
         if(image.SerialResponses.Length>200000 || image.AdditionalResponses.Length>200000)
             throw new InvalidDataException("回读记录超限，保留原意图。");
-        Save(Prefix(_record)+"."+plan.Operation.ToString("N")+".after.json",
-            JsonSerializer.SerializeToUtf8Bytes(new {Version=1,_record.Operation,Attempt=plan.Operation,
-                _record.EvidenceHash,Created=DateTimeOffset.UtcNow,After=image}));
+        var path=Prefix(_record)+"."+plan.Operation.ToString("N")+".after.json";
+        var bytes=JsonSerializer.SerializeToUtf8Bytes(new {Version=1,_record.Operation,Attempt=plan.Operation,
+            _record.EvidenceHash,Created=DateTimeOffset.UtcNow,After=image});
+        Save(path,bytes);
+        _observation=(path,bytes);
+        VerifyObservation();
     }
 
     public void Open()
@@ -195,6 +208,7 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
     public void Archive(string outcome,string evidence)
     {
         Verify();
+        if(plan.Wire && outcome=="verified") VerifyObservation();
         string name = _path+"."+_record!.Operation.ToString("N")+"."+outcome;
         // 先保存证据，只有未决索引成功改名才表示结案。证据名不预告成功。
         string report=plan.Wire ? Prefix(_record)+".review" : name;
@@ -205,6 +219,7 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
             file.Flush(true);
         }
         if(plan.Wire) Verify();
+        if(plan.Wire && outcome=="verified") VerifyObservation();
         File.Move(_path,name);
         if(plan.Wire) _record=null;
     }

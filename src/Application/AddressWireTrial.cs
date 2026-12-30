@@ -160,6 +160,8 @@ public sealed partial class ManagementInspection
                 submitted=true;
                 Note("离线单次写入记录匹配 "+Convert.ToHexString(packet));
             }
+            // 已交付和只读恢复都须针对同一份未决意图。新回读独立留存，不能重用上次观察。
+            journal.Verify();
             var observation=after();
             journal.Observe(observation);
             Compare(observation,true);

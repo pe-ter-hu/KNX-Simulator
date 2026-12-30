@@ -44,6 +44,29 @@ internal static partial class Program
             layout();
             Check(vm.Status=="已响应" && vm.Report.Contains("DD0 0701") && live.Tx==0,"实窗被动 DD0");
             Snapshot(view,"M12-Session");
+            click(view,"ObserveButton");
+            foreach(var value in new[]{"0701","0702"})
+                provider.Stream.Deliver(Direction.RX,RawFormat.KnxNetIp,
+                    Convert.FromHexString("0610053000132900B060110111FE030340"+value),6,13);
+            await vm.Pending;
+            layout();
+            Check(vm.Status=="请求被拒绝" && vm.Report.Contains("03400701") && vm.Report.Contains("03400702") &&
+                ((System.Windows.Controls.TextBlock)view.FindName("ObservationDetail")).Text.Contains("冲突"),"实窗展示冲突及双份报文");
+            Snapshot(view,"M12-Conflict");
+            string file=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".txt");
+            try
+            {
+                vm.Pick=()=>file;
+                vm.Export.Execute(null);
+                Check(System.IO.File.ReadAllText(file)==vm.Report,"冲突报告");
+            }
+            finally { System.IO.File.Delete(file); }
+            click(view,"ObserveButton");
+            Check(vm.Detail=="" && vm.Report=="","重新预览不沿用冲突状态");
+            click(view,"StopObservation");
+            await vm.Pending;
+            Check(vm.Status=="用户取消" && live.Tx==0,"冲突后可人工重新预览和取消");
+            Console.WriteLine("通过  M12 WPF 冲突拒绝、双份证据、报告导出、重开观察及取消");
             Console.WriteLine("通过  M12 WPF 会话预览、拒绝、取消、DD0 观察及零发送");
         }
         finally { view.Close(); }

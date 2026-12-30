@@ -28,6 +28,7 @@ public sealed class SessionObservationViewModel : Bindable
     public string Local { get=>field; set { if(Set(ref field,value)) Reset(); } }="";
     public string End { get=>field; set { if(Set(ref field,value)) Reset(); } }="";
     public string Serial { get=>field; set { if(Set(ref field,value)) Reset(); } }="";
+    public string Detail { get=>field; private set=>Set(ref field,value); }="";
     public string Report { get=>field; private set=>Set(ref field,value); }="";
     public string Status { get=>field; private set=>Set(ref field,value); }="";
     public Func<string,bool> Confirm { get;set; }=_=>false;
@@ -60,6 +61,7 @@ public sealed class SessionObservationViewModel : Bindable
     {
         _revision++;
         _source?.Cancel();
+        Detail="";
         Report="";
         Status="等待预览 · 无自动操作";
         Export?.Refresh();
@@ -88,6 +90,8 @@ public sealed class SessionObservationViewModel : Bindable
             var result=await _live.ExecuteReadAsync(plan,confirmed,source.Token);
             if(revision!=_revision) return;
             Report=result.Evidence;
+            if(result.State is DiagnosticState.请求被拒绝 or DiagnosticState.通信异常)
+                Detail=result.Evidence.Split('\n',StringSplitOptions.RemoveEmptyEntries).LastOrDefault()??"";
             Status=_current()?result.State.ToString():"上下文变化，仅保留原会话记录。";
         }
         catch(Exception ex) { Status="未完成 · "+ex.Message; }
