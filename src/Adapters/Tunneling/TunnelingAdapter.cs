@@ -23,6 +23,7 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
     private byte _channel, _nextIn, _nextOut;
     private volatile bool _connected;
     private bool _received;
+    private byte[]? _previousIncoming;
     private string _failure = "";
     private LinkStream _stream = null!;
     private ProtocolLog _log = null!;
@@ -73,8 +74,10 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                 _channel = raw[6];
                 _connected = true;
                 ushort address = (ushort)(raw[18] << 8 | raw[19]);
-                return new($"隧道 {_control} / {_channel}",
-                    new(Yes, No, Yes, Yes, No, Yes, Yes, No, No, Yes, Yes, No),
+                string id=$"隧道 {_control} / {_channel}";
+                return new(id,
+                    new(Yes, No, Yes, Yes, No, Yes, Yes, No, No, Yes, Yes, No)
+                    { Management=ManagementProfile.Passive(id,address,"仅核实隧道及 CRD 地址，未核实终端服务。") },
                     $"{local.Choice.Label} · 链路通道 {_channel} · 数据端点 {_data} · 分配地址 {Frame.Individual(address)}");
             }
         }
@@ -158,12 +161,19 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
                         // 确认发送失败也要保留已收数据。投递只做捕获和 TryWrite，不等待解析或 UI。
                         if (!duplicate)
                         {
+                            _previousIncoming = raw;
                             _received = true;
                             _nextIn = unchecked((byte)(_nextIn + 1));
                             _stream.Deliver(Direction.RX, RawFormat.KnxNetIp, raw, 10, raw.Length - 10);
                         }
+                        else if (!raw.AsSpan().SequenceEqual(_previousIncoming))
+                        {
+                            // 保留传输层确认，但让当前观察失效，不把相同序号的相反内容当作安全重复。
+                            _log.Note(at,Direction.RX,"同隧道序号内容冲突，保留两份原始证据。",raw,true);
+                            _log.Note(at,Direction.RX,"同序号原始记录",_previousIncoming!);
+                        }
                         await ControlAsync(KnxIp.Ack, [4, _channel, sequence, 0], _data, token);
-                        if (duplicate) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
+                        if (duplicate && raw.AsSpan().SequenceEqual(_previousIncoming)) _log.Note(at, Direction.RX, "重复序号，已重确认。", raw);
                         continue;
                     }
                 }
@@ -243,5 +253,19 @@ public sealed class TunnelingAdapter(LinkOptions options, TunnelTiming? timing =
             }
         }
         finally { _udp.Dispose(); _broken.Dispose(); }
+    }
+
+    public sealed class ManagementFormat : IManagementFormat
+    {
+        public string Name=>"KNXnet/IP Tunneling";
+        public byte[] Wrap(ReadOnlySpan<byte> request,byte channel,byte sequence) =>
+            KnxIp.Packet(KnxIp.Tunnel,[4,channel,sequence,0,..new CemiManagementFormat().Wrap(request,channel,sequence)]);
+        public byte[] Unwrap(ReadOnlySpan<byte> packet,byte channel,byte sequence)
+        {
+            if(KnxIp.Service(packet)!=KnxIp.Tunnel || packet.Length<=10 || packet[6]!=4 ||
+                packet[7]!=channel || packet[8]!=sequence || packet[9]!=0)
+                throw new InvalidDataException("隧道服务、通道、顺序或状态无效。ACK 不是设备响应。");
+            return packet[10..].ToArray();
+        }
     }
 }

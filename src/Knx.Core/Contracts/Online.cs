@@ -38,12 +38,40 @@ public sealed class AuthorizedFrame
     private readonly LinkStream _owner;
     private readonly ImmutableArray<byte> _bytes;
     private int _used;
+    private readonly Func<ManagementRequest>? _claimFixture;
+    private readonly Func<ImmutableArray<byte>>? _readSample;
+
+    internal AuthorizedFrame(LinkStream owner,Func<ImmutableArray<byte>> readSample)
+        => (_owner,_bytes,_readSample)=(owner,[],readSample);
+
+    public ImmutableArray<byte> ClaimReadSample(LinkStream stream)
+    {
+        if(_readSample==null || !ReferenceEquals(stream,_owner) ||
+            stream.Session.Capabilities.Management?.Source!=ManagementSource.协议回环 ||
+            Interlocked.Exchange(ref _used,1)!=0)
+            throw new InvalidOperationException("回环管理读许可不可用。");
+        stream.Lifetime.ThrowIfCancellationRequested();
+        return _readSample();
+    }
+
+    internal AuthorizedFrame(LinkStream owner, Func<ManagementRequest> claim)
+        => (_owner, _bytes, _claimFixture) = (owner, [], claim);
+
+    // 只允许在模拟替身最终交付点领取一次，不能转换成真实接口可用的字节。
+    public ManagementRequest ClaimFixture(LinkStream stream)
+    {
+        if (_claimFixture == null || !ReferenceEquals(stream,_owner) ||
+            Interlocked.Exchange(ref _used,1) != 0)
+            throw new InvalidOperationException("模拟管理许可不可用。");
+        _owner.Lifetime.ThrowIfCancellationRequested();
+        return _claimFixture();
+    }
 
     internal AuthorizedFrame(LinkStream owner, ImmutableArray<byte> bytes) => (_owner, _bytes) = (owner, bytes);
 
     public ImmutableArray<byte> Claim(LinkStream stream)
     {
-        if (!ReferenceEquals(stream, _owner) || Interlocked.Exchange(ref _used, 1) != 0)
+        if (_readSample!=null || _claimFixture != null || !ReferenceEquals(stream, _owner) || Interlocked.Exchange(ref _used, 1) != 0)
             throw new InvalidOperationException("发送许可已过期或与当前会话不符。");
         _owner.Lifetime.ThrowIfCancellationRequested();
         return _bytes;

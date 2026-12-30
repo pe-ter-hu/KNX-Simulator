@@ -67,8 +67,13 @@ internal static partial class Program
         w.Record(MonitorKind.Group, true);
     }
 
-    private static async Task<int> Main()
+    private static async Task<int> Main(string[] args)
     {
+        if(args is ["--m12-f07"]) return await DirectoryTests()?0:1;
+        if(args is ["--m12-boundary"]) { await ProtocolBoundaryCases(); return 0; }
+        if(args is ["--m12-f05-f06"]) return await EvidenceOrderCases()?0:1;
+        if(args is ["--m12-session"]) { await SessionCases(); return 0; }
+        if(args is ["--m12-f03-f04"]) return AddressEvidenceCases() ? 0 : 1;
         (string, Func<Task>)[] tests =
         [
             ("cEMI 地址、偏移、服务、方向、异常头与截短", Frames),
@@ -104,6 +109,12 @@ internal static partial class Program
             catch (Exception error) { Console.Error.WriteLine($"失败  {name}\n{error}"); }
         }
         Console.WriteLine($"M3 本机回环及模拟测试 {passed}/{tests.Length}。未连接 KNX 硬件。");
+        ProtocolTests();
+        Check(AddressEvidenceCases(),"M12-F03、F04 同例复核");
+        await SessionCases();
+        Check(await EvidenceOrderCases(),"M12-F05、F06 及占用反证");
+        await ProtocolBoundaryCases();
+        Check(await DirectoryTests(),"M12-F07 对象表跨步及被动观察");
         return passed == tests.Length ? 0 : 1;
     }
 

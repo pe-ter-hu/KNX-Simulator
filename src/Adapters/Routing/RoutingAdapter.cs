@@ -129,4 +129,18 @@ public sealed class RoutingAdapter(LinkOptions options,
         finally { _socket.Dispose(); _sender?.Dispose(); }
         return ValueTask.CompletedTask;
     }
+
+    public sealed class ManagementFormat : IManagementFormat
+    {
+        public string Name=>"KNXnet/IP Routing · 仅指示";
+        public bool IndicationsOnly=>true;
+        public byte[] Wrap(ReadOnlySpan<byte> request,byte channel,byte sequence) =>
+            throw new NotSupportedException("路由无专用管理会话和可靠交付证据，禁止主动管理。");
+        public byte[] Unwrap(ReadOnlySpan<byte> packet,byte channel,byte sequence)
+        {
+            if(KnxIp.Service(packet)!=KnxIp.Route || packet.Length<=6 || packet[6]!=0x29)
+                throw new InvalidDataException("只接受 Routing Indication。");
+            return packet[6..].ToArray();
+        }
+    }
 }

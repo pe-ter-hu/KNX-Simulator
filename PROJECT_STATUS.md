@@ -1,4 +1,56 @@
 # 项目开发进度
+
+## 2026-12-30 · 13｜M12 第八轮定向修订完成，待 00（二）独立正式技术复审
+
+[原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · `feature/m12-device-diagnostics-addressing` · main `fb49a2994d401de990fc8669f6486f764286c9f2` · 第七轮交接 `4b7b8064a5362f55718fef1bd7b12d363d4d63fd` · [最终代码 f0c6e02ffeeddcc1b0e5261564b650a644958f82](https://github.com/pe-ter-hu/KNX-Simulator/commit/f0c6e02ffeeddcc1b0e5261564b650a644958f82)。未合并，main 仍以 M11 为验收基线。
+
+- 00 第七轮有条件认可。F01～F04、F05 原同键冲突和 F06 计数冲突保持关闭。本次针对 P0 F07，按元素持续核对 PID 71 反证、控制被动窗口收尾和最终版本发布。4 个应用层文件、1 个 WPF 界面文件及 4 个测试文件变动。[统一交接及回退](docs/m12/ACCEPTANCE.md)列出 13 份交接文档及实际影响。
+- [同一输入](docs/m12/COMPARISON.md)从 12/48 到 48/48。Debian 13 和 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/job/163123462188) 各 19 工程 Release 零警告、零错误，各 1329/1329。Windows 实窗导出和重开通过，[测试报告](TEST_REPORT.md)分列实窗、模拟及核心验证。S01 保留观察。
+- DIA-04、PROG-01 和 P1-05 部分实现。七类正式服务仍有[规范和软件缺口](docs/m12/BLOCKERS.md)。Windows 11 和 H01～H12 按决定后移，未执行实物操作。未启动 M13。
+- 唯一下一步由 00｜项目总控与开发进度（二）独立复核 F07、A04 及其他保护、M12-01～12 和 M13 依赖。冲突不得继续领取，结果与导出无成功版本，证据须可追溯。未最终验收或授权合并。
+
+## 2026-12-30 · 13｜M12 第七轮待 00 独立复审
+
+[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第六轮交接 9910cb6c5fa90a9fa252114460033874cc93f124 · 第七轮代码 79eab4c289c694d1cf2c7e3060956bc2bc39c12b。统一交接提交见原 PR 正文。
+
+F01～F04 保持关闭。F05 跨步骤冲突、F06 对象表计数以及地址占用反证已修订，待 00 裁定。17 份源码与测试、13 份文档。Debian 13 与 Windows Server 2025 各 19 工程零警告零错误，各 1281/1281。M12-S01 继续观察。详见[统一交接](docs/m12/ACCEPTANCE.md)、[测试报告](TEST_REPORT.md)及[七类服务差距](docs/m12/BLOCKERS.md)。
+
+DIA-04、PROG-01 部分实现。P1-05 保留方案 A 的保护，尚未完成真实管理服务。未申请最终验收、合并或启动 M13。实物验证按 00 专项安排留至 M23 后 07，须另行授权。
+
+## 2026-12-30 · 13｜M12 第六轮独立技术审查与阻塞裁定申请
+
+[原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第五轮交接 461da9445e8776a16a96780c38894e23cbca6e30 · 第六轮代码 f3d8524a5e56b2e1639b52344e53b29ff08623da。统一交接 SHA 见 PR 正文。
+
+00 第五轮定向复审已通过，F01～F04 关闭。新增会话只读观察、隔离字节回环、PID 71 发现与 M12-S01 时序记录。变更 22 份源码与测试、12 份文档，Routing 文件和持久化格式不变。双平台各 19 工程、0 警告、0 错误、1085/1085。Windows 实窗通过。
+
+[DIA-04、PROG-01 和 P1-05 的已实现部分](docs/m12/ACCEPTANCE.md)交 00 复核。[七类真实服务缺口](docs/m12/BLOCKERS.md)需先补证及开发，未开放真实主动管理。可停用回环并保留未决证据回退至第五轮。未批准验收或合并，不进入 M13、M7 或 08。
+
+## 2026-12-30 · 13｜M12 第五轮独立正式技术复审申请
+
+[原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 起点 b194701cd9a949c1f2a3324f3b0993d68135e568 · 最终代码 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3。统一交接 SHA 见 PR 正文。
+
+F03 修订接收序号跨阶段接续及回绕。F04 修订非目标设备关系和恢复证据。第四轮同例分别 13/30、14/42，本轮 30/30、42/42。两端各 19 工程 Release，0 警告、0 错误，各 1008/1008。原 M3-F02 实窗首次超时，同提交重跑通过，详见[测试记录](TEST_REPORT.md)。F01、F02 保持关闭。F03、F04 由 00 复审裁定。真实服务未启用，未合并、未最终验收，未启动后续模块。
+
+## 2026-12-29 · M12 通用管理报文，申请 00 第四轮独立正式技术复审
+
+[原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 本轮起点 5264cc4346f359bdffd5bbc835612c5d5340fc4e · 最终代码 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce。统一交接提交见 PR 正文。
+
+F01、F02 已由 00 关闭。A01～A08 上轮软件及模拟范围已认可。新增通用管理报文子集、接口封装、编号连接、离线工程核验和封闭样本地址事务。双平台各 19 工程零警告零错误，各 936/936，Windows WPF 实窗通过。DIA-04、PROG-01、P1-05 均有剩余差距。实物实时管理未实现且保持禁用。M23 后 M7 执行另行授权的实物清单。未验收、未合并，未启动后续模块。以下保留历次记录。
+
+## 2026-12-29 · M12-F02 已修订，待 00 第三轮独立技术复审
+
+[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · 开发基线 b4f09835904c416211e703bd7d0e260066608961 · 最终代码 3bb98f2190e1b42d248358d2d512310e9a413dc7。交接完整 SHA 见 PR 正文。main 仍为 fb49a2994d401de990fc8669f6486f764286c9f2。
+
+按 00 第二轮复审结论，M12-F01 已关闭。M12-F02 将首条应答决定结果改为逐请求收齐、一致性核对和跨步骤冲突保护。交付前拒绝，交付后保留未决，完全重复不增加写入。Debian 和 Windows 各 19 工程 Release 零警告零错误，原 728 加新增 49，各 777/777，Windows WPF 实窗通过。请 00 根据[对照与交接](docs/m12/ACCEPTANCE.md)和[测试报告](TEST_REPORT.md)独立复核。真实管理能力未开放，未合并、未最终验收，未启动 M13。以下为历次记录。
+
+## 2026-12-29 · 13｜M12 第二轮独立正式技术复审申请
+
+[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main 基线 fb49a2994d401de990fc8669f6486f764286c9f2。第一轮交接 aa0807ad02296aa8e20a5b2776777ce94135f3e4 后，00 在 ded268096dba7d27962c2d88c0bba0100f666b11 记录用户对 P1-05 方案 A 的批准。本轮最终代码 7824a2b160237caa7a6dd9671098a73ffb3abb8f。交接提交见 PR 正文。未合并，main 仍为 M11。
+
+同例跨时限模拟写入从 1 次降至 0 次。B 保留独立演练。A 在现有通信路径加入逐服务能力、管理许可、应答关联、事务互斥、意图和恢复保护。工程改址单独手工预览确认。详见[逐项范围与回退](docs/m12/ACCEPTANCE.md)、[测试证据](TEST_REPORT.md)、[P1-05 评估及审批](docs/m12/ASSESSMENT.md)。
+
+请 00 独立裁定 M12-F01 与 P1-05。DIA-04、PROG-01 仍有限制，实物管理禁用。逐接口协议、厂家及隔离实物验证待 00 在 M12 另行组织。未批准合并或最终验收，未启动 M13、M7 或 08。
+
 ## 2026-12-29 · M11 软件阶段正式结束
 
 00 验收记录 487d4ad，PR #14 合并至 [main ac6623a](https://github.com/pe-ter-hu/KNX-Simulator/commit/ac6623a67d1c88b10f3c9997344d6b72b267c7ef)，与验收树文件差异为零。Debian 独立构建及 [Windows 主线作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52412204951/job/162126781962) 均通过。Release 19 工程零警告零错误，双平台各 641/641，WPF 同窗验证通过。模拟输入与解析各 1000，发送、异常、丢弃均为零。Debian 另核公开产品 9/9、Test2 节点 18/18、来源关系 7/7，静态保留 1/7。
@@ -288,6 +340,8 @@ M2 已验收的离线框架已构建并执行自动化验证。Windows 11 目标
 
 | 日期 | 模块/阶段 | 已完成事项 | 修改文件 | 分支及对应提交 | 测试结果与证据 | 遗留问题/阻塞 | 下一步 |
 |---|---|---|---|---|---|---|---|
+| 2026-12-30 | 13 · M12 第五轮 | F03 序号与 F04 清单恢复 | [4 个代码及测试文件、11 份文档](docs/m12/ACCEPTANCE.md) | feature/m12-device-diagnostics-addressing · 3bca58eed9ce6f0aa6c51b392511555aa3fd03a3 · 本文提交交接 | [两端各 1008/1008，实窗重跑通过](TEST_REPORT.md) | 实物未执行，旧未决须人工处理，实窗偶发超时 | 00 独立技术复审 |
+| 2026-12-29 | 13 · M12 第四轮 | 管理报文、离线核验、封闭样本改址 | [24 个代码测试文件与 11 份文档](docs/m12/ACCEPTANCE.md) | feature/m12-device-diagnostics-addressing · 8209aa75e25e7a872eb26bd2ab165b07da5ed8ce · 本文所在提交交接 | [两端各 936/936 及实窗](TEST_REPORT.md) | [实时服务与规范缺项](docs/m12/PROTOCOL.md) | 00 独立技术复审 |
 | 2026-12-27 | 06 · M6-01～12 | ETS 只读、产品对象、工程切换、双页及历史 | [程序、解决方案、测试和 CI 共 28 个文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/6f94427d1e79318687f4dc595ba3c2d615dfabee...6a9373204fe9bb3b276b166437468f559f692c3d)，六份根文档及[M6 复核单](docs/m6/ACCEPTANCE.md) | feature/m6-ets-parser · [6a93732](https://github.com/pe-ter-hu/KNX-Simulator/commit/6a9373204fe9bb3b276b166437468f559f692c3d)，本文所在提交统一交接 | [双平台各 175/175、实窗、样本与 600 秒模拟](TEST_REPORT.md) | 格式覆盖、历史版本、实物和性能限制见[兼容清单](COMPATIBILITY.md) | 仅申请 00 首轮独立技术审查 |
 | 2026-12-23 | 项目管理（非软件开发） | 建立多对话分工及交接规则 | CHAT_WORKFLOW.md | main / 本次多文件文档提交（以 GitHub 提交历史为准） | 软件测试未执行；仅文档变更 | ChatGPT 项目聊天需用户建立；M1 未开始 | 启动 M1 边界确认 |
 | 2026-12-23 | 01 · M1-01～05 | 技术审查稿、两张静态图及 20 条样例 | docs/m1/ 与五份根文档 | `docs/m1-boundary-review` / [`a25200f`](https://github.com/pe-ter-hu/KNX-Simulator/commit/a25200f73603effaf246910fdd6f22ae6078d205)（方案提交，未合并） | [首稿资料核对](https://github.com/pe-ter-hu/KNX-Simulator/blob/e25c6012be02d978e82589dc8c3e1718337c9902/TEST_REPORT.md)，未执行软件测试 | 首轮有条件认可 | 修订 M1-F01 和 M1-F02 后复审 |

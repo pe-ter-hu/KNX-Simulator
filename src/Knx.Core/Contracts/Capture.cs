@@ -14,6 +14,7 @@ public sealed record Capabilities(
     Support ExclusiveRequired, Support RepeatInfo, Support LinkConfirmation, Support BusAck,
     Support ErrorInfo, Support GroupRead, Support GroupWrite, Support CanRestoreMode)
 {
+    public ManagementProfile? Management { get; init; }
     public static Capabilities ForSample(Mode mode) => mode switch
     {
         Mode.Link => new(Yes, No, Yes, Yes, No, Yes, Yes, No, No, No, No, No),

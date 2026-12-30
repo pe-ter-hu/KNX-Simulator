@@ -9,7 +9,7 @@ public sealed record CaptureLoss(string Stage, ulong First, ulong Last, DateTime
 public sealed class LinkStream
 {
     private readonly Lock _sync = new();
-    private readonly Channel<Capture> _queue;
+    private readonly Channel<LinkInput> _queue;
     private readonly List<CaptureLoss> _loss = [];
     private static readonly string Clock = $"本机/{Environment.ProcessId}";
     private ulong _sequence;
@@ -19,18 +19,19 @@ public sealed class LinkStream
     public Session Session { get; }
     public ProtocolLog Protocol { get; }
     public CancellationToken Lifetime { get; }
+    internal ulong LastSequence { get { lock (_sync) return _sequence; } }
     public int Rx => Volatile.Read(ref _rx);
     public int Tx => Volatile.Read(ref _tx);
     public long Dropped => Interlocked.Read(ref _dropped);
     public CaptureLoss[] Loss { get { lock (_sync) return _loss.ToArray(); } }
-    internal ChannelReader<Capture> Reader => _queue.Reader;
+    internal ChannelReader<LinkInput> Reader => _queue.Reader;
 
     internal LinkStream(LinkProfile profile, ProtocolLog log, Guid id, CancellationToken token, int capacity, Mode mode = Mode.Link)
     {
         Session = new(profile.Id, id, Origin.Online, mode, 1, profile.Capabilities) { Evidence = profile.Evidence };
         Lifetime = token;
         Protocol = log;
-        _queue = Channel.CreateBounded<Capture>(new BoundedChannelOptions(capacity)
+        _queue = Channel.CreateBounded<LinkInput>(new BoundedChannelOptions(capacity)
         {
             FullMode = BoundedChannelFullMode.Wait, AllowSynchronousContinuations = false
         });
@@ -59,7 +60,7 @@ public sealed class LinkStream
                 { LinkOffset = offset, LinkLength = length };
             if (direction == Direction.TX) _tx++;
             else _rx++;
-            if (_queue.Writer.TryWrite(capture)) return;
+            if (_queue.Writer.TryWrite(new(capture,null))) return;
             _dropped++;
             if (_loss.Count != 0 && _loss[^1].Last + 1 == number)
                 _loss[^1] = _loss[^1] with { Last = number };
@@ -68,6 +69,28 @@ public sealed class LinkStream
                 if (_loss.Count == 256) _loss.RemoveAt(0);
                 _loss.Add(new("在线入队", number, number, at.Time));
             }
+        }
+    }
+
+    // 与普通输入使用同一个有界队列，独立计损，不计入原始帧序号或收发统计。
+    private long _managementLoss;
+    private long _fixtureRevision;
+    internal long FixtureRevision { get { lock (_sync) return _fixtureRevision; } }
+    public long ManagementLoss => Interlocked.Read(ref _managementLoss);
+    public void DeliverFixture(ManagementReply reply) => EnqueueFixture(new(null,reply));
+
+    // 必须在该请求最后一条模拟应答之后调用。与应答同序入队、同样计损。
+    public void EndFixtureBatch(ManagementRequest request) => EnqueueFixture(new(null,null,request));
+
+    private void EnqueueFixture(LinkInput input)
+    {
+        lock (_sync)
+        {
+            if (Session.Capabilities.Management?.Source != ManagementSource.事务模拟 || Session.Mode != Mode.Link)
+                throw new InvalidOperationException("此会话不接收模拟管理应答。");
+            if (_closed || Lifetime.IsCancellationRequested) return;
+            ++_fixtureRevision;
+            if (!_queue.Writer.TryWrite(input)) Interlocked.Increment(ref _managementLoss);
         }
     }
 
