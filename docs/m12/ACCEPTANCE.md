@@ -1,3 +1,64 @@
+# M12 第八轮 · F07 定向修订与独立正式技术复审申请
+
+2026-12-30 · 13｜M12 设备诊断与地址 → 00｜项目总控与开发进度（二）
+
+[pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · `feature/m12-device-diagnostics-addressing` · [原 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) 保持 Draft。第七轮有条件认可。F01～F04 及 F05 原同键冲突、F06 计数冲突沿用 00 的关闭结论。**F07 为 P0，开发侧自测通过，待 00 独立裁定。** M12-S01 继续观察。未申请最终验收、合并、实物操作或 M13 启动。
+
+| 基线 | 完整提交 |
+|---|---|
+| main 验收基线 | [fb49a2994d401de990fc8669f6486f764286c9f2](https://github.com/pe-ter-hu/KNX-Simulator/commit/fb49a2994d401de990fc8669f6486f764286c9f2) |
+| 第七轮最终代码 | [79eab4c289c694d1cf2c7e3060956bc2bc39c12b](https://github.com/pe-ter-hu/KNX-Simulator/commit/79eab4c289c694d1cf2c7e3060956bc2bc39c12b) |
+| 第七轮交接及本轮开发基线 | [4b7b8064a5362f55718fef1bd7b12d363d4d63fd](https://github.com/pe-ter-hu/KNX-Simulator/commit/4b7b8064a5362f55718fef1bd7b12d363d4d63fd) |
+| 第八轮首次修订 | [0d7fe10b47b0b48659aaedfb0bd384b2202549a7](https://github.com/pe-ter-hu/KNX-Simulator/commit/0d7fe10b47b0b48659aaedfb0bd384b2202549a7) |
+| 第八轮最终代码 | [f0c6e02ffeeddcc1b0e5261564b650a644958f82](https://github.com/pe-ter-hu/KNX-Simulator/commit/f0c6e02ffeeddcc1b0e5261564b650a644958f82) |
+| 第八轮统一交接 | 新增本节的文档提交，完整 SHA 登记在 [PR #15 正文](https://github.com/pe-ter-hu/KNX-Simulator/pull/15)，父提交为上述最终代码 |
+
+## 缺陷与结果
+
+第七轮按属性起始位置关联历史。步骤 7 已采信起始项 1 的三项对象表，后续步骤收到从 2 或 3 开始的反证，旧键不相同，分页保护也已结束。四组均走完第 9 步、误报 20（1.4），漏记冲突原文。第八轮以事务内每一项的首次类型、步骤及报文序号作比较依据。计数、页范围、请求资格和内容一致性分开检查。汇总先暂存，最终排空及上下文校验通过才输出版本。
+
+| 00 指定输入 | 第七轮实际领取 | 第八轮实际领取 | 本轮结果 |
+|---|---:|---:|---|
+| 第 7 步正常页后覆盖第 2 或 3 项 | 7、7 | 7、7 | 拒绝。补齐原先缺少的冲突位置和步骤 |
+| 第 8 步应用类型后覆盖第 2 或 3 项 | 9、9 | 8、8 | 拒绝。没有领取版本请求 |
+| 第 9 步应用版本后覆盖第 2 或 3 项 | 9、9 | 9、9 | 拒绝。版本帧原文可追溯，未发布成功版本 |
+
+六组均保留双原文、冲突项与两次步骤。另修订两处边界。被动观察到期至结束期间，原窗口内的反证继续有效，按已确认的实际表长核对尾部输入。离线编号记录在工程或固定产品引用失效时不再保留已匹配版本。详见[协议说明](PROTOCOL.md)和[逐例原文及前后结果](COMPARISON.md)。
+
+## 复审顺序与证据
+
+1. 在同一测试输入下核对 48 组，第七轮 12/48，第八轮 48/48。尤其检查 35～38 的领取前排空、切换与汇总，45～48 的上下文失效和被动窗口截止。手工定向入口为 `dotnet run --project tests/M3.Tests -c Release -- --m12-f07`。
+2. [完整回归](../../TEST_REPORT.md)包括原 1281 组和新增 48 组。Debian 13 与 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/job/163123462188) 分别为 19 工程，0 警告、0 错误，各 1329/1329。原 99 行及新增 48 行分别跨平台比对。定向复现、公开样本、实窗、独立核心检查均另列，不重复计数。
+3. [实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/artifacts/18223156175) 内的 `M12-F07.png` 显示第 3 项的两份报文及拒绝原因。核对导出内容、重新预览清空及取消。保留 S01 原 5 秒条件和采样。
+4. 按[方案 A](ASSESSMENT.md)逐项核对 A01～A08，重点为 A04。结合[对标表](../../ETS5_PARITY.md)和[七类阻塞](BLOCKERS.md)区分软件实现、规范不足及[实物待验](HARDWARE.md)。
+
+## M12-01～M12-12 的本轮影响
+
+| 项目 | 已实现及保护 | 未完成或限制 |
+|---|---|---|
+| M12-01 入口 | 设备观察、拒绝原因、预览和取消 | 实窗输入来自替身，Windows 11 待验证 |
+| M12-02 服务能力 | 未核实接口拒绝主动管理，无新增授权 | 正式协商和真实逐服务许可 |
+| M12-03 单址 | 过滤来源、会话和收件人。区分局部应答、无应答和错误 | 无真实主动探测及在线证明 |
+| M12-04 范围 | 保持串行和互斥，输入丢失、过载终止 | 无真实线路扫描及收齐证明 |
+| M12-05 设备与应用 | 对象表计数、逐项反证和类型核对覆盖到汇总，冲突无版本 | 授权会话、旧设备和完整型号映射受阻 |
+| M12-06 编程识别 | 保持多候选、跨址和身份矛盾拒绝 | 现场唯一性仍未知 |
+| M12-07 占址 | 7 组保护，异目的响应可否定空闲，静默不放行 | 不推断实际空闲或写权限 |
+| M12-08 工程匹配 | 先核快照及固定引用，上下文变化不发布版本 | 无现场权威映射或自动绑定 |
+| M12-09 预览 | 保持 60 秒、一次性及最终领取保护 | 无实物写许可 |
+| M12-10 提交 | 保持隔离单次演算、离线记录和回读核验 | 未实现真实写入与生效验证 |
+| M12-11 恢复 | 原始意图和回读复查，记录损坏保留未决 | 未实现实物断电恢复 |
+| M12-12 证据 | 保留原始报文、冲突项、步骤和拒绝原因。导出及重开受控 | 只证明观察窗口和输入记录，不能替代现场证据 |
+
+## 修改、依赖与回退
+
+[代码差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/4b7b8064a5362f55718fef1bd7b12d363d4d63fd...f0c6e02ffeeddcc1b0e5261564b650a644958f82)共 9 个文件。应用层 `ReadEvidence.cs`、`ObjectDirectory.cs`、`SessionRead.cs`、`ManagementInspection.cs` 负责元素历史、表长、排空及结果发布。桌面 `SessionObservationWindow.xaml` 仅给原有报告和导出控件命名。测试涉及 M2.Windows 的 `ObservationWindowTests.cs` 和 M3.Tests 的 `EvidenceOrderCases.cs`、`DirectoryTests.cs`、`Program.cs`。交接只更新根目录 README、PROJECT_STATUS、CHANGELOG、TEST_REPORT、COMPATIBILITY、ETS5_PARITY、LONG_TERM_COMPATIBILITY 及 docs/m12 下 ACCEPTANCE、COMPARISON、PROTOCOL、ASSESSMENT、BLOCKERS、HARDWARE 共 13 份文档。
+
+本轮未新增项目依赖，未改 M9 来源、M10 产品库、M11 v3 格式或正式工程。DIA-04、PROG-01、P1-05 保持部分实现。M13 仍依赖逐服务许可、身份与应用兼容、传输和恢复依据及独立核验。真实管理、写入和下载仍未开放。S01 历史超时根因未定，过载和迟到矛盾可能要求重新预览。
+
+若需回退，先停止观察、关闭模拟并结束会话，保全未决索引、前置清单、回读原件及报告。用第七轮交接作代码比对基线，隔离存在 F07 风险的功能，禁止凭旧结果放行。必要时仅使用 main 已验收的 M11 范围。不得回滚工程数据、删除未决、自动重发或反写。唯一下一步由 00（二）独立复审。
+
+---
+
 # M12 第七轮 · F05、F06 与管理协议定向复审申请
 
 2026-12-30 · 13 → 00 · [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · `feature/m12-device-diagnostics-addressing`。F01～F04 保持关闭。F05、F06 已完成开发侧修订与自测，请 00 独立复审。V2.6 仍属规划，未最终验收、合并或发布。

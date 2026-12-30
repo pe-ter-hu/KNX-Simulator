@@ -1,5 +1,14 @@
 # 项目开发进度
 
+## 2026-12-30 · 13｜M12 第八轮定向修订完成，待 00（二）独立正式技术复审
+
+[原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · `feature/m12-device-diagnostics-addressing` · main `fb49a2994d401de990fc8669f6486f764286c9f2` · 第七轮交接 `4b7b8064a5362f55718fef1bd7b12d363d4d63fd` · [最终代码 f0c6e02ffeeddcc1b0e5261564b650a644958f82](https://github.com/pe-ter-hu/KNX-Simulator/commit/f0c6e02ffeeddcc1b0e5261564b650a644958f82)。未合并，main 仍以 M11 为验收基线。
+
+- 00 第七轮有条件认可。F01～F04、F05 原同键冲突和 F06 计数冲突保持关闭。本次针对 P0 F07，按元素持续核对 PID 71 反证、控制被动窗口收尾和最终版本发布。4 个应用层文件、1 个 WPF 界面文件及 4 个测试文件变动。[统一交接及回退](docs/m12/ACCEPTANCE.md)列出 13 份交接文档及实际影响。
+- [同一输入](docs/m12/COMPARISON.md)从 12/48 到 48/48。Debian 13 和 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52708134128/job/163123462188) 各 19 工程 Release 零警告、零错误，各 1329/1329。Windows 实窗导出和重开通过，[测试报告](TEST_REPORT.md)分列实窗、模拟及核心验证。S01 保留观察。
+- DIA-04、PROG-01 和 P1-05 部分实现。七类正式服务仍有[规范和软件缺口](docs/m12/BLOCKERS.md)。Windows 11 和 H01～H12 按决定后移，未执行实物操作。未启动 M13。
+- 唯一下一步由 00｜项目总控与开发进度（二）独立复核 F07、A04 及其他保护、M12-01～12 和 M13 依赖。冲突不得继续领取，结果与导出无成功版本，证据须可追溯。未最终验收或授权合并。
+
 ## 2026-12-30 · 13｜M12 第七轮待 00 独立复审
 
 [草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第六轮交接 9910cb6c5fa90a9fa252114460033874cc93f124 · 第七轮代码 79eab4c289c694d1cf2c7e3060956bc2bc39c12b。统一交接提交见原 PR 正文。
