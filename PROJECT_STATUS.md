@@ -1,5 +1,13 @@
 # 项目开发进度
 
+## 2026-12-30 · 13｜M12 第七轮待 00 独立复审
+
+[草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第六轮交接 9910cb6c5fa90a9fa252114460033874cc93f124 · 第七轮代码 79eab4c289c694d1cf2c7e3060956bc2bc39c12b。统一交接提交见原 PR 正文。
+
+F01～F04 保持关闭。F05 跨步骤冲突、F06 对象表计数以及地址占用反证已修订，待 00 裁定。17 份源码与测试、13 份文档。Debian 13 与 Windows Server 2025 各 19 工程零警告零错误，各 1281/1281。M12-S01 继续观察。详见[统一交接](docs/m12/ACCEPTANCE.md)、[测试报告](TEST_REPORT.md)及[七类服务差距](docs/m12/BLOCKERS.md)。
+
+DIA-04、PROG-01 部分实现。P1-05 保留方案 A 的保护，尚未完成真实管理服务。未申请最终验收、合并或启动 M13。实物验证按 00 专项安排留至 M23 后 07，须另行授权。
+
 ## 2026-12-30 · 13｜M12 第六轮独立技术审查与阻塞裁定申请
 
 [原草稿 PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) · feature/m12-device-diagnostics-addressing · main fb49a2994d401de990fc8669f6486f764286c9f2 · 第五轮交接 461da9445e8776a16a96780c38894e23cbca6e30 · 第六轮代码 f3d8524a5e56b2e1639b52344e53b29ff08623da。统一交接 SHA 见 PR 正文。

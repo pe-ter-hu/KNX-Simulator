@@ -1,5 +1,27 @@
 # M12 管理报文实现与符合性核查
 
+## 第七轮增量 · 2026-12-30
+
+[同例表](COMPARISON.md) · [边界测试](../../tests/M3.Tests/ProtocolBoundaryCases.cs) · [软件阻塞与证据等级](BLOCKERS.md)。后文第六轮矩阵保留作基线。
+
+### 事务和对象表
+
+[ReadEvidence](../../src/Application/ReadEvidence.cs)按执行实例、服务、源、对象、PID 和起始位置关联，广播候选将来源放入比较值。计数与内容共同比较。先过滤会话、方向、时间和完整性。改址占用反证先于接收者筛选。合法的断开、否认、确认、描述、属性、编程或序列响应可否定另一地址空闲。发给第三方的数据不能作肯定答复。
+
+[SessionRead](../../src/Application/SessionRead.cs)的回环每步 100 ms，旁观窗口 3 秒，每步保护 5 秒。这些均为软件设置。每窗口至多 512 条输入，事务最多记录 2048 条证据，交界连续变化在 8 次尝试后拒绝。结束后的数据不追溯到已结束事务。当前窗口重复编程应答仍按无法确认唯一性处理。跨步相同数据不重复推进，迟到矛盾使本次结果失效。丢失、过载和协议错误不产生肯定结果。
+
+[对象表](../../src/Application/ObjectDirectory.cs)要求对象 0、PID 71、起始 0、数量 1、双字节值 1～64。无计数不分页。计数冲突、越界、拒绝或目标属性结构错误均停止。隔离回环每次最多 5 项，每项 2 字节，首项必须是设备对象。缺页、错位、部分错叠或跨步相反证据不能推进。自动路径仅在唯一应用对象及独立 PID 1 类型 3 证据后查询 PID 13。固定产品不符先拒绝再退出，不输出已匹配版本。64 是本软件资源上限。
+
+### 传输、介质及接口
+
+- [编号连接](../../src/Knx.Core/ManagementConnection.cs)可注入单调时钟和确认、响应、空闲预算。测试使用 10、30、50 ms 区分截止点。无预算的旧离线调用不推定线路时限。应答先到仍须确认，反之亦然。取消、匹配否认和超时停止，无业务重传。与 [XKNX](https://github.com/XKNX/xknx/blob/7bf0afbb39ca4bc40e854231de5bb400d5a57637/xknx/management/management.py)及 [thelsing](https://github.com/thelsing/knx/blob/980c047ad7fc5e27bf2fae95e48acde5d5e0b4fd/src/knx/transport_layer.cpp)的时序处理作行为对照，未移用其时限。
+- [介质记录](../../src/Knx.Core/ManagementEnvelope.cs)对照 [Calimero 附加信息](https://github.com/calimero-project/calimero-core/blob/56f73fd78bd1aa30bd52dab5cc4705cce57f5d66/src/io/calimero/cemi/AdditionalInfo.java)。类型 1 长 2、类型 2 长 8 分别提示 PL、RF。缺失不推断 TP，矛盾标记无法核实。系统广播标志不作普通目标。03DD 保留序列后的两字节原值，0000、1101、1102、FFFF 都不替代源地址或六字节序列。
+- [USB 离线工具](../../src/Adapters/Usb/OfflineUsbTransfer.cs)对照 [Calimero USB 的报告布局](https://github.com/calimero-project/calimero-usb/blob/967dbdcbaa680c25a73f1e6d95923b60f82fe164/src/main/java/io/calimero/usb/provider/javax/HidReport.java)与 [thelsing USB](https://github.com/thelsing/knx/blob/980c047ad7fc5e27bf2fae95e48acde5d5e0b4fd/src/knx/usb_tunnel_interface.cpp)。本工具拆分每份 64 字节，首份容纳 52，续份最多 61，最多 5 份共 296 字节。独立接收允许单份 53。首份采用本段长度。显式 Finish 才提交，缺段、错序、重复及取消拒绝。支持格式、激活格式、总线状态和通信模式四步只核验记录，不打开设备或取得管理许可。
+- [隧道](../../src/Adapters/Tunneling/TunnelingAdapter.cs)对相邻重复序号比较完整原文。相同仅重确认，内容变化保留两份协议记录并计错，不重复投递。0421、编号确认、应用应答和写入结果独立。Routing 无变更。
+- [离线恢复](../../src/Application/ManagementPlan.cs)读取新证据前验证原意图，保存后及生成验证报告前后逐字复核本次回读。验证失败不移动未决索引。测试覆盖归档前删除和损坏，不声称防止所有并发文件替换或证明设备已写入。
+
+## 第六轮基线
+
 2026-12-30 · 第六轮补充被动观察和对象表发现 · [阻塞评估](BLOCKERS.md) · [核验入口](../../README.md) · [试验与差距](ACCEPTANCE.md) · [实物清单](HARDWARE.md)
 
 ## 核查依据和证据等级
