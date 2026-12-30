@@ -110,7 +110,7 @@ public sealed partial class OnlineWorkspace
                     lock(_dispatch)
                     {
                         Drain(plan.Link);
-                        _readWindow=plan.Loop?new(plan.Link,0,TimeSpan.Zero):null;
+                        _readWindow=new(plan.Link,0,TimeSpan.Zero);
                     }
                     GuardRead(plan,stage.Token);
                     var replies=history.Decode(window,request,step);
@@ -155,6 +155,7 @@ public sealed partial class OnlineWorkspace
                         var count=await Collect(ManagementCodec.Property(first,new(0,71,0)));
                         if(count.Count==0) break;
                         int size=ManagementInspection.DirectoryCount(count);
+                        history.BeginPages(size);
                         for(ushort i=1;i<=size;i+=5)
                             await Collect(ManagementCodec.Property(first,new(0,71,i,(byte)Math.Min(5,size-i+1))));
                         byte index=ManagementInspection.ApplicationObject(evidence,0,new());
@@ -175,9 +176,12 @@ public sealed partial class OnlineWorkspace
                     case SessionQuery.编程候选: await Collect(ManagementCodec.Programming()); break;
                 }
             }
-            if(plan.Loop) Boundary(true,ct);
-            var outcome=AssessRead(plan,evidence,log);
+            // 汇总仍在事务内。只有核对上下文、排空反证并关闭窗口后才能公布版本。
+            var summary=new StringBuilder();
+            var outcome=AssessRead(plan,evidence,summary);
             GuardRead(plan,ct);
+            Boundary(true,ct);
+            log.Append(summary);
             return Finish(outcome,"仅限本次观察，不能据此放行或结案。");
         }
         catch(Exception error)

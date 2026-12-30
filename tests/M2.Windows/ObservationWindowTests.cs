@@ -68,6 +68,55 @@ internal static partial class Program
             Check(vm.Status=="用户取消" && live.Tx==0,"冲突后可人工重新预览和取消");
             Console.WriteLine("通过  M12 WPF 冲突拒绝、双份证据、报告导出、重开观察及取消");
             Console.WriteLine("通过  M12 WPF 会话预览、拒绝、取消、DD0 观察及零发送");
+
+            const string page="2900B060110111FE0B03D600473001000000010003",
+                late="2900B060110111FE0703D6004710030004";
+            var report=(System.Windows.Controls.TextBox)view.FindName("ObservationReport");
+            var detail=(System.Windows.Controls.TextBlock)view.FindName("ObservationDetail");
+            var export=(System.Windows.Controls.Button)view.FindName("ObservationExport");
+            vm.Query=SessionQuery.设备与应用;
+            layout();
+            void Respond(string raw)
+            {
+                int length=raw.Length/2;
+                provider.Stream!.Deliver(Direction.RX,RawFormat.KnxNetIp,
+                    Convert.FromHexString($"06100530{length+6:X4}"+raw),6,length);
+            }
+            foreach(bool conflict in new[]{false,true})
+            {
+                click(view,"ObserveButton");
+                Check(report.Text=="" && detail.Text=="" && !export.IsEnabled,"观察时清除历史且禁用导出");
+                Respond("2900B060110111FE0703D6004710000003");
+                Respond(page);
+                Respond("2900B060110111FE0703D6020110010003");
+                Respond("2900B060110111FE0A03D6020D1001AABB000114");
+                if(conflict) Respond(late);
+                await vm.Pending;
+                layout();
+                if(!conflict) Check(vm.Status=="已响应" && report.Text.Contains("版本 20（1.4）"),"正常应用版本实窗对照");
+            }
+            Check(vm.Status=="请求被拒绝" && detail.Text.Contains("PID 71 第 3 项冲突") &&
+                report.Text.Contains(page) && report.Text.Contains(late) && !report.Text.Contains("版本 20") &&
+                !report.Text.Contains("应用厂家 "), "反证覆盖旧版本，展示冲突位置与原文");
+            report.ScrollToEnd();
+            layout();
+            Snapshot(view,"M12-F07");
+            try
+            {
+                click(view,"ObservationExport");
+                string saved=System.IO.File.ReadAllText(file);
+                Check(saved==vm.Report && saved.Contains(page) && saved.Contains(late) &&
+                    saved.Contains("请求被拒绝") && !saved.Contains("版本 20"),"F07 导出仅含拒绝证据");
+            }
+            finally { System.IO.File.Delete(file); }
+            click(view,"ObserveButton");
+            Check(report.Text=="" && detail.Text=="" && !export.IsEnabled,"F07 重开不可导出旧证据");
+            click(view,"StopObservation");
+            await vm.Pending;
+            layout();
+            Check(vm.Status=="用户取消" && !report.Text.Contains("版本 20") && !report.Text.Contains(late)
+                && live.Tx==0,"F07 取消隔离和零业务发送");
+            Console.WriteLine("通过  M12-F07 WPF 正常版本、重叠冲突、双报文、导出、重新预览和取消");
         }
         finally { view.Close(); }
     }

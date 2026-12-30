@@ -14,6 +14,10 @@ public sealed partial class OnlineWorkspace
         private readonly record struct Key(ManagementCode Code,ushort Source,byte Object,byte Pid,ushort Start);
         private readonly Dictionary<Key,(int Step,string Value)> _seen=[];
         private readonly long _start=Stopwatch.GetTimestamp();
+        // 被动记录可先见页再见计数，汇总时仍要按实际计数逐项复核。
+        private ManagementInspection.DirectoryEvidence? _directory=
+            !plan.Loop && plan.Query==SessionQuery.设备与应用 ? new(64) : null;
+        public void BeginPages(int size)=>_directory=new(size);
         private int _logged;
         private static Key Identity(ManagementPdu p)
         {
@@ -56,13 +60,14 @@ public sealed partial class OnlineWorkspace
         {
             if(window.Overflow) throw new IOException("观察窗口超过 512 条，证据不完整。");
             var answers=new List<ManagementPdu>();
+            List<(ManagementPdu Page,ulong Sequence)>? unexpected=null;
             int ignored=0;
             long now=Stopwatch.GetTimestamp();
             foreach(var c in window.Inputs)
             {
                 if(c.T0<_start || c.T0>now || !ReferenceEquals(c.Session,plan.Link.Session)) continue;
                 bool eligible=!historyOnly && window.InTime(c);
-                if(!plan.Loop && !eligible) continue;
+                if(!plan.Loop && !eligible && !historyOnly) continue;
                 ManagementPdu p;
                 try { p=ManagementCodec.ParseReceived(c); }
                 catch(InvalidDataException)
@@ -71,7 +76,7 @@ public sealed partial class OnlineWorkspace
                     if(ManagementCodec.RejectedProperty(c,plan.First,plan.Local) is {} slot &&
                         (eligible && request?.Property is {} asked && asked.Object==slot.Object && asked.Pid==slot.Pid ||
                         _seen.ContainsKey(new(属性响应,plan.First,slot.Object,slot.Pid,slot.Start)) ||
-                        !plan.Loop && plan.Query==SessionQuery.设备与应用 && slot is {Object:0,Pid:71}))
+                        _directory!=null && slot is {Object:0,Pid:71}))
                     {
                         Trace(c,step,"属性结构异常");
                         throw new InvalidDataException("目标属性头或元素长度异常。");
@@ -89,6 +94,18 @@ public sealed partial class OnlineWorkspace
                     throw new InvalidDataException($"{Frame.Individual(p.Source)} 存在响应，禁止继续。");
                 }
                 if(p.Sequence!=null || p.Destination!=0 && p.Destination!=plan.Local) continue;
+                // 起始位置不是页的唯一标识。精确命中的请求才可采信，其他页只检查重叠。
+                if(_directory!=null && p.Source==plan.First && p.Code==属性响应 &&
+                    p.Property is {Object:0,Pid:71,Start:>0} page)
+                {
+                    bool accept=eligible && (!plan.Loop || request?.Property==page);
+                    Trace(c,step,$"PID 71 起始 {page.Start} 数量 {page.Count} · "+(accept?"核对":"仅作反证"));
+                    bool unseen=_directory.CheckPage(p,step,c.Sequence,accept);
+                    if(accept && unseen) answers.Add(p);
+                    else if(unseen && eligible && request?.Property is {Object:0,Pid:71,Start:>0})
+                        (unexpected??=[]).Add((p,c.Sequence));
+                    continue;
+                }
                 var key=Identity(p);
                 var value=$"{p.Source:X4}/{p.Property?.Count}/{p.Hex}";
                 bool current=eligible && Relevant(p,request);
@@ -100,16 +117,7 @@ public sealed partial class OnlineWorkspace
                         throw new InvalidDataException("同一窗口多个编程应答，不能确认唯一设备。");
                     continue;
                 }
-                if(!current)
-                {
-                    if(eligible && request?.Property is {Object:0,Pid:71,Start:>0} &&
-                        p.Source==plan.First && p.Property is {Object:0,Pid:71})
-                    {
-                        Trace(c,step,"未请求的对象表分段");
-                        throw new InvalidDataException("对象表分页错位或重叠。");
-                    }
-                    continue;
-                }
+                if(!current) continue;
                 Trace(c,step,$"{p.Code} {Frame.Individual(p.Source)}");
                 if(p.Property is {Count:0}) throw new InvalidDataException("属性拒绝或不可读取，权限未知。");
                 if(request?.Property is {} expected && p.Property!=expected)
@@ -124,6 +132,12 @@ public sealed partial class OnlineWorkspace
                 }
                 _seen.Add(key,(step,value));
                 answers.Add(p);
+            }
+            // 短页可能比本步的正式页先到。保留两份原文和精确冲突位置，绝不借短页补缺。
+            if(unexpected!=null)
+            {
+                foreach(var (page,sequence) in unexpected) _directory!.CheckPage(page,step,sequence,false);
+                throw new InvalidDataException("对象表分页错位或含未请求元素。");
             }
             if(ignored!=0) log.AppendLine($"另有 {ignored} 条无效或不支持的指示，不能据此确认完整性。");
             return answers;

@@ -21,29 +21,54 @@ public sealed partial class ManagementInspection
         return values.Single();
     }
 
-    internal static byte ApplicationObject(IEnumerable<ManagementPdu> records,byte requested,StringBuilder report)
+    // 每个元素只记首次采信位置。回环的非请求页只能比较，不能填补空位。
+    internal sealed class DirectoryEvidence(int size)
     {
-        var entries=records.Where(p=>p.Code==ManagementCode.属性响应 && p.Property is {Object:0,Pid:71}).ToArray();
-        if(entries.Length==0) return requested;
-        int size=DirectoryCount(entries.Where(p=>p.Property!.Value.Start==0));
-        ushort?[] types=new ushort?[size];
-        foreach(var p in entries)
+        private readonly (ushort Type,int Step,ulong Sequence)?[] _items=new (ushort,int,ulong)?[size];
+
+        // 返回本页是否含有尚未采信的元素。相同的重叠值不改变首次证据。
+        public bool CheckPage(ManagementPdu p,int step,ulong sequence,bool accept)
         {
             var slot=p.Property!.Value;
-            if(slot.Start==0) continue;
-            Require(slot.Count>0 && slot.Start-1+slot.Count<=types.Length && p.Data.Length==2*slot.Count,
-                "对象表页拒绝、范围或类型宽度不符。");
+            Require(slot.Start>0 && slot.Count>0 && p.Data.Length==2*slot.Count,
+                $"步骤 {step} 的 PID 71 第 {slot.Start} 项被拒绝或元素宽度不符。");
+            bool added=false;
             for(int i=0;i<slot.Count;i++)
             {
-                int index=slot.Start-1+i;
+                int position=slot.Start+i;
+                Require(position<=_items.Length,$"步骤 {step} 的 PID 71 第 {position} 项越界。");
                 ushort type=BinaryPrimitives.ReadUInt16BigEndian(p.Data.AsSpan(i*2,2));
-                Require(types[index]==null || types[index]==type,"对象表重叠元素冲突。");
-                types[index]=type;
+                if(_items[position-1] is {} first)
+                {
+                    if(first.Type!=type)
+                        throw new InvalidDataException($"PID 71 第 {position} 项冲突，首次步骤 {first.Step} "+
+                            $"#{first.Sequence} 为 {first.Type:X4}，反证步骤 {step} #{sequence} 为 {type:X4}。");
+                    continue;
+                }
+                added=true;
+                if(accept) _items[position-1]=(type,step,sequence);
             }
+            return added;
         }
-        Require(types[0]==0 && !types.Contains(null),"对象表缺页或设备对象不符。");
-        var apps=Enumerable.Range(0,types.Length).Where(i=>types[i]==3).ToArray();
-        report.AppendLine($"对象表 {types.Length} 项 · 应用对象索引 [{string.Join(", ",apps)}]");
+
+        public int[] Applications()
+        {
+            Require(_items[0]?.Type==0 && !_items.Contains(null),"对象表缺页或设备对象不符。");
+            return Enumerable.Range(0,_items.Length).Where(i=>_items[i]?.Type==3).ToArray();
+        }
+    }
+
+    internal static byte ApplicationObject(IEnumerable<ManagementPdu> records,byte requested,StringBuilder report)
+    {
+        var entries=records.Select((p,i)=>(Pdu:p,Step:i+1))
+            .Where(x=>x.Pdu.Code==ManagementCode.属性响应 && x.Pdu.Property is {Object:0,Pid:71}).ToArray();
+        if(entries.Length==0) return requested;
+        int size=DirectoryCount(entries.Select(x=>x.Pdu).Where(p=>p.Property!.Value.Start==0));
+        var directory=new DirectoryEvidence(size);
+        foreach(var (p,step) in entries)
+            if(p.Property!.Value.Start!=0) directory.CheckPage(p,step,(ulong)step,true);
+        var apps=directory.Applications();
+        report.AppendLine($"对象表 {size} 项 · 应用对象索引 [{string.Join(", ",apps)}]");
         if(requested!=0)
         {
             Require(apps.Contains(requested),"指定索引与对象表不符。");

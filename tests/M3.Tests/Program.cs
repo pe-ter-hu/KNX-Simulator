@@ -69,6 +69,7 @@ internal static partial class Program
 
     private static async Task<int> Main(string[] args)
     {
+        if(args is ["--m12-f07"]) return await DirectoryTests()?0:1;
         if(args is ["--m12-boundary"]) { await ProtocolBoundaryCases(); return 0; }
         if(args is ["--m12-f05-f06"]) return await EvidenceOrderCases()?0:1;
         if(args is ["--m12-session"]) { await SessionCases(); return 0; }
@@ -113,6 +114,7 @@ internal static partial class Program
         await SessionCases();
         Check(await EvidenceOrderCases(),"M12-F05、F06 及占用反证");
         await ProtocolBoundaryCases();
+        Check(await DirectoryTests(),"M12-F07 对象表跨步及被动观察");
         return passed == tests.Length ? 0 : 1;
     }
 

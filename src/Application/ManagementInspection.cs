@@ -59,6 +59,14 @@ public sealed partial class ManagementInspection
             if(serial.Length!=0 || input.Task is InspectionTask.序列号定位 or InspectionTask.改址记录复核)
                 ManagementCodec.CheckSerial(serial);
             string expected=Convert.ToHexString(serial);
+            void ReportDevice(List<ManagementPdu> responses)
+            {
+                var summary=new StringBuilder();
+                Describe(responses,old,input.ApplicationIndex,expected,_review.ExpectedProduct,summary);
+                token.ThrowIfCancellationRequested();
+                Require(_current(),"工程或固定引用已变化。");
+                report.Append(summary);
+            }
             report.AppendLine($"本地 {Frame.Individual(local)} · 工程设备 {Original} · 范围终点 {Frame.Individual(next)}");
             Require(input.Packets.Length<=200000,"输入超过 200000 字符。");
             byte tx=input.RequestSequence,rx=input.ResponseSequence;
@@ -91,8 +99,7 @@ public sealed partial class ManagementInspection
                         return Finish(DiagnosticState.未执行,"需提供连接、请求、双向确认、响应和断开记录。");
                     }
                     var connected=ReadConnection(input,local,old,token,report);
-                    Describe(connected,old,input.ApplicationIndex,expected,_review.ExpectedProduct,report);
-                    Require(_current(),"工程或固定引用已变化。");
+                    ReportDevice(connected);
                     return Finish(DiagnosticState.已响应,"完整编号记录核对结束，无法证明现场时限或设备状态。");
                 case InspectionTask.改址记录复核:
                     Require(!input.Format.IndicationsOnly,"路由指示不能作为写入交付证明。");
@@ -155,7 +162,7 @@ public sealed partial class ManagementInspection
                     Require(records[0].Source==old,"编程响应地址与工程目标不符。");
                     return Finish(DiagnosticState.已响应,"仅一条编程候选记录，仍需独立核对序列号。");
                 case InspectionTask.设备信息:
-                    Describe(records,old,input.ApplicationIndex,expected,_review.ExpectedProduct,report);
+                    ReportDevice(records);
                     return Finish(DiagnosticState.已响应,"仅对比有证据的字段，缺失字段未知，不自动绑定。");
                 case InspectionTask.序列号定位:
                     Require(records.All(p=>Matches(p,expected) && p.Source==old),"序列号、地址或响应类型冲突。");
@@ -251,11 +258,11 @@ public sealed partial class ManagementInspection
     internal static void Describe(List<ManagementPdu> records,ushort device,byte index,string expected,
         ProductKey? product,StringBuilder report)
     {
+        Require(records.All(p=>p.Source==device),"非目标设备。");
         index=ApplicationObject(records,index,report);
         var fields=new Dictionary<(byte,byte),string>();
         foreach(var p in records)
         {
-            Require(p.Source==device,"非目标设备。");
             if (p.Code==描述响应)
             {
                 Require(fields.TryAdd((0,0),p.Hex) || fields[(0,0)]==p.Hex,"描述符冲突。");

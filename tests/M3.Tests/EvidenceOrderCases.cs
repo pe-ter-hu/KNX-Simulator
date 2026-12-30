@@ -9,7 +9,7 @@ namespace M3.Tests;
 internal static partial class Program
 {
     // 本文件与第六轮业务源码兼容。保留每例的原始输入、实际领取数量和最终状态。
-    private static async Task<bool> EvidenceOrderCases()
+    private static async Task<bool> EvidenceOrderCases(bool overlap=false)
     {
         const string serial="AABBCC112233",dd="2900B060110111FE0303400701",
             program="2900B0E011010000010140",locate="2900B0E0110100000B03DDAABBCC11223312030000";
@@ -27,18 +27,20 @@ internal static partial class Program
         var temp=Directory.CreateTempSubdirectory();
         try
         {
+            var clock=new BoundaryClock();
             var adapter=new BinaryPort(Transport.Tunneling);
             await using var w=new OnlineWorkspace(new Factory(()=>adapter),new(Transport.Tunneling,"隔离演算"))
-                {ManagementFolder=temp.FullName};
+                {ManagementFolder=temp.FullName,ManagementTime=clock};
             var device=SetupRead(w);
             w.Connect(); await Ready(w); await Until(()=>adapter.Stream!=null);
             w.EnableManagementSimulation(true);
             bool all=true;
-            foreach(string part in new[]{"F05","F06","占用"})
+            foreach(string part in overlap?new[]{"F07"}:new[]{"F05","F06","占用"})
             {
                 int total=0,passed=0;
                 async Task Case(string name,int stop,Func<int,string,string[]> change,
-                    DiagnosticState state=请求被拒绝,SessionQuery query=设备与应用,int size=3,string? conflict=null)
+                    DiagnosticState state=请求被拒绝,SessionQuery query=设备与应用,int size=3,string? conflict=null,
+                    PageCheck? page=null)
                 {
                     var plan=w.PreviewRead(device,query,query is 设备与应用 or 编程候选 or 序列号定位?"1.1.1":"1.1.2",
                         "1.1.254",query is 描述符与同线范围 or 编程候选?"":serial,true);
@@ -70,13 +72,100 @@ internal static partial class Program
                     bool rawOk=conflict==null || result.Evidence.Contains(conflict,StringComparison.Ordinal);
                     bool ok=result.State==state && actual==stop && rawOk && !result.Pending && w.Tx==0 &&
                         (state==已响应 || !version);
+                    if(page!=null)
+                    {
+                        ok&=page.Verify(name,result.State,actual,result.Evidence,w.Tx,ok);
+                        adapter.Before=null;
+                        clock.Next=null;
+                    }
                     total++;
                     if(ok) passed++;
-                    Console.WriteLine($"{part}|{name}|{result.State}|{actual}|{version}|{rawOk}|{ok}|{string.Join(',',injected)}");
+                    if(page==null) Console.WriteLine($"{part}|{name}|{result.State}|{actual}|{version}|{rawOk}|{ok}|{string.Join(',',injected)}");
                     if(!ok) Console.WriteLine("判定差异 "+result.Evidence.Split('\n',StringSplitOptions.RemoveEmptyEntries).Last());
                 }
 
-                if(part=="F05")
+                if(part=="F07")
+                {
+                    // 沿用原 Case 的真实领取和编码路径，预期页独立于被测解码器。
+                    static string Slice(int start,int length,int changed=0)=>Prop($"0047{length:X1}{start:X3}",
+                        string.Concat(Enumerable.Range(start,length).Select(i=>i==changed?"0004":i==1?"0000":i==3?"0003":"0001")));
+                    static string Original(int n,int pos)
+                    {
+                        int start=1+5*((pos-1)/5);
+                        return Page(start,Math.Min(5,n-start+1));
+                    }
+                    Task Overlap(string name,int size,int at,int start,int length,int pos,bool early=false)
+                    {
+                        string bad=Slice(start,length,pos);
+                        return Case(name,at,(i,r)=>i!=at?[r]:early?[bad,r]:[r,bad],size:size,
+                            page:new(Original(size,pos),bad,pos,7+(pos-1)/5,at));
+                    }
+                    foreach(int at in new[]{7,8,9})
+                    foreach(int start in new[]{2,3})
+                        await Overlap($"覆盖{start}@{at}",3,at,start,1,start);
+
+                    await Overlap("单项表首对象",1,7,1,1,1);
+                    await Overlap("同起点缩短先于类型",5,8,1,3,3,true);
+                    await Overlap("完整页在版本之前",5,9,1,5,5,true);
+                    await Overlap("页内多元素",6,9,2,3,3);
+                    await Overlap("跨页覆盖前页尾",6,10,4,3,5);
+                    await Overlap("跨页覆盖后页首",6,10,4,3,6,true);
+                    await Overlap("末页包含于迟到页",6,9,2,5,6);
+                    await Overlap("接收第三页时反证首页",13,9,3,2,4,true);
+                    await Overlap("中间页跨界迟到",63,20,29,5,32,true);
+                    await Overlap("非满末页最后一项",63,21,62,2,63);
+                    await Overlap("最大表末项",64,21,64,1,64);
+                    await Overlap("末页后反证首项",64,20,1,2,1);
+                    await Overlap("当前页与先来短页矛盾",3,7,2,1,2,true);
+
+                    Task Good(string name,int size,int at,params string[] extra)
+                    {
+                        int stop=6+(size+4)/5+2;
+                        return Case(name,stop,(i,r)=>i==at?[..extra,r]:[r],已响应,size:size,
+                            page:new(Page(1,Math.Min(size,5)),Version:true));
+                    }
+                    await Good("同值缩短和同值跨页",6,9,Page(1,2),Page(4,3));
+                    await Good("无关来源与接收者",3,9,Next(Slice(2,1,2)),Slice(2,1,2).Replace("11FE","11FD"));
+                    await Good("其他对象及无关属性",3,8,Prop("01471002","0004"),Prop("00481002","0004"));
+                    await Good("编号指示不属无连接窗口",3,8,Slice(3,1,3).Replace("03D6","43D6"));
+                    await Good("计数前未来页不参加比较",3,4,Slice(2,1,2));
+                    await Case("重复不能替代缺失类型",8,(i,r)=>i==8?[Page(2,1)]:[r],已响应,page:new(Page(1,3)));
+                    await Case("提前末页不能补缺",8,(i,r)=>i==5?[Page(6,1),r]:i==8?[]:[r],size:6,page:new(Page(1,5)));
+                    await Case("跨页未请求元素不得补页",8,(i,r)=>i==8?[Page(4,3)]:[r],size:6,page:new(Page(1,5),Page(4,3)));
+                    await Case("计数晚变",8,(i,r)=>i==8?[r,Size(2)]:[r],page:new(Size(3),Size(2)));
+                    foreach(var (label,raw) in new[]{
+                        ("末项之外",Page(4,1)),("部分越界",Page(3,2)),("属性拒绝",Prop("00470002","00")),
+                        ("宽度错误",Prop("00471002","01")),("长度不整除",Prop("00472002","000100")),
+                        ("异常范围",Prop("00472FFF","00010003"))})
+                        await Case(label,8,(i,r)=>i==8?[r,raw]:[r],page:new(Page(1,3),raw));
+
+                    string reverse=Slice(2,1,2);
+                    void Deliver()=>adapter.Stream.Deliver(Direction.RX,RawFormat.cEMI,Hex(reverse),0,reverse.Length/2);
+                    int baseline=adapter.Sent.Count;
+                    adapter.Before=()=>{if(adapter.Sent.Count==baseline+7) Deliver();};
+                    await Case("类型领取前排空",7,(_,r)=>[r],page:new(Page(1,3),reverse,2,7,8));
+                    // 回环返回后首次检查期限发生在窗口切换后。注入发生在同一线程，不依赖睡眠。
+                    foreach(int at in new[]{8,9})
+                        await Case(at==8?"版本领取前窗口交界":"最终排空反证",at,(i,r)=>
+                        {
+                            if(i==at) clock.Next=Deliver;
+                            return [r];
+                        },page:new(Page(1,3),reverse,2,7,9));
+                    await Case("反证后相同原页不恢复",8,(i,r)=>i==8?[reverse,Page(1,3),r]:[r],
+                        page:new(Page(1,3),reverse,2,7,8));
+                    var previous=adapter;
+                    adapter=new BinaryPort(Transport.Tunneling);
+                    previous.Stop.SetException(new IOException("切换测试会话"));
+                    await Until(()=>adapter.Stream!=null && ReferenceEquals(w.Current,adapter.Stream.Session));
+                    Check(w.Current!.SessionId!=previous.Stream.Session.SessionId && previous.Stream.Lifetime.IsCancellationRequested);
+                    w.EnableManagementSimulation(true);
+                    await Case("重连旧流迟到隔离",9,(i,r)=>
+                    {
+                        if(i==8) previous.Stream.Deliver(Direction.RX,RawFormat.cEMI,Hex(reverse),0,reverse.Length/2);
+                        return [r];
+                    },已响应,page:new(Page(1,3),Version:true));
+                }
+                else if(part=="F05")
                 {
                     for(int k=0;k<normal.Length;k++)
                     {
