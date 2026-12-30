@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="设备编程  ·  离线演练"
     Width="1020" Height="720" MinWidth="800" MinHeight="520" WindowStartupLocation="CenterOwner"
     FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="{StaticResource Ink}" Background="White">
-    <DockPanel>
+    <DockPanel Background="White">
         <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="22,16">
             <StackPanel>
                 <TextBlock Foreground="White" FontSize="22" FontWeight="SemiBold" Text="设备编程    /    离线演练"/>
@@ -18,7 +18,8 @@
             <DockPanel Margin="0,0,16,0">
                 <StackPanel DockPanel.Dock="Top" IsEnabled="{Binding Available}">
                     <TextBlock Text="工程设备" FontWeight="SemiBold"/>
-                    <ComboBox x:Name="Devices" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" DisplayMemberPath="Label"/>
+                    <ComboBox x:Name="Devices" ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}"
+                              DisplayMemberPath="Label" ToolTip="{Binding Device.Label}"/>
                     <TextBlock Text="下载范围或恢复方式" Margin="0,12,0,3"/>
                     <ComboBox x:Name="Scope" ItemsSource="{Binding Scopes}" SelectedItem="{Binding Scope}"/>
                     <TextBlock Text="替身响应" Margin="0,12,0,3"/>
@@ -31,7 +32,13 @@
                     <Button x:Name="CancelQueue" Command="{Binding Cancel}" Content="取消全部"/>
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Top" Text="等待执行    /    串行" Margin="0,18,0,7" FontWeight="SemiBold"/>
-                <ListBox ItemsSource="{Binding Waiting}" ScrollViewer.HorizontalScrollBarVisibility="Auto"/>
+                <ListBox ItemsSource="{Binding Waiting}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="3" FontSize="13"/>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
             </DockPanel>
             <DockPanel Grid.Column="1">
                 <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">

@@ -90,13 +90,16 @@ public partial class EngineeringWindow : Window
 
     internal static bool ReviewChange(Window owner,string description)
     {
-        bool import = description.Contains("ETS 工程导入预览");
-        var dialog = new Window { Owner = owner, Title = import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
-            Width = import ? Math.Min(890, owner.Width) : 610, Height = import ? Math.Min(640, owner.Height) : 430,
+        bool programming = owner is ProgrammingWindow;
+        bool import = !programming && description.Contains("ETS 工程导入预览");
+        var dialog = new Window { Owner = owner, Title = programming ? "仅授权本机离线演练" :
+            import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
+            Width = import || programming ? Math.Min(890, owner.Width) : 610,
+            Height = import || programming ? Math.Min(640, owner.Height) : 430,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "确认", Style = (Style)owner.FindResource("Primary") };
+        var ok = new Button { Content = programming ? "授权本次离线任务入队" : "确认", Style = (Style)owner.FindResource("Primary") };
         ok.Click += (_, _) => dialog.DialogResult = true;
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = "取消", IsCancel = true, IsDefault = true });

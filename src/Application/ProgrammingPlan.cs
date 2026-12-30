@@ -146,6 +146,8 @@ public sealed class ProgrammingPlan
     internal DateTimeOffset Authorized { get; set; }
     public Guid TaskId { get; }
     public bool Recovery => TaskId!=Intent.Operation;
+    public ProgramScope Scope=>Recovery ? ProgramScope.只读恢复 : Intent.Scope;
+    public ProgramTrial Trial=>Recovery ? ProgramTrial.正常 : Intent.Trial;
     public ProgramTarget Target=>Intent.Target;
     public string Preview { get; }
     internal string History => Preview +
@@ -166,9 +168,12 @@ public sealed class ProgrammingPlan
         var before=intent.Before?.Image.Lines.ToHashSet() ?? [];
         var after=intent.Expected.Lines.ToHashSet();
         var lines=new StringBuilder()
-            .AppendLine($"仅离线 · {(Recovery?"只读恢复":intent.Scope)} · 原任务 {intent.Operation} · {intent.Trial}")
-            .AppendLine($"本次 {id} · 替身会话 {owner.Session} · {Target.Identity}")
-            .AppendLine(review.Target).AppendLine(Target.Matrix)
+            .AppendLine($"仅离线 · {Scope} · {Trial} · 工程地址 {Target.Address} · {review.Device.Name}")
+            .AppendLine($"任务 {id} · 会话 {owner.Session}");
+        if (Recovery) lines.AppendLine($"原任务 {intent.Operation} · {intent.Scope} · {intent.Trial} · 只读核对，禁止重写");
+        lines.AppendLine($"{review.Snapshot.Data.Name} r{review.Snapshot.Data.Revision} · {Target.Project}")
+            .AppendLine($"{review.Snapshot.PathOf(review.Device)} · {Target.Device}")
+            .AppendLine($"本机身份 {Target.Identity}").AppendLine(Target.Matrix)
             .AppendLine($"工程 {intent.ProjectStamp}\n固定指纹 {Target.Fingerprint}\n原包 {Target.Digest}")
             .AppendLine("60 秒单次许可。无实发，工程不变。发送角色未知，清单不能用于实物。中断后只读核对。")
             .AppendLine("相对上次已核验替身状态    + 新增    − 移除    = 保持");

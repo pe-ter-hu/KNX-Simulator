@@ -412,6 +412,68 @@ internal static partial class Program
         Configure(Draft().Set("R","0"));
         Reject(()=>Plan(q),"停用");
         Pass("动态对象停用保留关联、阻止计划");
+        Configure(Draft().Set("R","1").Associate(obj,P().Get(group),false));
+        InvalidTarget("硬件标识不符",target with {Product=target.Product with { Hardware="H2" }});
+        InvalidTarget("硬件与应用映射不符",target with {Product=target.Product with { Assignment="HP2" }});
+        InvalidTarget("订货号不符",target with {OrderNumber="K2"});
+        InvalidTarget("候选原包摘要不符",target with {Digest="其他原包"});
+        Reject(()=>Plan(q,(ProgramScope)99),"未定义");
+        Reject(()=>Plan(q,trial:(ProgramTrial)99),"未定义");
+        Pass("未知范围与未知演练场景拒绝");
+        p=Plan(q,仅对象与关联);
+        Check(p.Preview.Contains("− 关联 APP_O-1 #1 → 1/1/1") && p.Scope==仅对象与关联);
+        q.Authorize(p,true);
+        Check((await q.RunNextAsync()).Stage==最终成功);
+        Pass("仅对象与关联计划解除组地址并独立核对");
+        Configure(Draft().Associate(obj,P().Get(group),true));
+        Reject(()=>Plan(q,仅参数),"范围外");
+        p=Plan(q,仅对象与关联);
+        Check(p.Preview.Contains("+ 关联 APP_O-1 #1 → 1/1/1"));
+        q.Authorize(p,true);
+        Check((await q.RunNextAsync()).Stage==最终成功);
+        Pass("恢复关联不能借参数范围交付");
+        {
+            var port=new Port();
+            using var lab=Start(Home());
+            var prior=Plan(lab);
+            await using (var live=new OnlineWorkspace(port,new(Transport.Usb,"模拟")) { Projects=workspace.Projects })
+            {
+                live.Connect();
+                await port.Ready;
+                Reject(()=>Plan(lab),"断开在线接口");
+                Check(port.Sends==0);
+            }
+            Reject(()=>lab.Authorize(prior,true),"会话");
+            Check(port.Sends==0 && lab.Count==0);
+            Pass("模拟在线接入拒绝预览、断开后原许可失效、端口零发送");
+        }
+        {
+            var port=new Port();
+            using var lab=Start(Home());
+            await using var live=new OnlineWorkspace(port,new(Transport.Usb,"模拟")) { Projects=workspace.Projects };
+            bool blocked=false;
+            var result=await Trial(lab,step:e=>
+            {
+                if (e.Stage!=已领取执行) return;
+                Reject(live.Connect,"编程事务");
+                blocked=true;
+            });
+            Check(blocked && port.Sends==0 && result.Stage==最终成功,result.Report);
+            Pass("演练领取后阻止在线接入且不触发发送");
+        }
+        {
+            var dir=Home();
+            using var lab=Start(dir);
+            var unknown=await Trial(lab,确认后断线);
+            Reject(()=>Plan(lab,只读恢复,响应超时),"不允许注入故障");
+            var read=Plan(lab,只读恢复);
+            Check(read.Scope==只读恢复 && read.Trial==正常 && read.Preview.Contains(unknown.TaskId.ToString()) &&
+                read.Preview.Contains("原任务") && read.Preview.Contains("确认后断线") && read.Preview.Contains("禁止重写"));
+            lab.Authorize(read,true);
+            Check(await lab.RunNextAsync() is {Stage:最终成功,Pending:false});
+            Pass("恢复任务显示原始故障且拒绝新故障注入");
+        }
+        Check(count==80);
         Check(workspace.Tx==0);
         Console.WriteLine($"M13 专项合计 {count} 组，离线实发 0");
     }

@@ -34,7 +34,8 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
     public bool Ready=>Available && _plan!=null;
     public bool Queued=>Available && _queue.Count>0;
     public bool CanExport=>Available && _results.Count!=0;
-    public string[] Waiting=>_queue.Waiting.Select(p=>$"{p.Target.Address} · {p.Target.Product.Product} · {p.TaskId}").ToArray();
+    public string[] Waiting=>_queue.Waiting.Select(p=>$"{p.Target.Address} · {p.Scope} · {p.Trial}\n"+
+        $"{p.Target.OrderNumber} · {p.Target.Product.Application} v{p.Target.Product.Version} · {p.TaskId.ToString("N")[..8]}").ToArray();
     public string Status { get=>field; private set=>Set(ref field,value); }="请选择与固定版本一致的授权产品包。";
     public string Report { get=>field; private set=>Set(ref field,value); }="";
     public int Percent { get=>field; private set=>Set(ref field,value); }
@@ -47,7 +48,11 @@ public sealed class ProgrammingViewModel : Bindable, IDisposable
     public ProgrammingViewModel(ProgrammingQueue queue,CheckedProject snapshot,Guid selected)
     {
         _queue=queue;
-        Devices=snapshot.Data.Nodes.Where(n=>n.Kind==Kind.设备).Select(n=>new Choice(n.Id,snapshot.Label(n))).ToArray();
+        Devices=snapshot.Data.Nodes.Where(n=>n.Kind==Kind.设备).Select(n=>
+        {
+            int address=snapshot.Address(n);
+            return new Choice(n.Id,$"{address>>12}.{address>>8&15}.{address&255}  ·  {n.Name}  ·  {n.Id.ToString("N")[..8]}");
+        }).ToArray();
         Device=Devices.Single(d=>d.Id==selected);
         Preview=new(()=>Start(Inspect));
         Authorize=new(()=>Start(Enqueue));

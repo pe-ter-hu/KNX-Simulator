@@ -48,7 +48,21 @@ internal static partial class Program
             await shell.Manager.Pending.WaitAsync(TimeSpan.FromSeconds(20));
             ((ListBox)parent.FindName("ObjectList")).SelectedItem=shell.Manager.Rows.Single(x=>x.Id==device);
             layout();
-            Check(((Button)parent.FindName("ProgramDevice")).IsVisible,"设备编程入口");
+            var entry=(Button)parent.FindName("ProgramDevice");
+            Check(entry.IsVisible && entry.IsEnabled,"设备编程入口");
+            // 打开真实入口检查选中目标，不选择产品文件，不接触本机产品目录。
+            var inspectEntry=parent.Dispatcher.InvokeAsync(()=>
+            {
+                var actual=parent.OwnedWindows.OfType<ProgrammingWindow>().Single();
+                try
+                {
+                    Check(actual.IsVisible && actual.DataContext is ProgrammingViewModel m &&
+                        m.Device.Id==device && !m.Queued && !m.Ready,"实际入口目标一致，缺省无许可");
+                }
+                finally { actual.Close(); }
+            },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            entry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            await inspectEntry;
             foreach (bool recovery in new[]{false,true})
             {
                 var vm=shell.Programming(root.FullName,root.FullName);
@@ -58,8 +72,6 @@ internal static partial class Program
                     window.Show();
                     vm.Pick=()=>package;
                     vm.Save=()=>report;
-                    bool confirm=false;
-                    vm.Confirm=text=>confirm && text.Contains("仅离线") && text.Contains("1.1.1");
                     var evidence=(TextBox)window.FindName("Evidence");
                     async Task Press(string name)
                     {
@@ -68,30 +80,57 @@ internal static partial class Program
                         layout();
                         window.UpdateLayout();
                     }
+                    async Task Approve(bool confirm)
+                    {
+                        string expected=vm.Report;
+                        var inspect=window.Dispatcher.InvokeAsync(()=>
+                        {
+                            var dialog=window.OwnedWindows.Cast<Window>().Single();
+                            try
+                            {
+                                var panel=(DockPanel)dialog.Content;
+                                var notice=panel.Children.OfType<TextBox>().Single();
+                                var buttons=panel.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
+                                Check(dialog.Title=="仅授权本机离线演练" && notice.IsReadOnly && notice.Text==expected &&
+                                    notice.Text.Contains("仅离线") && notice.Text.Contains("1.1.1") &&
+                                    buttons.Single(b=>b.IsDefault).IsCancel,"离线授权完整展示，默认取消");
+                                var accept=buttons.Single(b=>!b.IsCancel);
+                                Check(accept.IsEnabled && accept.Content.Equals("授权本次离线任务入队"),"离线授权范围");
+                                if (!confirm) Snapshot(dialog,"M13-Authorization");
+                                else accept.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                            }
+                            finally { if (dialog.IsVisible) dialog.Close(); }
+                        },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                        await Press("Approve");
+                        await inspect;
+                    }
                     layout();
                     await Press("Preview");
                     if (!recovery)
                     {
                         Check(vm.Ready && evidence.Text.Contains("参数 S / L = 37") && evidence.Text.Contains("1/1/1"),vm.Status);
                         Snapshot(window,"M13-Plan");
-                        await Press("Approve");
+                        await Approve(false);
                         Check(!vm.Ready && !vm.Queued && vm.Status.Contains("未确认"),vm.Status);
-                        confirm=true;
                         await Press("Preview");
-                        await Press("Approve");
+                        await Approve(true);
                         Check(vm.Queued && !vm.Ready && vm.Waiting.Length==1,vm.Status);
+                        Check(vm.Waiting[0].Contains("1.1.1 · 完整 · 正常") && vm.Device.Label.Contains("门厅开关"),"目标与范围");
                         await Press("CancelQueue");
                         Check(!vm.Queued && vm.Waiting.Length==0,vm.Status);
                         await Press("Preview");
-                        await Press("Approve");
+                        await Approve(true);
                         await Press("StartQueue");
                         Check(vm.Percent==100 && evidence.Text.Contains("最终成功") && evidence.Text.Contains("回读验证"),vm.Report);
+                        evidence.ScrollToEnd();
+                        layout();
+                        Snapshot(window,"M13-Verified");
                         await Press("Export");
                         Check(File.ReadAllText(report).EndsWith(vm.Report,StringComparison.Ordinal),vm.Status);
                         ((ComboBox)window.FindName("Trial")).SelectedItem=ProgramTrial.确认后断线;
                         layout();
                         await Press("Preview");
-                        await Press("Approve");
+                        await Approve(true);
                         await Press("StartQueue");
                         Check(vm.Status.Contains("未决") && vm.Percent!=100 && evidence.Text.Contains("结果未知"),vm.Status);
                         evidence.ScrollToEnd();
@@ -101,11 +140,10 @@ internal static partial class Program
                     else
                     {
                         Check(!vm.Queued && !vm.Ready && vm.Status.Contains("未决"),vm.Status);
-                        confirm=true;
                         ((ComboBox)window.FindName("Scope")).SelectedItem=ProgramScope.只读恢复;
                         layout();
                         await Press("Preview");
-                        await Press("Approve");
+                        await Approve(true);
                         await Press("StartQueue");
                         Check(vm.Percent==100 && evidence.Text.Contains("只读恢复") && !evidence.Text.Contains("已发送"),vm.Report);
                         evidence.ScrollToEnd();
