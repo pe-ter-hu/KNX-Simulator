@@ -1,5 +1,23 @@
 # 项目开发进度
 
+## 2026-12-31 · 14｜M13 第三轮统一交接，申请 00（二）独立正式技术复审
+
+**F03 已定向修订，仍由 00 独立复审裁定。** 00 已按原缺陷范围关闭 M13-F01、F02。M12-F01～F07 保持关闭。M13 未最终验收，未计入 main。V2.7 属于规划。
+
+| 项目 | 本轮交接 |
+|---|---|
+| 仓库与分支 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，保留两轮复审历史 |
+| 基线 | main 45956b476cc0eb125ad640cd1f03fdf067c2513d，第二轮交接及第三轮起点 57e0389243ff8ffd339f3fc187e608b9807db071 |
+| 交付 | [最终代码 7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3)。包含本节的后续纯文档提交为统一交接，完整 SHA 见 PR 正文 |
+| 影响 | Application 八个文件涉及工程编辑、会话、离线工作区、计划、队列、日志与期限。另改三份测试代码和十四份文档。沿用 .knxwork v3、M12 管理事务与演练 v2。没有新增工程、依赖或发送通道 |
+| F03 | [根因和 A01～A08](docs/m13/ASSESSMENT.md)。原末段检查漏掉工程变化和最后时钟内的会话变化。工程及工作区先登记变更，再在原会话锁内对原授权与[最终移名](docs/m13/PROTOCOL.md)排序。变更先行则保留未决和观察，禁止自动重放。归档先行则允许后续编辑 |
+| 自测 | [完整回归](TEST_REPORT.md)及[逐例记录](docs/m13/ACCEPTANCE.md)。同输入 10/20 → 20/20。两端各保留 1469 组，新增 49 组，共 1518/1518。Release 各 19 工程零警告零错误。19 工程、34 引用无环，独立核心通过 |
+| Windows | [作业 52885113540 / 163723171086](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52885113540/job/163723171086)，含归档时重开和恢复取消，[实窗 51 张](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52885113540/artifacts/18296741668)。M12-S01 保留原 5 秒断言，继续观察 |
+| M13-01～14 | [逐项状态](docs/m13/ACCEPTANCE.md)。01～04 限工程、固定产品与替身预检，05～07 限清单，08～12 限离线预览、队列、报告和恢复核验，13～14 为矩阵、隔离及差距工作稿。补齐取消提示和未决导出验证。未识别出本轮还有可脱离正式依据单独放行的下载功能 |
+| ETS5 | PROG-02、PROG-03 和 P1-05 均部分实现。真实组合 [0](docs/m13/SUPPORT_MATRIX.md)。稳定身份、应用装载、参数编码、对象与关联表编译、在线交付、独立设备核验及恢复缺软件和[规范、厂家依据](docs/m13/BLOCKERS.md)。七类缺口仍在。仅现场补证见 [T01～T03 和 M12 H01～H12](docs/m13/HARDWARE.md) |
+| 风险与回退 | 仅保证协作会话内的排序。文件系统阻塞、不可中断的移名、非协作外部修改、掉电和全目录回退均有限制。异常时停用演练并保全原目录、工程和产品输入，退回 45956b4。禁止用前两轮旧程序续办 |
+| 审批与下一步 | 本轮无新增架构审批。真实操作、正式通信契约及核心架构变更仍需另审。唯一接收方为 00｜项目总控与开发进度（二）。请复核 F03、A03、A04、A07 和原保护。M13 完成后由 00 组织 [ETS5 核心专项复核](docs/m13/ETS5_GAPS.md)。未授权合并或 M14 |
+
 ## 2026-12-31 · 14｜M13 第二轮统一交接，申请 00（二）独立正式技术复审
 
 **M13 开发中。两项 P0 已定向修订，均待 00 复审。** V2.7 仍为规划。M13 未计入 main，未最终验收、未合并、未发布。
