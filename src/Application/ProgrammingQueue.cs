@@ -306,7 +306,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
     {
         var intent=plan.Intent;
         var log=new StringBuilder(plan.History);
-        bool claimed=false,submitted=false,prepared=false;
+        bool claimed=false,submitted=false,prepared=false,committed=false;
         using var journal=Journal(plan.TaskId,plan.Review,plan.Target,plan.Recovery);
         void Note(ProgramStage stage,int percent,string detail="")
         {
@@ -321,11 +321,11 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 var path=Path.Combine(_folder,"Programming-Sim",plan.TaskId.ToString("N")+".result.txt");
                 WriteNew(path,Encoding.UTF8.GetBytes(log.ToString()));
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            catch (Exception ex)
             {
-                log.AppendLine("附加执行报告保存失败，请手动导出。"+ex.Message);
+                log.AppendLine($"警告 · 附加执行报告保存失败，请手动导出。{ex.GetType().Name}");
             }
-            return new(plan.TaskId,state,journal.Pending,log.ToString());
+            return new(plan.TaskId,state,!committed && journal.Pending,log.ToString());
         }
         string device=DeviceFile(plan.Target);
         try
@@ -399,16 +399,22 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 {
                     // 外部时钟和许可判断可能重入。保持原句柄，最后一轮回调结束后再核对全部材料。
                     plan.Deadline.Check(token);
-                    CheckSession(plan.Revision,plan.InterfaceRevision);
+                    var sample=plan.Deadline.CheckProgramming(()=>CheckSession(plan.Revision,plan.InterfaceRevision),token);
                     VerifyMaterials(plan);
                     journal.Verify();
                     CheckHistory(journal,intent);
                     journal.CheckReadings(intent,true);
                     if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("归档前替身状态变化。");
-                    _projects.CommitProgramming(plan,token,pending,verified);
+                    _projects.CommitProgramming(plan,token,pending,verified,sample);
+                    committed=true; // 不覆盖移名已成功，附加输出不能改变事务结论。
                 });
             }
             System.Diagnostics.Trace.WriteLine("M13 归档后");
+            return Finish(最终成功,"100% · 离线回读一致，未写实物或工程。");
+        }
+        catch(Exception ex) when (committed)
+        {
+            log.AppendLine($"警告 · 归档已生效，附加跟踪或清理异常。{ex.GetType().Name}");
             return Finish(最终成功,"100% · 离线回读一致，未写实物或工程。");
         }
         catch(Exception ex)

@@ -70,7 +70,8 @@ public sealed class ProjectSession
     }
 
     // 只允许受检的本机索引移名。不可在锁内执行时钟、UI、Trace、用户回调或遍历历史。
-    internal void CommitProgramming(ProgrammingPlan plan,CancellationToken token,string pending,string verified)
+    internal void CommitProgramming(ProgrammingPlan plan,CancellationToken token,string pending,string verified,
+        ManagementDeadline.Sample sample)
     {
         lock (_gate)
         {
@@ -80,6 +81,7 @@ public sealed class ProjectSession
                 !ReferenceEquals(Editor.Current,snapshot) || Editor.Dirty || Editor.SavedStamp!=plan.Intent.ProjectStamp ||
                 plan.Authorized==default)
                 throw new InvalidOperationException("归档前工程、授权或会话变化，保留未决。");
+            sample.Verify();
             plan.Deadline.CheckSystemTime(token);
             token.ThrowIfCancellationRequested();
             File.Move(pending,verified,overwrite:false);

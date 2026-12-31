@@ -9,12 +9,20 @@ using Knx.ViewModels;
 
 internal static partial class Program
 {
-    private sealed class ArchiveListener(Action callback) : System.Diagnostics.TraceListener
+    private sealed class WindowClock : TimeProvider, IProgrammingTimestamp
+    {
+        public long Now;
+        public ref readonly long Timestamp => ref Now;
+        public override long GetTimestamp()=>Now;
+        public override long TimestampFrequency=>1000;
+    }
+
+    private sealed class ArchiveListener(Action callback,string point="移名前") : System.Diagnostics.TraceListener
     {
         public override void Write(string? message) { }
         public override void WriteLine(string? message)
         {
-            if (message=="M13 移名前") callback();
+            if (message=="M13 "+point) callback();
         }
     }
 
@@ -72,9 +80,15 @@ internal static partial class Program
             },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             entry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await inspectEntry;
-            foreach (bool recovery in new[]{false,true})
+            foreach (string scenario in new[]{"时限","正常","恢复"})
             {
-                var vm=shell.Programming(root.FullName,root.FullName);
+                bool recovery=scenario=="恢复",expire=false;
+                var clock=new WindowClock();
+                bool Allowed() { if(expire) clock.Now=60000; return true; }
+                string isolated=Path.Combine(root.FullName,"时限");
+                var vm=scenario=="时限"
+                    ? new ProgrammingViewModel(new ProgrammingQueue(workspace,root.FullName,isolated,Allowed,clock),editor.Current!,device)
+                    : shell.Programming(root.FullName,root.FullName);
                 var window=new ProgrammingWindow(vm){Owner=parent};
                 try
                 {
@@ -115,6 +129,28 @@ internal static partial class Program
                     }
                     layout();
                     await Press("Preview");
+                    if (scenario=="时限")
+                    {
+                        await Approve(true);
+                        using var timeout=new ArchiveListener(()=>expire=true);
+                        System.Diagnostics.Trace.Listeners.Add(timeout);
+                        try { await Press("StartQueue"); }
+                        finally { System.Diagnostics.Trace.Listeners.Remove(timeout); }
+                        var folder=Path.Combine(isolated,"Programming-Sim");
+                        Check(clock.Now==60000 && vm.Percent==0 && vm.Status.Contains("未决") &&
+                            evidence.Text.Contains("许可已过期") && !vm.Report.Contains("100%") && !vm.Report.Contains("最终成功") &&
+                            Directory.GetFiles(folder,"*.verified").Length==0 && Directory.GetFiles(folder,"*.pending").Length==1 &&
+                            Directory.GetFiles(folder,"*.after.json").Length==1,vm.Report);
+                        evidence.ScrollToEnd();
+                        layout();
+                        Snapshot(window,"M13-ArchiveExpired");
+                        string expired=Path.Combine(isolated,"到期.txt");
+                        vm.Save=()=>expired;
+                        await Press("Export");
+                        Check(File.ReadAllText(expired)==vm.Report,"归档到期导出");
+                        Console.WriteLine("M13-F04 WPF 许可内到期、保留未决与原件、导出通过");
+                        continue;
+                    }
                     if (!recovery)
                     {
                         Check(vm.Ready && evidence.Text.Contains("参数 S / L = 37") && evidence.Text.Contains("1/1/1"),vm.Status);
@@ -219,6 +255,25 @@ internal static partial class Program
                         Console.WriteLine("M13-F03 WPF 归档时重开、人工恢复取消、未决导出、再次只读核验通过");
                         ((ComboBox)window.FindName("Scope")).SelectedItem=ProgramScope.仅参数;
                         layout();
+                        await Press("Preview");
+                        await Approve(true);
+                        using var fault=new ArchiveListener(()=>throw new IOException("合成跟踪故障"),"归档后");
+                        System.Diagnostics.Trace.Listeners.Add(fault);
+                        try { await Press("StartQueue"); }
+                        finally { System.Diagnostics.Trace.Listeners.Remove(fault); }
+                        Check(vm.Percent==100 && vm.Status.Contains("最终成功") && !vm.Status.Contains("未决") &&
+                            evidence.Text.Contains("警告") && evidence.Text.Contains("归档已生效") &&
+                            Directory.GetFiles(store,"*.verified").Length==verified+2 &&
+                            Directory.GetFiles(store,"*.pending").Length==0,vm.Report);
+                        saved=File.ReadAllBytes(state);
+                        evidence.ScrollToEnd();
+                        layout();
+                        Snapshot(window,"M13-ArchiveWarning");
+                        var warning=Path.Combine(root.FullName,"成功与警告.txt");
+                        vm.Save=()=>warning;
+                        await Press("Export");
+                        Check(File.ReadAllText(warning).EndsWith(vm.Report,StringComparison.Ordinal),"归档后警告导出");
+                        Console.WriteLine("M13-F05 WPF 部分演练归档后跟踪异常、成功与警告导出通过");
                         var read=Directory.GetFiles(store,"*.read").First();
                         File.Delete(read);
                         File.Delete(read[..^5]+".after.json");

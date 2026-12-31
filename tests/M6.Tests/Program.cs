@@ -22,6 +22,9 @@ internal static partial class Program
             Fixture.Product(Product);
             if (args is ["--m13-sample",var output]) { ProgrammingSample(output); return; }
             if (args is ["--m13-compare",var seed]) { await ProgrammingBoundaries(seed); return; }
+            if (args is ["--m13-complete"]) { await CompletionCases(); return; }
+            if (args is ["--m13-complete-compare",var fixture]) { await CompletionCases(fixture); return; }
+            if (args is ["--m13-system"]) { await CompletionCases(system:true); return; }
             if (args is ["--m13-f03"]) { await ArchiveCases(); return; }
             if (args is ["--m13-f03-compare",var source]) { await ArchiveCases(source); return; }
             if (args is ["--m13-p0"]) { await ProgrammingBoundaries(); return; }
@@ -95,6 +98,7 @@ internal static partial class Program
             await ProgrammingCases();
             await ProgrammingBoundaries();
             await ArchiveCases();
+            await CompletionCases();
             if (OperatingSystem.IsWindows() && Environment.GetEnvironmentVariable("GITHUB_ACTIONS")=="true" &&
                 Environment.GetEnvironmentVariable("GITHUB_REPOSITORY")=="pe-ter-hu/KNX-Simulator" &&
                 Environment.GetEnvironmentVariable("GITHUB_REF") is "refs/heads/feature/m10-product-database" or "refs/heads/feature/m11-parameters-objects" or
