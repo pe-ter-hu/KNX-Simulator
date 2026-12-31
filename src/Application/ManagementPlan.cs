@@ -237,7 +237,8 @@ internal sealed partial class ManagementJournal(string root, JournalTarget plan)
         else if(plan.Wire) ReadBaseline();
     }
 
-    public void Archive(string outcome,string evidence,Action? beforeCommit=null)
+    public void Archive(string outcome,string evidence,Action? beforeCommit=null,
+        Action<string,string>? commitProgramming=null)
     {
         Verify();
         if(plan.WithEvidence && outcome=="verified") VerifyObservation();
@@ -253,7 +254,12 @@ internal sealed partial class ManagementJournal(string root, JournalTarget plan)
         beforeCommit?.Invoke();
         if(plan.WithEvidence) Verify();
         if(plan.WithEvidence && outcome=="verified") VerifyObservation();
-        File.Move(_path,name);
+        if (plan.Programming && outcome=="verified")
+        {
+            if (commitProgramming==null) throw new InvalidOperationException("缺少最终编程上下文核验。");
+            commitProgramming(_path,name);
+        }
+        else File.Move(_path,name);
         if(plan.WithEvidence) _record=null;
     }
 

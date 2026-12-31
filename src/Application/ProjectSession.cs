@@ -46,6 +46,46 @@ public sealed class ProjectSession
     }
 
     // 仅供断开在线链路的隔离演练。复用会话切换版本，短租约不跨越整个等待队列。
+    // 只记录编辑器与离线会话的变化。调用方在不持有会话锁时完成实际编辑、保存和通知。
+    private long _contextVersion;
+    private int _changes;
+    internal long ProgrammingVersion
+    {
+        get { lock (_gate) return _changes==0 ? _contextVersion : throw new InvalidOperationException("工程或会话正在变化。"); }
+    }
+
+    internal IDisposable ChangingContext()
+    {
+        lock (_gate)
+        {
+            ++_contextVersion;
+            ++_changes;
+            return new Change(this);
+        }
+    }
+
+    private sealed class Change(ProjectSession owner) : IDisposable
+    {
+        public void Dispose() { lock (owner._gate) --owner._changes; }
+    }
+
+    // 只允许受检的本机索引移名。不可在锁内执行时钟、UI、Trace、用户回调或遍历历史。
+    internal void CommitProgramming(ProgrammingPlan plan,CancellationToken token,string pending,string verified)
+    {
+        lock (_gate)
+        {
+            var snapshot=plan.Review.Snapshot;
+            if (!_programming || _changes!=0 || _contextVersion!=plan.ContextVersion ||
+                _online!=null || _interfaceRevision!=plan.InterfaceRevision ||
+                !ReferenceEquals(Editor.Current,snapshot) || Editor.Dirty || Editor.SavedStamp!=plan.Intent.ProjectStamp ||
+                plan.Authorized==default)
+                throw new InvalidOperationException("归档前工程、授权或会话变化，保留未决。");
+            plan.Deadline.CheckSystemTime(token);
+            token.ThrowIfCancellationRequested();
+            File.Move(pending,verified,overwrite:false);
+        }
+    }
+
     private bool _programming;
     private long _interfaceRevision;
     internal long OfflineRevision

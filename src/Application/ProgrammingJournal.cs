@@ -210,6 +210,7 @@ internal sealed partial class ManagementJournal
             var original=DecodeProgram(intent,raw);
             if (!Encode(original.Result).AsSpan().SequenceEqual(Encode(state)))
                 throw new InvalidDataException("替身状态与已核验基线不符。");
+            if (_observation!=null && pins!=null) Trace.WriteLine("M13 历史核验");
             CheckReadings(intent,original,true,pins);
             expected=original.PreviousSeal;
             state=original.Before;

@@ -97,6 +97,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         ProgramScope scope,ProgramTrial trial=ProgramTrial.正常)
     {
         var created=DateTimeOffset.UtcNow;
+        long version=_projects.ProgrammingVersion;
         long revision=workspace.SessionRevision,port=_projects.OfflineRevision;
         CheckSession(revision,port);
         var snapshot=Editor.Current ?? throw new InvalidOperationException("未打开工程。");
@@ -140,7 +141,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         _=Encode(intent);
         CheckSession(revision,port);
         return new(this,id,draft,review,intent,revision,port,new(clock??TimeProvider.System),created,journal.PendingSeal,
-            recovery || intent.Before==null ? null : File.GetLastWriteTimeUtc(DeviceFile(target)));
+            recovery || intent.Before==null ? null : File.GetLastWriteTimeUtc(DeviceFile(target)),version);
     }
 
     private void Validate(ProgrammingPlan plan,CancellationToken token)
@@ -151,6 +152,12 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
 
     private void ValidateBound(ProgrammingPlan plan,CancellationToken token,ProgramPins? pins=null)
     {
+        VerifyMaterials(plan,pins);
+        plan.Deadline.Check(token);
+    }
+
+    private void VerifyMaterials(ProgrammingPlan plan,ProgramPins? pins=null)
+    {
         var snapshot=plan.Review.Snapshot;
         pins?.Hold(Editor.FileName??throw new InvalidOperationException("未打开工程。"));
         pins?.Hold(plan.Draft.PackagePath);
@@ -159,7 +166,8 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         if (Stamp(snapshot)!=plan.Intent.ProjectStamp || Fixture(plan.Target.Device)!=plan.Target)
             throw new InvalidOperationException("工程、来源或目标变化。");
         CheckContext(plan.Revision,plan.InterfaceRevision);
-        plan.Deadline.Check(token);
+        if (_projects.ProgrammingVersion!=plan.ContextVersion)
+            throw new InvalidOperationException("预览后工程或会话变化。");
     }
 
     private static void CheckHistory(ManagementJournal journal,ProgramIntent intent,ProgramPins? pins=null)
@@ -385,6 +393,19 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                     if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("回读后替身状态变化。");
                     CheckContext(plan.Revision,plan.InterfaceRevision);
                     plan.Deadline.Check(token);
+                    System.Diagnostics.Trace.WriteLine("M13 移名前");
+                    plan.Deadline.Check(token);
+                },(pending,verified)=>
+                {
+                    // 外部时钟和许可判断可能重入。保持原句柄，最后一轮回调结束后再核对全部材料。
+                    plan.Deadline.Check(token);
+                    CheckSession(plan.Revision,plan.InterfaceRevision);
+                    VerifyMaterials(plan);
+                    journal.Verify();
+                    CheckHistory(journal,intent);
+                    journal.CheckReadings(intent,true);
+                    if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("归档前替身状态变化。");
+                    _projects.CommitProgramming(plan,token,pending,verified);
                 });
             }
             System.Diagnostics.Trace.WriteLine("M13 归档后");
@@ -395,7 +416,8 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
             if (submitted || plan.Recovery && journal.Pending)
             {
                 log.AppendLine($"{DateTimeOffset.UtcNow:O} · {结果未知} · {ex.Message} · 禁止自动重试。");
-                return Finish(等待人工恢复,"保留证据，只能人工只读核对。");
+                return Finish(等待人工恢复,ex is OperationCanceledException
+                    ? "执行已取消，结果未知。保留证据，只能人工只读核对。" : "保留证据，只能人工只读核对。");
             }
             if (prepared)
             {

@@ -54,6 +54,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
             return false;
         }
 
+        using var change=Projects.ChangingContext();
         // 只有成功载入后才切换。R → R 沿用最初的 L 配置，不复用任何旧会话或记录。
         _returnLinkWithIndex = (mode, Current?.Mode) switch
         {
@@ -88,6 +89,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
 
     public void End()
     {
+        using var change=Projects.ChangingContext();
         Bus.FinishInput();
         ++SessionRevision;
         Current = null;

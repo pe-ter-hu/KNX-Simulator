@@ -139,6 +139,7 @@ public sealed class ProgrammingPlan
     internal ProgramIntent Intent { get; }
     internal DateTime? PriorWrite { get; }
     internal string? PendingSeal { get; }
+    internal long ContextVersion { get; }
     internal long Revision { get; }
     internal long InterfaceRevision { get; }
     internal ManagementDeadline Deadline { get; }
@@ -155,8 +156,9 @@ public sealed class ProgrammingPlan
     internal string History => Preview +
         $"{Created:O} · 离线 · 任务已创建\n{Checked:O} · 离线 · 预检通过\n{Authorized:O} · 离线 · 用户已授权\n";
     internal ProgrammingPlan(ProgrammingQueue owner,Guid id,DeviceDraft draft,AddressReview review,
-        ProgramIntent intent,long revision,long port,ManagementDeadline deadline,DateTimeOffset created,string? pendingSeal,DateTime? priorWrite)
+        ProgramIntent intent,long revision,long port,ManagementDeadline deadline,DateTimeOffset created,string? pendingSeal,DateTime? priorWrite,long contextVersion)
     {
+        ContextVersion=contextVersion;
         PriorWrite=priorWrite;
         PendingSeal=pendingSeal;
         Owner=owner;

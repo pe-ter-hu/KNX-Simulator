@@ -9,6 +9,15 @@ using Knx.ViewModels;
 
 internal static partial class Program
 {
+    private sealed class ArchiveListener(Action callback) : System.Diagnostics.TraceListener
+    {
+        public override void Write(string? message) { }
+        public override void WriteLine(string? message)
+        {
+            if (message=="M13 移名前") callback();
+        }
+    }
+
     private static async Task VerifyProgramming(MainWindow main,Action layout,Action<FrameworkElement,string> click)
     {
         var root=Directory.CreateTempSubdirectory();
@@ -165,6 +174,51 @@ internal static partial class Program
                         layout();
                         Snapshot(window,"M13-DeliveryBlocked");
                         File.WriteAllBytes(package,source);
+                        // 经实际窗口执行。归档回调由工作线程进入，在 Dispatcher 上重开工程或点击取消。
+                        int verified=Directory.GetFiles(store,"*.verified").Length;
+                        foreach(bool cancel in new[]{false,true})
+                        {
+                            ((ComboBox)window.FindName("Scope")).SelectedItem=cancel?ProgramScope.只读恢复:ProgramScope.完整;
+                            layout();
+                            await Press("Preview");
+                            await Approve(true);
+                            bool hit=false;
+                            using var listener=new ArchiveListener(()=>
+                            {
+                                window.Dispatcher.InvokeAsync(()=>
+                                {
+                                    if(cancel) click(window,"CancelQueue");
+                                    else editor.Open(file);
+                                    hit=true;
+                                }).Task.WaitAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
+                            });
+                            System.Diagnostics.Trace.Listeners.Add(listener);
+                            try {await Press("StartQueue");}
+                            finally {System.Diagnostics.Trace.Listeners.Remove(listener);}
+                            Check(hit && vm.Status.Contains("未决") && vm.Percent==0 && !vm.Ready && !vm.Queued &&
+                                evidence.Text.Contains("结果未知") && !vm.Report.Contains("最终成功") && !vm.Report.Contains("100%") &&
+                                vm.Report.Contains(cancel?"执行已取消":"变化") &&
+                                Directory.GetFiles(store,"*.verified").Length==verified &&
+                                Directory.GetFiles(store,"*.pending").Length==1,vm.Report);
+                            if(cancel) Check(!vm.Report.Contains("已发送") && File.ReadAllBytes(state).SequenceEqual(saved),"恢复无重写");
+                            else saved=File.ReadAllBytes(state);
+                            evidence.ScrollToEnd();
+                            layout();
+                            Snapshot(window,cancel?"M13-ArchiveCancel":"M13-ArchiveChanged");
+                            var rejected=Path.Combine(root.FullName,cancel?"取消归档.txt":"归档上下文变化.txt");
+                            vm.Save=()=>rejected;
+                            await Press("Export");
+                            Check(File.ReadAllText(rejected).EndsWith(vm.Report,StringComparison.Ordinal),"未决报告逐字一致");
+                        }
+                        await Press("Preview");
+                        await Approve(true);
+                        await Press("StartQueue");
+                        Check(vm.Percent==100 && !vm.Report.Contains("已发送") &&
+                            File.ReadAllBytes(state).SequenceEqual(saved) && Directory.GetFiles(store,"*.verified").Length==verified+1,
+                            "重新授权只读恢复成功");
+                        Console.WriteLine("M13-F03 WPF 归档时重开、人工恢复取消、未决导出、再次只读核验通过");
+                        ((ComboBox)window.FindName("Scope")).SelectedItem=ProgramScope.仅参数;
+                        layout();
                         var read=Directory.GetFiles(store,"*.read").First();
                         File.Delete(read);
                         File.Delete(read[..^5]+".after.json");

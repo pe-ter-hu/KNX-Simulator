@@ -4,6 +4,12 @@ namespace Knx.Application;
 internal sealed class ManagementDeadline(TimeProvider clock)
 {
     private readonly long _start = clock.GetTimestamp();
+    // 最终移名锁内只可调用框架单调时钟。可重入的替身时钟在入锁前采样。
+    internal void CheckSystemTime(CancellationToken token)
+    {
+        if (ReferenceEquals(clock,TimeProvider.System)) Check(token);
+    }
+
     public void Check(CancellationToken token)
     {
         var elapsed = clock.GetElapsedTime(_start);
