@@ -1,5 +1,44 @@
 # 测试报告
 
+## 2026-12-31 · M13 第四轮定向修订自测
+
+[最终代码 e3ce71d92a050e7bd78be94f21dcf6755f248afb](https://github.com/pe-ter-hu/KNX-Simulator/commit/e3ce71d92a050e7bd78be94f21dcf6755f248afb) · [逐例记录](docs/m13/ACCEPTANCE.md) · [正式作业 52969831558 / 164006127073](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164006127073)
+
+| 平台 | Release 工程 | 警告 / 错误 | 历史组 | 本轮新增 | 全量通过 | F03 竞争归档先 / 变更先 |
+|---|---:|---:|---:|---:|---:|---:|
+| Linux x64 交叉编译 | 19 | 0 / 0 | 1518 | 30 | 1548/1548 | 1 / 7 |
+| Windows Server 2025 x64 | 19 | 0 / 0 | 1518 | 30 | 1548/1548 | 0 / 8 |
+
+.NET 10.0.405，Release，-warnaserror。Linux 以 EnableWindowsTargeting 和 WindowsDesktop 目标包编译。两端运行 M2.Tests～M6.Tests 正式全量入口。原 1329 + M13 首轮 80 + 第二轮 60 + 第三轮 49 = 1518。本轮只新增 [30 组](tests/M6.Tests/ProgrammingCompletionCases.cs)。重复调度、重跑、旧树对照、默认系统时钟补测、公开样本、窗口和独立宿主均不加入组数。
+
+### 共同输入、期限与归档
+
+- Linux 检出第三轮交接 a1844e4，src 无变化。旧树只加入相同用例和入口，以 ProgramLab 生成工程、合成原包和固定库，逐例复制。三份 SHA-256 依次为 `c0c75b246460ec49d6ca7c10411fc225292416522482de45d655b6b1e578addd`、`126bd476f8a93962b553d8eca1f7c0603e84006bf3546b3b5ec19c035ad58f74`、`ce018d8bcfb698a6a7462fe266613abd1fdbbf3c561e98d0e7430648ef7dcae2`。另生成时 GUID 可以不同。
+- 旧程序列出 12 项后按预期断言失败。F04 中 02～04、06～08 在许可期间到期或倒退仍错误成功。F05 中 11、12 在已有 verified、无未决且不可恢复时分别返回等待人工恢复和失败。新程序由 4/12 到 12/12。另保留旧测试二进制及全部其他依赖，仅换第四轮 Knx.Application.dll。旧 M6.Tests.dll 的 SHA-256 为 `d8d4f314fe50851347b14f24742caf2b5a9aa2c27466a0c5b4aea00fd11a83e8`。未改原 LabTime 即通过同样 12 项，输出与新版入口逐行一致。
+- 另在 Linux 运行 `--m13-system`，使用默认系统时钟，在最后许可回调各实际等待 60.5 秒。完整与只读恢复均返回等待人工恢复，各保留 1 个 pending、1 份登记和 1 份原件。新增 verified 均为 0，无 100%，不重放，允许另行只读预览。
+- 测试时钟 LabTime 保留原 Now、GetTimestamp 和频率，额外提供只读计数。29、30 仅在时钟采样后的权限复核内推进至 60000 或 -1，仍拒绝。13、16 反向触发撤权，19～24 检查交叉取消、工程重开、会话结束和额外回读登记。14、17 是移名前异常，15、18 和 27、28 覆盖附加报告占位及两类部分任务。每次均校验报告、历史归档、只读恢复不重写、队列重开、正式输入零变更和受控接口零实发。
+
+### 既有保护与跨平台核对
+
+- 两端 M12 的 99 + 48 行与 M13 的 80 + 60 + 48 行共 335 行同序一致，新增 30 行一致。另取第三轮 Windows 作业 163723171086 与本轮首个作业的日志，原 335 行相同。竞争独立比较八次执行的不变量，无反序、重发、真实发送或输入污染。保留 M12-F01～F07，M13-F01、F02 的完整 60 项含八处子进程中断重开，F03 的 20 项原始输入及其他并发保护。
+- 两端 20×20 字段及原始字节断言、M9～M11 导入、产品固定引用、参数及对象回归通过。9 份公开包摘要和预期 9/9，一份入口拒绝，八份预检拒绝（七份 DPT、一份动态对象），预检逐行一致。混合库 6 版本、7 固定引用。Test2 原始 XML 与工程重开 18/18 节点、7/7 来源关系一致。
+- Linux 对照已跟踪项目及解决方案，19 工程 34 引用无环，核心无项目依赖，生产不引用测试。与起点相比项目文件、工程模型、驱动、KNX 核心无变化。另建临时宿主，仅引用 Knx.Core.dll，描述请求和响应、连接、序号读、断开及程序集加载检查 6/6。
+
+### Windows 实窗与 M12-S01
+
+首个[作业 164002780517](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164002780517)编译、M2.Tests～M6.Tests 入口均通过，365 行同序一致。实窗在 M13 之前的 [M12-S01 新会话就绪断言](tests/M2.Windows/Program.cs)失败，作业整体失败，截图上传步骤跳过。旧流 438c6bf2 在恢复时钟 114 ms 就绪、134 ms 中断、197 ms 释放。新流 d43abbda 在 1152 ms 已在线就绪，命令可执行、按钮仍禁用。独立等待到 5000 ms 仍未观察到按钮启用，最大采样间隔 38 ms，各采样调度为真，记录均关闭。未打开物理接口。
+
+**S01 保留观察。** 该次可确认命令与按钮状态持续不一致，现有日志不能确定通知是否送达。当前 [RefreshLive](src/Desktop/ViewModels/ShellViewModel.cs) 根据状态元组变化触发更新，[Record.Refresh](src/Desktop/ViewModels/MonitorViewModel.cs) 发布命令通知。如需定位，建议由 00 单独协调，在同一时间轴采集 DispatcherTimer 触发、刷新元组变化、CanExecuteChanged 及按钮 IsEnabledChanged，区分刷新未触发与绑定未更新，再决定最小修订。未修改该路径、采样方式或 5 秒断言。
+
+同一代码提交重跑通过。旧流 af0c75b1 在恢复时钟 114 ms 在线就绪、190 ms 中断、241 ms 释放。新流 4e011bbc 在 1223 ms 就绪，命令可执行、按钮尚未启用，1243 ms 首次采到按钮启用。采样相隔 20 ms，不能据此定位精确启用时刻。调度检查均为真，恢复中命令和按钮均禁用，两页记录均已停止。独立就绪等待 1002 ms，最大采样间隔 43 ms。
+
+[截图 18332610671](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/artifacts/18332610671) 按工作流保留 14 天。核对 ZIP 的 SHA-256 `1ebffdf584d3e6aef4f0cb2e300b5a13d6aba138e8751cbbf9cba3982567892c`、条目校验与 PNG 首尾，共 53 张，M13 有 11 张。另查看两张新增截图。
+
+- M13-ArchiveExpired 在独立演练目录用注入时钟推进到 60000 ms。实际窗口显示未决，进度回到 0，原件和未决各一份，无成功归档。导出 TXT 逐字一致。
+- M13-ArchiveWarning 为仅参数演练归档后抛出跟踪异常。窗口显示最终成功、100% 和警告，原状态已生效，未决为零，导出末段逐字一致。
+
+托管实窗验证不覆盖 Windows 11 目标机或真实设备。保留 [T01～T03、H01～H12](docs/m13/HARDWARE.md) 的责任。
+
 ## 2026-12-31 · M13 第三轮开发分支自测
 
 [代码 7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3) · [Windows 正式作业 52885113540 / 163723171086](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52885113540/job/163723171086) · [新旧逐例对照](docs/m13/ACCEPTANCE.md)
