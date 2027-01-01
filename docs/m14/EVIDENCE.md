@@ -1,5 +1,7 @@
 # M14 第一轮测试证据
 
+本页归档第一轮代码与计数。[第二轮复现、跨平台对照和新增 88 组](ROUND2.md) 另列，原 001～096 本轮全部重跑。
+
 2027-01-01，15｜M14 虚拟设备。[代码 2e220ae3c7b8f43847f3635875b2ba7e7e27b90f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2e220ae3c7b8f43847f3635875b2ba7e7e27b90f) · [Windows 作业 53104244370 / 164443739629](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/job/164443739629) · [截图归档 18387980897](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/artifacts/18387980897) · [范围与限制](ACCEPTANCE.md)
 
 ## 验证步骤与计数

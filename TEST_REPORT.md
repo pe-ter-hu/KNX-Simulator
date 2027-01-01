@@ -1,5 +1,22 @@
 # 测试报告
 
+## 2027-01-02 · 15｜M14 第二轮定向修订自测
+
+[第二轮基线 647dd858b3d4793af2c8f6baba0bbc361518454e](https://github.com/pe-ter-hu/KNX-Simulator/commit/647dd858b3d4793af2c8f6baba0bbc361518454e) · [最终代码 60b18cdfc1b64135660e620d5f55dc756fe39331](https://github.com/pe-ter-hu/KNX-Simulator/commit/60b18cdfc1b64135660e620d5f55dc756fe39331)
+
+[Windows 作业 53138762551 / 164551503793](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53138762551/job/164551503793) · [截图归档 18401103698](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53138762551/artifacts/18401103698) · [新旧逐例、行摘要、复现与风险](docs/m14/ROUND2.md)
+
+| 版本与环境 | 工程 / 引用 | 警告 / 错误 | 至 M13 | M14 原有 | M14 新增 | 合计 | M13-F03 归档先 / 变更先 |
+|---|---|---|---|---|---|---|---|
+| 647dd85 · Linux 旧树 | 22 / 40 | 0 / 0 | 1587 | 96 | — | 1683/1683 | 1 / 7 |
+| 60b18cd · Linux 交叉编译 | 22 / 40 | 0 / 0 | 1587 | 96 | 88 | 1771/1771 | 0 / 8 |
+| 60b18cd · Windows Server 2025 | 22 / 40 | 0 / 0 | 1587 | 96 | 88 | 1771/1771 | 0 / 8 |
+
+- 原 1683 组完整保留，新增 88 组，M14 共 184 组。00 原输入 13 项，旧树 2 项符合、11 项偏离，新树双端均 13 项符合。M12 与 M13 固定 404 行、M14 原 96 行逐字一致，新增 88 行也双端一致。两端 M13-F03 各 8/8，反序、重发、实发和污染均为 0。
+- 两端使用 SDK 10.0.405，Release 警告视为错误。五个原入口独立运行。未连接及离线链路、独占的 TX 无增量。可写内存接口替身每端投递 500 条，群组与总线各接收 500，发送调用与 TX 均为 0。另在合成工程实际产生 M13 离线未决，虚拟输入 100 次后 6 份文件内容和时间不变，pending 1，verified 0。
+- 两窗口、同版竞争、恢复与原件保护见 110～128、174～176。Linux 另测独立两进程旧写入被拒。移动传感器联动两台延时开关 10000 个虚拟周期，无反向变化。实窗操作核查 8 张 M14 截图，归档共 63 张。M12-S01 就绪等待 995ms · 最大采样间隔 45ms · 仅验证控件，未打开物理接口。5 秒断言未变。
+- 未测试 Windows 11 目标机、实际总线、厂家实物或所有断电点。重跑、实窗、独立补测不重复计入总组数。
+
 ## 2027-01-01 · 15｜M14 第一轮开发自测
 
 [代码 2e220ae3c7b8f43847f3635875b2ba7e7e27b90f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2e220ae3c7b8f43847f3635875b2ba7e7e27b90f) · [Windows 作业 53104244370 / 164443739629](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/job/164443739629) · [截图归档 18387980897](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/artifacts/18387980897) · [逐例、摘要与复现](docs/m14/EVIDENCE.md)
