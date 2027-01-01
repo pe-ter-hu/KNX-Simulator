@@ -39,7 +39,6 @@ public sealed partial class Simulator
     {
         var level = _state[d.Output(Channel.亮度).Id];
         _state[d.Output(Channel.电源).Id] = level > 0 ? 1 : 0;
-        if (level > 0) _lastBrightness[d.Id] = level;
     }
 
     private void Apply(Device d, Port input, decimal number, Trace trace, EventId request, bool periodic)
@@ -47,11 +46,20 @@ public sealed partial class Simulator
         bool light = Profiles.IsLight(d.Kind);
         bool level = light && input.Channel is Channel.电源 or Channel.亮度 or Channel.相对调光;
         var output = d.Output(level ? Channel.亮度 : input.Channel);
+        var active = _fades.GetValueOrDefault(output.Id);
         decimal before = Current(output);
         decimal next = number;
         bool stop = input.Channel == Channel.相对调光 && number == 0;
         if (level && input.Channel == Channel.电源)
-            next = number == 0 ? 0 : before > 0 ? before : _lastBrightness.GetValueOrDefault(d.Id, 100m);
+        {
+            // 开灯维持在途的非零目标。关灯途中反向开灯，恢复关灯前的亮度。
+            next = number == 0 ? 0 : active switch
+            {
+                { To: > 0 } => active.To,
+                null when before > 0 => before,
+                _ => _lastBrightness.GetValueOrDefault(d.Id, 100m)
+            };
+        }
         if (input.Channel == Channel.相对调光)
             next = stop ? before : Math.Clamp(before + Math.Sign(number) * 100m / (1 << ((int)Math.Abs(number) - 1)), 0, 100);
 
@@ -62,26 +70,37 @@ public sealed partial class Simulator
             Report(d, output, trace, mismatch, false);
             return;
         }
-        if (level && before > 0 && next == 0) _lastBrightness[d.Id] = before;
-        Interrupt(d, output);
         bool changed = before != next;
+        void Publish(Port port, EventId parent, Quality quality)
+        {
+            var state = Emit(trace, parent, d, port, EventKind.当前状态, Current(port), quality);
+            if (!Profiles.IsSensor(d.Kind) || periodic || (changed && d.ReportChanges))
+                Report(d, port, trace, state, false);
+        }
+
+        // 不同请求各自留痕和反馈。原任务保留截止点和因果链，步进与停止始终独立处理。
+        if (active != null && active.To == next && input.Channel != Channel.相对调光)
+        {
+            var repeat = Emit(trace, request, d, input, EventKind.处理结果, number, Quality.重复);
+            Publish(output, repeat, Quality.过渡中);
+            if (level) Publish(d.Output(Channel.电源), repeat, Quality.过渡中);
+            return;
+        }
+
+        // 只在离开非零稳定值时记忆，反向、重定向及过渡中的同步均不写入中间值。
+        if (level && active == null && changed && before > 0) _lastBrightness[d.Id] = before;
+        Interrupt(d, output);
         bool fade = light && d.FadeMs > 0 && changed && !stop;
         var result = Emit(trace, request, d, input, EventKind.处理结果, number,
-            fade ? Quality.过渡中 : changed || stop ? Quality.正常 : Quality.重复);
+            fade ? Quality.过渡中 : changed || stop || active != null ? Quality.正常 : Quality.重复);
 
         void Finish()
         {
             _fades.Remove(output.Id);
             _state[output.Id] = next;
             if (level) SyncPower(d);
-            void Publish(Port port)
-            {
-                var state = Emit(trace, result, d, port, EventKind.当前状态, _state[port.Id]);
-                if (!Profiles.IsSensor(d.Kind) || periodic || (changed && d.ReportChanges))
-                    Report(d, port, trace, state, false);
-            }
-            Publish(output);
-            if (level) Publish(d.Output(Channel.电源));
+            Publish(output, result, Quality.正常);
+            if (level) Publish(d.Output(Channel.电源), result, Quality.正常);
         }
 
         if (fade)
@@ -102,7 +121,8 @@ public sealed partial class Simulator
             var spec = Profiles.Spec(p.Channel);
             value = value == spec.Min ? spec.Max : spec.Min;
         }
-        else if (_fades.ContainsKey(p.Id)) quality = Quality.过渡中;
+        else if (_fades.ContainsKey(p.Id) || (p.Channel == Channel.电源 && Profiles.IsLight(d.Kind) &&
+            _fades.ContainsKey(d.Output(Channel.亮度).Id))) quality = Quality.过渡中;
         var feedback = Emit(trace, cause, d, p, read ? EventKind.读取响应 : EventKind.模拟反馈, value, quality);
         if (read || p.Group == "" || quality != Quality.正常) return;
         // 只转发显式绑定的正常反馈。读响应、异常值和捕获不会产生控制。

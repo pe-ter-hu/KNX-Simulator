@@ -83,6 +83,50 @@ internal static partial class Program
             Snapshot(main,"M14-Group");
             Check(!((Expander)bus.FindName("BusinessPanel")).IsVisible &&
                 workspace.Bus.Count == 0 && workspace.Group.Count == 0 && workspace.Tx == 0, "双页与实发隔离");
+
+            // 用窗口控件提交两个独立请求，检查第二次的中间反馈和第一次的到期反馈。
+            Press("StopSimulation"); Press("StartSimulation");
+            Text("Milliseconds","1000");
+            var page = shell.Group.Events!;
+            void Repeat(int index, string input, decimal middle, decimal target, string image)
+            {
+                ports.SelectedIndex = index;
+                layout();
+                Text("CommandValue",input);
+                string command = index == 2 ? "WriteGroup" : "SubmitValue";
+                Press(command);
+                var original = page.Rows.First(e=>e.Kind==EventKind.控制请求);
+                Check(original.ObjectNumber==index && original.Source==EventSource.虚拟设备,vm.Status);
+                Press("AdvanceClock");
+                Press(command);
+                var repeat = page.Rows.First(e=>e.Kind==EventKind.处理结果);
+                int output = index == 0 ? 3 : index + 1;
+                var sample = page.Rows.First(e=>e.Kind==EventKind.模拟反馈 && e.ObjectNumber==output);
+                Check(repeat.Quality==Quality.重复 && repeat.Correlation!=original.Correlation &&
+                    sample.Correlation==repeat.Correlation && sample.Quality==Quality.过渡中 &&
+                    sample.Value?.Number==middle && sample.ElapsedMs==original.ElapsedMs+1000,vm.Summary);
+                Press("AdvanceClock");
+                var final = page.Rows.First(e=>e.Kind==EventKind.模拟反馈 && e.ObjectNumber==output);
+                Check(final.Correlation==original.Correlation && final.Quality==Quality.正常 &&
+                    final.Value?.Number==target && final.ElapsedMs==original.ElapsedMs+2000 &&
+                    final.Capture==null && page.Rejected==0 && vm.Clock.Contains("取消 0"),vm.Summary);
+                if (output==3)
+                    Check(page.Rows.First(e=>e.Kind==EventKind.模拟反馈 && e.ObjectNumber==1)
+                        .Value?.Number==(target==0 ? 0 : 1),vm.Summary);
+                Snapshot(window,"M14-Repeat"+image);
+            }
+            Repeat(0,"1",50,100,"On");
+            Repeat(2,"80",90,80,"Level");
+            Repeat(5,"3200",3600,3200,"Kelvin");
+            Repeat(7,"#FF0000",0xff8080,0xff0000,"Color");
+            Repeat(0,"0",40,0,"Off");
+            Text("CommandValue","1"); Press("SubmitValue");
+            Press("AdvanceClock"); Press("AdvanceClock");
+            Check(vm.Summary.Contains("亮度  80") && vm.Summary.Contains("色温  3200") &&
+                vm.Summary.Contains("#FF0000") && workspace.Tx==0 && workspace.Group.Count==0 &&
+                workspace.Bus.Count==0 && shell.Bus.Events==null,vm.Summary);
+            Console.WriteLine("M14-F06 WPF 重复开关和亮度、色温、RGB 原截止点 5/5，恢复亮度 80，取消 0，TX 0");
+            ports.SelectedIndex = 3; layout();
             ((ComboBox)window.FindName("FaultPicker")).SetCurrentValue(Selector.SelectedItemProperty,Failure.离线);
             layout(); Press("ChangeFault"); Press("ReadBack");
             Check(shell.Group.Events!.Rows[0].Quality == Quality.离线,vm.Status);

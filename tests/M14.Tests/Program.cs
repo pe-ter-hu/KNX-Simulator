@@ -46,6 +46,7 @@ internal static partial class Program
     {
         if (args is ["--crash", var path]) { SimulateExit(path); return; }
         if (args is ["--m14-compare"]) { await ReviewInputs(true); return; }
+        if (args is ["--m14-f06-compare"]) { await LightReview(true); return; }
         ConfigurationCases();
         BehaviorCases();
         OrchestrationCases();
@@ -57,6 +58,10 @@ internal static partial class Program
         await PendingReview();
         await CompatibilityReview();
         Console.WriteLine($"第二轮定向修订新增 {_passed - 96} 组，第一轮保留 96 组。");
+        int previous = _passed;
+        Check(previous == 184);
+        await LightReview(false);
+        Console.WriteLine($"第三轮 M14-F06 新增 {_passed - previous} 组。");
         Console.WriteLine($"M14 纯模拟专项 {_passed}/{_passed}。无真实设备。");
     }
 
