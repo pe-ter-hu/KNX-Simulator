@@ -8,6 +8,16 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
+## M14 虚拟设备（开发分支，待独立技术审查）
+
+无需连接 KNX 接口。选择主窗口的“虚拟设备…”，添加一台开关，保持手动时钟并启动。选择电源控制，输入 1，点“写输入 / 主动变化”。选择电源状态并点“读输出状态”。在群组监视器中展开“虚拟设备事件”，核对请求、处理结果、模拟反馈和读取响应，选中行可查看关联和因果编号。
+
+- 支持开关、调光、色温、RGB、空调、地暖、新风、温度、湿度、照度、存在和移动。每种模板固定对象和 DPT。两个虚拟对象通过相同的组地址和 DPT 联动。详情见[双通道过渡示例、故障及值域](docs/m14/MODEL.md)。
+- 编辑会停止模拟。需保留配置时，在停止后点击“保存配置”。重开窗口后选择“打开配置”，启动按配置初值运行。每用户一套独立文件 `%LocalAppData%/KNX-Simulator/VirtualDevices/devices.knxsim`。工程引用可选，只读核对。旧工程修订失效时需打开原版工程或解除引用。
+- 本入口不能向总线发送，也不领取编程许可。核心已有的在线操作仍按自己的权限独立工作。关闭虚拟窗口可停用扩展，群组页的历史可单独清除。模拟结果不能证明真实设备状态、物理确认或下载成功。
+
+[自测范围和限制](docs/m14/ACCEPTANCE.md) · [复现步骤和逐例结果](docs/m14/EVIDENCE.md) · [Draft PR #17](https://github.com/pe-ter-hu/KNX-Simulator/pull/17)
+
 ## M13 设备编程离线演练（已验收，V2.7 仍为规划）
 
 **仅操作本机替身。** 没有实物写入入口，演练结果不证明设备已编程。[支持矩阵](docs/m13/SUPPORT_MATRIX.md)列出已核对的样本和各接口的限制。
@@ -188,6 +198,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [工程及产品解析](src/Projects/)、[M6 专项](tests/M6.Tests/) | 只读解析、身份、候选、版本化切换与双页隔离 |
 | [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 在线会话、发送校验、离线切换、记录、筛选、解释、分段计数与有界缓存 |
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
+| [业务事件](src/Events/)、[虚拟设备](src/Simulation/)、[模拟专项](tests/M14.Tests/) | 只读事件契约、独立虚拟时钟和配置、行为与隔离验证 |
 | [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[总线专项](tests/M5.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 
 ## 原第一阶段功能范围（M7 在 M23 后执行）

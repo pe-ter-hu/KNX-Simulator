@@ -1,5 +1,32 @@
 # 项目开发进度
 
+## 2027-01-01 · 15｜M14 第一轮统一交接，申请 00（二）独立技术审查
+
+**开发中，未合并。** 交接范围限本地纯模拟，V2.8 仍为规划。尚未获得阶段验收或合并授权，未启动 M15。本节之后为历史记录。
+
+| 项目 | 交接依据 |
+|---|---|
+| 仓库、分支和审查 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m14-virtual-devices](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m14-virtual-devices) · [Draft PR #17](https://github.com/pe-ter-hu/KNX-Simulator/pull/17) |
+| 启动核查 | M13 合并 d9054979a62e757cd40f8a4012ac13c17639f004，归档仅改 11 份文档。main 与既有开发分支起点均为 9e45bde5e4b9a611795943b21383f2fa56acccf2。已对照仓库 AGENTS、架构、长期计划、对标及 M13 验收、差距、支持和阻塞记录 |
+| 代码及交接 | [代码 2e220ae3c7b8f43847f3635875b2ba7e7e27b90f](https://github.com/pe-ter-hu/KNX-Simulator/commit/2e220ae3c7b8f43847f3635875b2ba7e7e27b90f)。包含本节的纯文档提交为统一交接，完整 SHA 写入 PR 正文。送审代码与文档分开核对 |
+| [M14-01～15](docs/m14/ACCEPTANCE.md) | 12 类设备、对象身份、组地址及 DPT、主动输入、被动写、读响应、过渡、故障、周期上报、有限联动、群组页、独立保存与生命周期。逐项只报本轮自测，行为取值和操作见[模型说明](docs/m14/MODEL.md) |
+| [P1-03、P1-04](LONG_TERM_COMPATIBILITY.md) | 来源、工程、虚拟身份、时间、质量、因果和关联独立可查。无捕获和接口确认。按需装配，只读工程投影、独立有界队列、异常停用。22 工程 40 引用无环，原 34 条内部引用无变化。未改核心通信、工程模型、诊断或编程实现 |
+| [回归](TEST_REPORT.md) | 两端各 22 工程 Release，0 警告、0 错误。原 1587 + M14 新增 96 = 1683/1683。原 404 行一致，竞争各 8/8。五个原入口无模拟实现。未连接、离线链路及独占无 TX 增量。在线替身各 500 条，发送调用和 TX 均为 0 |
+| 实窗 | [Windows 作业 53104244370 / 164443739629](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/job/164443739629) · [截图归档 18387980897](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53104244370/artifacts/18387980897)。首个作业控件名缺失，已修正并复跑。M12-S01 就绪等待 1024ms · 最大采样间隔 112ms，原 5 秒断言不变。逐例、摘要和 3 张 M14 截图信息见[证据](docs/m14/EVIDENCE.md) |
+| 未完成与风险 | 单配置、模板 DPT、单对象一个组地址、独立线性过渡。高负载下界面响应、长期稳定性、Windows 11 目标机、断电恢复和真实硬件未验。保留 [M13 缺口](docs/m13/BLOCKERS.md)、[支持矩阵](docs/m13/SUPPORT_MATRIX.md)、T01～T03、H01～H12、A01～A08 和 P1-05 原范围 |
+| 回退 | 停止并关闭模拟，保全 VirtualDevices 独立目录，必要时读取上次备份。代码回到已验基线 9e45bde，无 .knxwork v3 迁移。不可删除或重写 Programming-Sim 证据，不自动重发 |
+
+### 相对 9e45bde 的全部 37 份文件
+
+- 方案与作业 2 份，`.github/workflows/m2-desktop.yml`、`KNX-Simulator.slnx`。
+- 桌面和群组页 9 份，`src/Desktop/Knx.Desktop.csproj`、`src/Desktop/MainWindow.xaml`、`src/Desktop/MainWindow.xaml.cs`、`src/Desktop/MonitorView.xaml`、`src/Desktop/SimulationViewModel.cs`、`src/Desktop/SimulationWindow.xaml`、`src/Desktop/SimulationWindow.xaml.cs`、`src/Desktop/ViewModels/GroupEvents.cs`、`src/Desktop/ViewModels/Knx.ViewModels.csproj`。
+- 契约与模拟 8 份，`src/Events/BusinessEvent.cs`、`src/Events/Knx.Events.csproj`、`src/Simulation/Behavior.cs`、`src/Simulation/Configuration.cs`、`src/Simulation/ConfigurationStore.cs`、`src/Simulation/Devices.cs`、`src/Simulation/Knx.Simulation.csproj`、`src/Simulation/Simulator.cs`。
+- 测试 8 份，`tests/M14.Tests/ConfigurationCases.cs`、`tests/M14.Tests/IsolationCases.cs`、`tests/M14.Tests/M14.Tests.csproj`、`tests/M14.Tests/OrchestrationCases.cs`、`tests/M14.Tests/Program.cs`、`tests/M2.Windows/Program.cs`、`tests/M2.Windows/SimulationWindowTests.cs`、`tests/M6.Tests/ConfigurationCases.cs`。
+- 根目录 7 份，`README.md`、`CHANGELOG.md`、`TEST_REPORT.md`、`PROJECT_STATUS.md`、`COMPATIBILITY.md`、`LONG_TERM_COMPATIBILITY.md`、`ETS5_PARITY.md`。
+- 专项 3 份，`docs/m14/ACCEPTANCE.md`、`docs/m14/EVIDENCE.md`、`docs/m14/MODEL.md`。
+
+**唯一下一步**由 00｜项目总控与开发进度（二）独立审查 M14-01～15、P1-03、P1-04 及原核心保护。本次不申请合并或真实设备操作。
+
 ## 2027-01-01 · 00 总控（二）归档 M13 离线验收，交接 M14
 
 用户批准当前离线软件范围并授权合并。[PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16) 已合并至 main。原分支 feature/m13-device-programming，主线基线 45956b4，第五轮基线 99c4f7f，代码 2a49192，统一交接 32ba173，合并提交 [d905497](https://github.com/pe-ter-hu/KNX-Simulator/commit/d9054979a62e757cd40f8a4012ac13c17639f004)。本次归档仅更新文档。以下历轮送审状态均作历史记录。
