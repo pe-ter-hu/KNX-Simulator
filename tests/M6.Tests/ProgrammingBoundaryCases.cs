@@ -591,8 +591,10 @@ internal static partial class Program
     }
 
     // 子进程在指定落盘点直接退出，不执行队列清理、异常处理或补写。父进程持有唯一的临时夹具。
-    private sealed class CommitClock(Action check) : TimeProvider
+    private sealed class CommitClock(Action check) : TimeProvider, IProgrammingTimestamp
     {
+        private readonly long _ticks=0;
+        public ref readonly long Timestamp=>ref _ticks;
         public override long GetTimestamp(){check();return 0;}
     }
 

@@ -9,11 +9,14 @@ using Knx.ViewModels;
 
 internal static partial class Program
 {
+    private sealed class PlainWindowClock : TimeProvider { }
+
     private sealed class WindowClock : TimeProvider, IProgrammingTimestamp
     {
         public long Now;
+        public Action? Sampling;
         public ref readonly long Timestamp => ref Now;
-        public override long GetTimestamp()=>Now;
+        public override long GetTimestamp() { Sampling?.Invoke(); return Now; }
         public override long TimestampFrequency=>1000;
     }
 
@@ -80,14 +83,15 @@ internal static partial class Program
             },System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             entry.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             await inspectEntry;
-            foreach (string scenario in new[]{"时限","正常","恢复"})
+            foreach (string scenario in new[]{"普通时钟","撤权","时限","正常","恢复"})
             {
-                bool recovery=scenario=="恢复",expire=false;
+                bool recovery=scenario=="恢复",expire=false,permitted=true;
                 var clock=new WindowClock();
-                bool Allowed() { if(expire) clock.Now=60000; return true; }
-                string isolated=Path.Combine(root.FullName,"时限");
-                var vm=scenario=="时限"
-                    ? new ProgrammingViewModel(new ProgrammingQueue(workspace,root.FullName,isolated,Allowed,clock),editor.Current!,device)
+                bool Allowed() { if(expire) clock.Now=60000; return permitted; }
+                string isolated=Path.Combine(root.FullName,scenario);
+                var vm=scenario is "时限" or "撤权" or "普通时钟"
+                    ? new ProgrammingViewModel(new ProgrammingQueue(workspace,root.FullName,isolated,Allowed,
+                        scenario=="普通时钟"?new PlainWindowClock():clock),editor.Current!,device)
                     : shell.Programming(root.FullName,root.FullName);
                 var window=new ProgrammingWindow(vm){Owner=parent};
                 try
@@ -129,6 +133,44 @@ internal static partial class Program
                     }
                     layout();
                     await Press("Preview");
+                    if (scenario=="普通时钟")
+                    {
+                        Check(!vm.Ready && !vm.Queued && vm.Percent==0 && vm.Status.Contains("稳定计数") &&
+                            evidence.Text.Contains("未授权、未交付") && !Directory.Exists(isolated),vm.Report);
+                        Snapshot(window,"M13-ClockRejected");
+                        string rejectedClock=Path.Combine(root.FullName,"时钟拒绝.txt");
+                        vm.Save=()=>rejectedClock;
+                        await Press("Export");
+                        Check(File.ReadAllText(rejectedClock)==vm.Report,"时钟拒绝导出");
+                        Console.WriteLine("M13-F04 WPF 普通时钟预览拒绝、无事务及导出通过");
+                        continue;
+                    }
+                    if (scenario=="撤权")
+                    {
+                        var folder=Path.Combine(isolated,"Programming-Sim");
+                        int samples=0;
+                        clock.Sampling=()=>
+                        {
+                            if (Directory.Exists(folder) && Directory.GetFiles(folder,"*.state.*.tmp").Length==1 &&
+                                ++samples==2) permitted=false;
+                        };
+                        await Approve(true);
+                        await Press("StartQueue");
+                        Check(!permitted && vm.Percent==0 && vm.Status.Contains("失败") && !vm.Ready && !vm.Queued &&
+                            evidence.Text.Contains("未交付") && !vm.Report.Contains("已发送") && !vm.Report.Contains("100%") &&
+                            Directory.GetFiles(folder,"*.not-sent").Length==1 &&
+                            new[]{"*.pending","*.verified","*.state","*.tmp","*.after.json","*.read"}
+                                .All(pattern=>Directory.GetFiles(folder,pattern).Length==0),vm.Report);
+                        evidence.ScrollToEnd();
+                        layout();
+                        Snapshot(window,"M13-DeliveryRevoked");
+                        string revoked=Path.Combine(isolated,"撤权.txt");
+                        vm.Save=()=>revoked;
+                        await Press("Export");
+                        Check(File.ReadAllText(revoked)==vm.Report,"撤权未交付导出");
+                        Console.WriteLine("M13-F06 WPF 交付前撤权、未交付归档、无替身及导出通过");
+                        continue;
+                    }
                     if (scenario=="时限")
                     {
                         await Approve(true);

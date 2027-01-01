@@ -97,6 +97,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         ProgramScope scope,ProgramTrial trial=ProgramTrial.正常)
     {
         var created=DateTimeOffset.UtcNow;
+        var deadline=ManagementDeadline.ForProgramming(clock);
         long version=_projects.ProgrammingVersion;
         long revision=workspace.SessionRevision,port=_projects.OfflineRevision;
         CheckSession(revision,port);
@@ -140,7 +141,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         }
         _=Encode(intent);
         CheckSession(revision,port);
-        return new(this,id,draft,review,intent,revision,port,new(clock??TimeProvider.System),created,journal.PendingSeal,
+        return new(this,id,draft,review,intent,revision,port,deadline,created,journal.PendingSeal,
             recovery || intent.Before==null ? null : File.GetLastWriteTimeUtc(DeviceFile(target)),version);
     }
 
@@ -195,6 +196,27 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         return prior;
     }
 
+    // 保留原文件租约。最后一次外部回调之后重新核对所有绑定材料，此后不再取外部许可。
+    private ManagementDeadline.Sample CheckCommit(ManagementJournal journal,ProgrammingPlan plan,
+        CancellationToken token,bool archive)
+    {
+        plan.Deadline.Check(token);
+        var sample=plan.Deadline.CheckProgramming(()=>CheckSession(plan.Revision,plan.InterfaceRevision),token);
+        VerifyMaterials(plan);
+        journal.Verify();
+        CheckHistory(journal,plan.Intent);
+        journal.CheckReadings(plan.Intent,archive);
+        return sample;
+    }
+
+    private static void VerifyPrior(string held,ProgrammingPlan plan)
+    {
+        var info=new FileInfo(held);
+        if (!info.Exists || info.IsReadOnly || info.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
+            info.LastWriteTimeUtc!=plan.PriorWrite || !Read(held).AsSpan().SequenceEqual(Encode(plan.Intent.Before)))
+            throw new InvalidDataException("移交前态已被替换，停止交付。");
+    }
+
     // 所有队列在同一目标租约内操作。先移走并验证实际前态，发布只用不覆盖的同目录移名。
     // 即便有外部文件抢占空位也不能覆盖。调用移名后无法证明未生效的失败一律保留未决。
     private void Publish(ManagementJournal journal,ProgrammingPlan plan,byte[] bytes,CancellationToken token,
@@ -226,18 +248,13 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 File.Move(device,held);
                 detached=true;
             }
-            plan.Deadline.Check(token);
-            if (detached && (File.GetLastWriteTimeUtc(held)!=plan.PriorWrite ||
-                !Read(held).AsSpan().SequenceEqual(Encode(before))))
-                throw new InvalidDataException("移交前态已被替换，停止交付。");
-            if (!Read(temp).AsSpan().SequenceEqual(bytes))
+            var sample=CheckCommit(journal,plan,token,archive:false);
+            if (detached) VerifyPrior(held,plan);
+            if (File.GetAttributes(temp).HasFlag(FileAttributes.ReparsePoint) || !Read(temp).AsSpan().SequenceEqual(bytes))
                 throw new InvalidDataException("交付暂存已变化。");
-            CheckContext(plan.Revision,plan.InterfaceRevision);
-            if (Editor.Dirty || !ReferenceEquals(Editor.Current,plan.Review.Snapshot))
-                throw new InvalidOperationException("工程快照已变化。");
-            token.ThrowIfCancellationRequested();
-            uncertain=true;
-            File.Move(temp,device,overwrite:false);
+            if (File.Exists(device) || Directory.Exists(device))
+                throw new IOException("替身位置已被占用，禁止覆盖。");
+            _projects.CommitProgramming(plan,token,temp,device,sample,ref uncertain);
             published=true;
             own=false;
             if (detached) File.Delete(held);
@@ -249,7 +266,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                 if (detached && !published)
                 {
                     // 只复位原来的目录项，绝不重写文件或覆盖后来者。
-                    try { File.Move(held,device,overwrite:false); }
+                    try { VerifyPrior(held,plan); File.Move(held,device,overwrite:false); }
                     catch { uncertain=true; throw; }
                 }
             }
@@ -306,7 +323,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
     {
         var intent=plan.Intent;
         var log=new StringBuilder(plan.History);
-        bool claimed=false,submitted=false,prepared=false,committed=false;
+        bool claimed=false,submitted=false,prepared=false,archiveAttempted=false,committed=false;
         using var journal=Journal(plan.TaskId,plan.Review,plan.Target,plan.Recovery);
         void Note(ProgramStage stage,int percent,string detail="")
         {
@@ -397,15 +414,9 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
                     plan.Deadline.Check(token);
                 },(pending,verified)=>
                 {
-                    // 外部时钟和许可判断可能重入。保持原句柄，最后一轮回调结束后再核对全部材料。
-                    plan.Deadline.Check(token);
-                    var sample=plan.Deadline.CheckProgramming(()=>CheckSession(plan.Revision,plan.InterfaceRevision),token);
-                    VerifyMaterials(plan);
-                    journal.Verify();
-                    CheckHistory(journal,intent);
-                    journal.CheckReadings(intent,true);
+                    var sample=CheckCommit(journal,plan,token,archive:true);
                     if (!Read(device).AsSpan().SequenceEqual(raw)) throw new InvalidDataException("归档前替身状态变化。");
-                    _projects.CommitProgramming(plan,token,pending,verified,sample);
+                    _projects.CommitProgramming(plan,token,pending,verified,sample,ref archiveAttempted);
                     committed=true; // 不覆盖移名已成功，附加输出不能改变事务结论。
                 });
             }
@@ -419,7 +430,7 @@ public sealed class ProgrammingQueue(OfflineWorkspace workspace,string products,
         }
         catch(Exception ex)
         {
-            if (submitted || plan.Recovery && journal.Pending)
+            if (submitted || archiveAttempted || plan.Recovery && journal.Pending)
             {
                 log.AppendLine($"{DateTimeOffset.UtcNow:O} · {结果未知} · {ex.Message} · 禁止自动重试。");
                 return Finish(等待人工恢复,ex is OperationCanceledException
