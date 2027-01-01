@@ -8,7 +8,7 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
-## M13 第五轮 · 设备编程离线演练（开发分支，V2.7 规划）
+## M13 设备编程离线演练（已验收，V2.7 仍为规划）
 
 **仅操作本机替身。** 没有实物写入入口，演练结果不证明设备已编程。[支持矩阵](docs/m13/SUPPORT_MATRIX.md)列出已核对的样本和各接口的限制。
 

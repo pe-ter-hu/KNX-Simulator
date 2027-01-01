@@ -1,5 +1,18 @@
 # 测试报告
 
+## 2027-01-01 · 00 合并后主线独立复核
+
+[合并 d905497](https://github.com/pe-ter-hu/KNX-Simulator/commit/d9054979a62e757cd40f8a4012ac13c17639f004) 的完整文件树与 32ba173 一致。验证环境采用 .NET SDK 10.0.405、Release、警告视为错误。依次核对 M2.Tests～M6.Tests 五个正式入口，组数沿用下方口径。仅本节记录合并后重跑。
+
+| 环境 | 工程 | 警告 / 错误 | 正式回归 | 第五轮新增（已计入） | F03 竞争 |
+|---|---:|---:|---:|---:|---:|
+| Linux x64 交叉编译 | 19 | 0 / 0 | 1587/1587 | 39/39 | 8/8 |
+| [Windows Server 2025 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53078867137/job/164363573708) | 19 | 0 / 0 | 1587/1587 | 39/39 | 8/8 |
+
+- 双平台 404 行逐行一致，含 M12 的 147 行和 M13 的 257 行。两端竞争均为变更先 8 次，无反序、重发、真实发送或污染。19 个工程 34 条引用，无环。合并前 00 另以 7 Hz 时钟测试 419、420、421 及 10 倒退到 9 三种交付范围共 12/12 通过，实际等待 60.5 秒三例通过，不另计数。
+- [主线实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53078867137/artifacts/18377830325) 完整性通过，55 张含 M13 的 13 张。抽查交付前撤权。M12-S01 就绪 998 ms，最大采样间隔 31 ms。保留 5 秒断言与历史失败，根因未定。
+- [专项结论](docs/m13/ETS5_GAPS.md)仅适用于当前离线实现。未执行 Windows 11 目标机、实物编程或硬件恢复验证。公开样本结果沿用原分支单列记录。
+
 ## 2027-01-01 · M13 第五轮定向修订自测
 
 [代码 2a4919296cb29c4a74f7333f8de4e5f1c374e24a](https://github.com/pe-ter-hu/KNX-Simulator/commit/2a4919296cb29c4a74f7333f8de4e5f1c374e24a) · [逐例对照](docs/m13/ACCEPTANCE.md) · [Windows 正式作业 53070506414 / 164336646881](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/job/164336646881) · [截图归档 18374060294](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/artifacts/18374060294)
