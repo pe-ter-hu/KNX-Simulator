@@ -48,6 +48,17 @@ public partial class EngineeringWindow : Window
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法观察当前会话"); }
     }
 
+    private void OpenProgramming(object sender,RoutedEventArgs args)
+    {
+        try
+        {
+            var root=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator");
+            var vm=((ShellViewModel)DataContext).Programming(System.IO.Path.Combine(root,"Products"),root);
+            new ProgrammingWindow(vm) {Owner=this}.ShowDialog();
+        }
+        catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法打开离线编程"); }
+    }
+
     private void OpenDiagnostics(object sender, RoutedEventArgs args)
     {
         try
@@ -79,20 +90,34 @@ public partial class EngineeringWindow : Window
 
     internal static bool ReviewChange(Window owner,string description)
     {
-        bool import = description.Contains("ETS 工程导入预览");
-        var dialog = new Window { Owner = owner, Title = import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
-            Width = import ? Math.Min(890, owner.Width) : 610, Height = import ? Math.Min(640, owner.Height) : 430,
+        bool programming = owner is ProgrammingWindow;
+        bool import = !programming && description.Contains("ETS 工程导入预览");
+        var dialog = new Window { Owner = owner, Title = programming ? "仅授权本机离线演练" :
+            import ? "导入预览 · 请核对差异和未转换项" : "核对工程变更",
+            Width = import || programming ? Math.Min(890, owner.Width) : 610,
+            Height = import || programming ? Math.Min(640, owner.Height) : 430,
             WindowStartupLocation = WindowStartupLocation.CenterOwner };
         var panel = new DockPanel { Margin = new Thickness(16), Background = System.Windows.Media.Brushes.White };
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
-        var ok = new Button { Content = "确认", Style = (Style)owner.FindResource("Primary") };
+        if (programming)
+        {
+            panel.Margin = new Thickness(0);
+            panel.Children.Add(new TextBlock { Text = "核对离线任务    /    只操作本机替身，不写入设备或工程",
+                FontSize = 17, FontWeight = FontWeights.SemiBold, Foreground = (System.Windows.Media.Brush)owner.FindResource("Ink"),
+                Margin = new Thickness(16,16,16,8) });
+            DockPanel.SetDock(panel.Children[0], Dock.Top);
+            buttons.Margin = new Thickness(10);
+        }
+        var ok = new Button { Content = programming ? "授权本次离线任务入队" : "确认", Style = (Style)owner.FindResource("Primary") };
         ok.Click += (_, _) => dialog.DialogResult = true;
         buttons.Children.Add(ok);
         buttons.Children.Add(new Button { Content = "取消", IsCancel = true, IsDefault = true });
         DockPanel.SetDock(buttons, Dock.Bottom);
         panel.Children.Add(buttons);
-        panel.Children.Add(new TextBox { Text = description, TextWrapping = TextWrapping.Wrap, IsReadOnly = true,
-            VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
+        var details = new TextBox { Text = description, TextWrapping = TextWrapping.Wrap, IsReadOnly = true,
+            VerticalContentAlignment = VerticalAlignment.Top, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        if (programming) details.Margin = new Thickness(16,0,16,0);
+        panel.Children.Add(details);
         dialog.Content = panel;
         return dialog.ShowDialog() == true;
     }

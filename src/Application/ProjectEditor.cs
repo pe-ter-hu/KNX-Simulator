@@ -24,6 +24,7 @@ public sealed partial class ProjectEditor
     internal ProjectEditor(ProjectSession session) => _session = session;
     private readonly List<(Engineering Data, ImmutableHashSet<Guid> Origins)> _history = [];
     private string? _stamp;
+    internal string? SavedStamp => _stamp;
     public string? FileName { get; private set; }
     public bool Dirty { get; private set; }
     public CheckedProject? Current { get; private set; }
@@ -74,6 +75,7 @@ public sealed partial class ProjectEditor
     private void SwitchProject(CheckedProject? next, GroupIndex? index, string? path, string? stamp,
         bool dirty, bool imported = false)
     {
+        using var change=_session.ChangingContext();
         _session.SwitchEditor(index);
         _v3 = next?.Data.Configurations != null;
         Current = next;
@@ -123,6 +125,7 @@ public sealed partial class ProjectEditor
     {
         if (NeedsUpgrade && (!confirmUpgrade || newFile!=null))
             throw new InvalidOperationException("请在原文件确认升级并保存后再另存。");
+        using var change=_session.ChangingContext();
         if (newFile == null)
         {
             _stamp = ProjectStore.Save(FileName ?? throw new InvalidOperationException("请指定新文件。"), Data, _stamp, confirmUpgrade);
@@ -308,6 +311,7 @@ public sealed partial class ProjectEditor
             throw new InvalidOperationException("草稿已过期，请重新预览。");
         draft.ConfigurationDraft?.VerifyCurrent(Current);
         var index = BuildIndex(draft.After);
+        using var change=_session.ChangingContext();
         _session.SwitchEditor(index);
         if (draft.IsUndo)
         {

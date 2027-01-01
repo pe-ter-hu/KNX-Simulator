@@ -20,6 +20,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
     private int _cursor;
 
     public ProjectSession Projects { get; } = new();
+    internal long SessionRevision { get; private set; }
     public Session? Current { get; private set; }
     public Mode? LastMode { get; private set; }
     public bool WithIndex { get; private set; }
@@ -53,6 +54,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
             return false;
         }
 
+        using var change=Projects.ChangingContext();
         // 只有成功载入后才切换。R → R 沿用最初的 L 配置，不复用任何旧会话或记录。
         _returnLinkWithIndex = (mode, Current?.Mode) switch
         {
@@ -61,6 +63,7 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
             _ => null
         };
         LastMode = mode;
+        ++SessionRevision;
         Current = new(mode == Mode.Link ? "L" : "R", Guid.NewGuid(), Origin.Offline, mode,
             1, Capabilities.ForSample(mode));
         WithIndex = withIndex;
@@ -86,7 +89,9 @@ public sealed class OfflineWorkspace(ISampleSource source, int historyCapacity =
 
     public void End()
     {
+        using var change=Projects.ChangingContext();
         Bus.FinishInput();
+        ++SessionRevision;
         Current = null;
         _returnLinkWithIndex = null;
         _inputs = [];

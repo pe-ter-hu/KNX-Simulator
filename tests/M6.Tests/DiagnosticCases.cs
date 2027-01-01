@@ -8,8 +8,9 @@ using static Knx.Application.DiagnosticState;
 
 internal static partial class Program
 {
-    private sealed class LabTime : TimeProvider
+    private sealed class LabTime : TimeProvider, IProgrammingTimestamp
     {
+        public ref readonly long Timestamp => ref Now;
         public long Now;
         public override long GetTimestamp() => Now;
         public override long TimestampFrequency => 1000;

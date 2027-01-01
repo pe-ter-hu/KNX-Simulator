@@ -1,5 +1,106 @@
 # 项目开发进度
 
+## 2027-01-01 · 14｜M13 第五轮统一交接，申请 00（二）独立正式技术复审
+
+**F04、F06 均为 P0，保持开启。** 00 第四轮有条件认可，F01～F03 保持关闭，F05 按原缺陷范围关闭。本次仅提交离线软件复审。V2.7 仍为规划，M13 未最终验收、未合并。未启动 M14。
+
+| 项目 | 交接依据 |
+|---|---|
+| 仓库、分支、审查 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16) |
+| 主线与开发起点 | main 45956b476cc0eb125ad640cd1f03fdf067c2513d，第四轮交接及第五轮开发基线 99c4f7f6bee6ceded22ec179a91b739009f9ca8b |
+| 第五轮提交 | [最终代码 2a4919296cb29c4a74f7333f8de4e5f1c374e24a](https://github.com/pe-ter-hu/KNX-Simulator/commit/2a4919296cb29c4a74f7333f8de4e5f1c374e24a)。包含本节的纯文档提交为统一交接，完整 SHA 记录于原 PR 正文 |
+| F04 | 旧普通时钟缺少末次许可后的可靠读数。缺稳定计数在预览拒绝，不自动换钟，不产生事务。默认系统时钟及受支持时钟沿用预览起点。详见[时钟准入及最后检查](docs/m13/PROTOCOL.md) |
+| F06 | 旧交付末次主动取时可撤权或改变材料。现与归档共用有限次回调和最终核验，先验权和时限，再复查绑定文件，最后在会话锁内检查上下文、被动计数或系统时钟及取消，执行一次不覆盖移名。能证明未交付才作未交付处理，无法安全复位则保留未决 |
+| 复现与证据 | [39 项共同输入及 M13-01～14 状态](docs/m13/ACCEPTANCE.md)。00 五项均在第四轮复现。新树普通时钟两项预览拒绝，受控时钟三项撤权均无交付。完整、仅参数、仅对象与关联和只读恢复均保留原件、未决与报告保护 |
+| 双平台验证 | [测试报告](TEST_REPORT.md)。两端各 19 工程 Release，0 警告、0 错误，1548 + 39 = 1587/1587，365 + 39 行逐项相同。20×20、34 条引用无环、独立核心、9 包及 Test2 通过，M12-F01～F07 保持关闭 |
+| Windows | [Windows 正式作业 53070506414 / 164336646881](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/job/164336646881)首次运行通过，[截图归档 18374060294](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/artifacts/18374060294) 共 55 张。M12-S01 就绪等待 953 ms，保留前轮失败与重跑证据，不改变 5 秒断言 |
+| 复审重点 | 方案 A [A03、A04、A07](docs/m13/ASSESSMENT.md)。PROG-02 仍限清单，PROG-03 仍限本机事务。真实组合 [0](docs/m13/SUPPORT_MATRIX.md)。[七类协议、厂家与软件缺口](docs/m13/BLOCKERS.md)保留，应用装载、参数编码、表编译、在线独占、独立实物核验与恢复尚未实现 |
+| 后续条件 | [T01～T03、H01～H12](docs/m13/HARDWARE.md) 未执行。无本轮架构变更审批需求。真实服务、正式路径、工程模型或依赖变更另审，实物接入与写入另行授权。M13 完成后仍由 00 组织 [ETS5 核心专项复核](docs/m13/ETS5_GAPS.md) |
+| 风险与回退 | 可信计数、协作租约和本机会话是前提。未覆盖非协作替换、整体回退、断电和系统移名开始后的撤销。异常时停止演练，保全原输入、整个 Programming-Sim 与导出文件。运行回退至 main 45956b4，禁止用前四轮续办、删除未决或自动重发 |
+
+### 相对 99c4f7f 的全部修改文件
+
+- 应用层 3 份，含 `src/Application/ManagementDeadline.cs`、`src/Application/ProgrammingQueue.cs`、`src/Application/ProjectSession.cs`。
+- 验证 4 份，含 `tests/M2.Windows/ProgrammingWindowTests.cs`、`tests/M6.Tests/Program.cs`、`tests/M6.Tests/ProgrammingBoundaryCases.cs`、新增 `tests/M6.Tests/ProgrammingCommitCases.cs`。
+- 根目录 7 份，含 `PROJECT_STATUS.md`、`TEST_REPORT.md`、`CHANGELOG.md`、`README.md`、`COMPATIBILITY.md`、`LONG_TERM_COMPATIBILITY.md`、`ETS5_PARITY.md`。
+- 专项 7 份，含 `docs/m13/ACCEPTANCE.md`、`docs/m13/ASSESSMENT.md`、`docs/m13/PROTOCOL.md`、`docs/m13/SUPPORT_MATRIX.md`、`docs/m13/BLOCKERS.md`、`docs/m13/HARDWARE.md`、`docs/m13/ETS5_GAPS.md`。
+
+**唯一下一步**由 00｜项目总控与开发进度（二）独立复审 F04、F06 及其相邻保护。
+
+## 2026-12-31 · 14｜M13 第四轮统一交接，申请 00（二）独立正式技术复审
+
+**M13 开发中。** 00 按原范围关闭 F01、F02 及工程、会话变化的 F03。本轮 F04（P0）、F05（P1）待复审，未自行关闭。V2.7 属于规划。未获验收、合并、发布、实物操作或 M14 启动许可。
+
+| 项目 | 本轮交接 |
+|---|---|
+| 仓库与分支 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，保留历次审查 |
+| 基线 | main 45956b476cc0eb125ad640cd1f03fdf067c2513d，第三轮统一交接及第四轮起点 a1844e476161303033edd306741cae0b51a2f7d2 |
+| 提交 | [最终代码 e3ce71d92a050e7bd78be94f21dcf6755f248afb](https://github.com/pe-ter-hu/KNX-Simulator/commit/e3ce71d92a050e7bd78be94f21dcf6755f248afb)。包含本节的纯文档提交为统一交接，完整 SHA 见原 PR 正文 |
+| 影响 | Application 中 ManagementDeadline、ProgrammingQueue、ProjectSession 三个文件。M6.Tests 三个文件含时钟夹具、入口、新增用例，M2.Windows 一份实窗测试。另更新根目录及 docs/m13 各七份文档。无新增工程、驱动、正式工程格式或核心依赖变化 |
+| F04 | 第三轮末次许可调用可能越过主动采样。补许可后采样、采样后验权和可调计数的被动复核。默认系统时钟仍在锁内核验，60 秒不续期。同输入 2/8 → 8/8。详见[时序和约束](docs/m13/PROTOCOL.md) |
+| F05 | 原归档后跟踪错误进入交付失败处理。现在以不覆盖移名成功为界，保留已结案结果，附加异常单列警告。同输入 2/4 → 4/4。[逐例结果](docs/m13/ACCEPTANCE.md)列出返回状态、未决、归档、重开及导出情况 |
+| 回归 | [测试记录](TEST_REPORT.md)。两端各 19 工程零警告零错误，1518 + 30 = 1548/1548。保留原 335 行，另核 30 行。完整与只读各实等 60.5 秒，均保留未决。34 引用无环、独立核心、20×20、9 包和 Test2 通过 |
+| Windows | [正式作业 52969831558 / 164006127073](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164006127073)，[截图归档 18332610671](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/artifacts/18332610671)，含许可到期及成功警告导出。首个作业失败记录见测试报告。M12-S01 保留观察，原 5 秒断言未改 |
+| 软件范围 | [M13-01～14](docs/m13/ACCEPTANCE.md)中 01～04、08、13 限离线，05～07 仅清单演练，09～12、14 提交本轮复审。PROG-02、PROG-03 与 [P1-05 A01～A08](docs/m13/ASSESSMENT.md)均部分实现。M12-F01～F07 保持关闭 |
+| 阻塞 | [真实组合 0](docs/m13/SUPPORT_MATRIX.md)。[七类协议和厂家资料](docs/m13/BLOCKERS.md)仍缺。真实身份与独占、应用装载、参数编码、设备表编译、在线下载、独立实物核验和恢复均待补依据和软件。另列 [T01～T03、H01～H12](docs/m13/HARDWARE.md)现场责任 |
+| 限制与回退 | 可在末次复核中跳变的自定义时钟须提供稳定计数。附加报告写不出时需在关闭前另存。非协作替换、掉电、整套回退或已开始的系统移名不受撤销保护。异常时停用演练并保全原输入、Programming-Sim 目录和导出文件。回退 main 45956b4，禁止用前三轮续办 |
+| 决策与下一步 | 本轮无需核心架构审批，未来实物与正式通信路径变更须另审。唯一接收方为 00｜项目总控与开发进度（二）。请复核 F04、F05 及 A03、A04、A07。M13 完成后由 00 组织 [ETS5 核心差距专项复核](docs/m13/ETS5_GAPS.md) |
+
+## 2026-12-31 · 14｜M13 第三轮统一交接，申请 00（二）独立正式技术复审
+
+**F03 已定向修订，仍由 00 独立复审裁定。** 00 已按原缺陷范围关闭 M13-F01、F02。M12-F01～F07 保持关闭。M13 未最终验收，未计入 main。V2.7 属于规划。
+
+| 项目 | 本轮交接 |
+|---|---|
+| 仓库与分支 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，保留两轮复审历史 |
+| 基线 | main 45956b476cc0eb125ad640cd1f03fdf067c2513d，第二轮交接及第三轮起点 57e0389243ff8ffd339f3fc187e608b9807db071 |
+| 交付 | [最终代码 7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3](https://github.com/pe-ter-hu/KNX-Simulator/commit/7d4bae2e013a036fb62c6d1d51b4d0becdf5b7c3)。包含本节的后续纯文档提交为统一交接，完整 SHA 见 PR 正文 |
+| 影响 | Application 八个文件涉及工程编辑、会话、离线工作区、计划、队列、日志与期限。另改三份测试代码和十四份文档。沿用 .knxwork v3、M12 管理事务与演练 v2。没有新增工程、依赖或发送通道 |
+| F03 | [根因和 A01～A08](docs/m13/ASSESSMENT.md)。原末段检查漏掉工程变化和最后时钟内的会话变化。工程及工作区先登记变更，再在原会话锁内对原授权与[最终移名](docs/m13/PROTOCOL.md)排序。变更先行则保留未决和观察，禁止自动重放。归档先行则允许后续编辑 |
+| 自测 | [完整回归](TEST_REPORT.md)及[逐例记录](docs/m13/ACCEPTANCE.md)。同输入 10/20 → 20/20。两端各保留 1469 组，新增 49 组，共 1518/1518。Release 各 19 工程零警告零错误。19 工程、34 引用无环，独立核心通过 |
+| Windows | [作业 52885113540 / 163723171086](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52885113540/job/163723171086)，含归档时重开和恢复取消，[实窗 51 张](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52885113540/artifacts/18296741668)。M12-S01 保留原 5 秒断言，继续观察 |
+| M13-01～14 | [逐项状态](docs/m13/ACCEPTANCE.md)。01～04 限工程、固定产品与替身预检，05～07 限清单，08～12 限离线预览、队列、报告和恢复核验，13～14 为矩阵、隔离及差距工作稿。补齐取消提示和未决导出验证。未识别出本轮还有可脱离正式依据单独放行的下载功能 |
+| ETS5 | PROG-02、PROG-03 和 P1-05 均部分实现。真实组合 [0](docs/m13/SUPPORT_MATRIX.md)。稳定身份、应用装载、参数编码、对象与关联表编译、在线交付、独立设备核验及恢复缺软件和[规范、厂家依据](docs/m13/BLOCKERS.md)。七类缺口仍在。仅现场补证见 [T01～T03 和 M12 H01～H12](docs/m13/HARDWARE.md) |
+| 风险与回退 | 仅保证协作会话内的排序。文件系统阻塞、不可中断的移名、非协作外部修改、掉电和全目录回退均有限制。异常时停用演练并保全原目录、工程和产品输入，退回 45956b4。禁止用前两轮旧程序续办 |
+| 审批与下一步 | 本轮无新增架构审批。真实操作、正式通信契约及核心架构变更仍需另审。唯一接收方为 00｜项目总控与开发进度（二）。请复核 F03、A03、A04、A07 和原保护。M13 完成后由 00 组织 [ETS5 核心专项复核](docs/m13/ETS5_GAPS.md)。未授权合并或 M14 |
+
+## 2026-12-31 · 14｜M13 第二轮统一交接，申请 00（二）独立正式技术复审
+
+**M13 开发中。两项 P0 已定向修订，均待 00 复审。** V2.7 仍为规划。M13 未计入 main，未最终验收、未合并、未发布。
+
+| 项目 | 本轮交接 |
+|---|---|
+| 仓库与分支 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，原审查记录保留 |
+| 主线与起点 | main 验收基线 [45956b476cc0eb125ad640cd1f03fdf067c2513d](https://github.com/pe-ter-hu/KNX-Simulator/commit/45956b476cc0eb125ad640cd1f03fdf067c2513d)，第二轮开发基线 [f954ccc5d6db15cafebb2f27794922a5a0ebc431](https://github.com/pe-ter-hu/KNX-Simulator/commit/f954ccc5d6db15cafebb2f27794922a5a0ebc431) |
+| 代码与交接 | 最终代码 [a5b9f79685403d698c9c4e3a2a03b1d10d2e538b](https://github.com/pe-ter-hu/KNX-Simulator/commit/a5b9f79685403d698c9c4e3a2a03b1d10d2e538b)。包含本节的文档提交为统一交接，完整 SHA 见原 PR 正文 |
+| F01 | 旧实现只检查现存文件。v2 以意图内链头和独立阶段记录交叉核验，绑定任务、会话、尝试、原件和历史。旧版保留隔离。只读核对不发布 |
+| F02 | 旧实现外部许可回调晚于部分校验。现先完成回调，再持有材料读句柄复核，验证实际暂移的前态，不覆盖移名生效。失败按可否证明交付处理，参见[边界](docs/m13/PROTOCOL.md) |
+| 实际影响 | [本轮代码差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/f954ccc5d6db15cafebb2f27794922a5a0ebc431...a5b9f79685403d698c9c4e3a2a03b1d10d2e538b)含 5 个 Application 文件、1 个编程视图模型和 3 个测试文件。新增预检拒绝展示和导出。根目录、docs/m13 各 7 份文档。无新增工程或依赖，无正式工程格式和驱动改动 |
+| M13-01～14 | [逐项状态和 60 例证据](docs/m13/ACCEPTANCE.md)。01～04 限手工工程与固定版本。05～07 为清单演练，真实下载受阻。08～12 为离线预览、队列、报告、证据及只读保护。13～14 为矩阵、隔离和差距工作稿 |
+| 回归 | [Linux、Windows 各 1469/1469](TEST_REPORT.md)，Release 各 19 工程零警告零错误。保留 1409，新增 60。00 原 16 例从 5 例符合到 16 例符合，完整同输入 36 例从 13 例到 36 例。核心独立、34 引用无环、公开包 9/9、Test2 18/18 和 7/7 |
+| Windows | [作业 52833412924 / 163548598309](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52833412924/job/163548598309) · [49 张实窗截图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52833412924/artifacts/18276065354)，M13 7 张。M12-S01 保留观察，5 秒断言未调整 |
+| 架构与差距 | [P1-05 方案 A 逐项复核](docs/m13/ASSESSMENT.md)，重点 A03、04、06、07。PROG-02、03 部分实现。[支持矩阵](docs/m13/SUPPORT_MATRIX.md)真实组合 0。M12-F01～F07 保持原状态 |
+| 未完成 | [七类缺口与厂家资料](docs/m13/BLOCKERS.md)。真实身份、装载、编码、表编译、在线交付和设备恢复需补软件与依据。仅待现场验证的事项见 [T01～T03](docs/m13/HARDWARE.md) |
+| 决策与回退 | 本轮无新增架构审批。真实接口、管理写入及核心改动仍需另审。跨机、掉电、非协作写入及整套材料一致回退无保证。停用队列并保全原目录和输入。可退至 main 45956b4，勿用第一轮程序续办 |
+| 下一步 | 唯一接收方为 00｜项目总控与开发进度（二）。请按原 PR 审查条件复核两个 P0 和既有保护。M13 完成后再由 00 组织 [ETS5 核心差距专项复核](docs/m13/ETS5_GAPS.md)。不启动 M14 |
+
+## 2026-12-30 · 14｜M13 第一轮统一交接，申请 00（二）独立正式技术审查
+
+**开发中，V2.7 规划。** 主线验收范围仍为 M1～M6、M8～M12 各自限定的软件阶段。M13 仅在开发分支自测，未获阶段验收、合并或真实操作授权。
+
+| 项目 | 交接内容 |
+|---|---|
+| 仓库、分支与 PR | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16)，目标 main |
+| 基线与提交 | M12 合并 e89e6091d7c4225f133feda7442d0a1df3414f80，验收归档及开发基线 [45956b476cc0eb125ad640cd1f03fdf067c2513d](https://github.com/pe-ter-hu/KNX-Simulator/commit/45956b476cc0eb125ad640cd1f03fdf067c2513d)。最终代码 [e96fac3ff5556877db334bd1d8d6414c7ac2d555](https://github.com/pe-ter-hu/KNX-Simulator/commit/e96fac3ff5556877db334bd1d8d6414c7ac2d555)。含本节的文档提交为统一交接，完整 SHA 见 PR 正文 |
+| 范围 | [M13-01～14 逐项状态](docs/m13/ACCEPTANCE.md)。01～04 限手工工程、固定引用、同版原包和唯一替身。05～07 仅清单演练，真实下载受阻。08～12 限离线范围、队列、执行、证据和恢复。13～14 提交矩阵和保护评估，专项复核尚未进行 |
+| 实际修改 | [12 份程序与 5 份测试文件](https://github.com/pe-ter-hu/KNX-Simulator/compare/45956b476cc0eb125ad640cd1f03fdf067c2513d...e96fac3ff5556877db334bd1d8d6414c7ac2d555)。Application 复用管理许可、日志和会话，增加计划、队列、证据核查，读取已有工程摘要。Desktop 和 ViewModels 新增设备编程入口、授权及工作区。M2.Windows 和 M6.Tests 扩充实窗、自动化、样本复现。另有根目录和 docs/m13 各 7 份文档 |
+| 编译、回归与实窗 | [测试报告](TEST_REPORT.md)。两平台各 19 工程 Release、0 警告、0 错误，原 1329 加新增 80，共 1409/1409。[Windows 作业 52752280630 / 163271967115](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52752280630/job/163271967115) · [47 张 WPF 图](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52752280630/artifacts/18241457261)。M12-S01 首次超时，原码重跑通过，保留观察 |
+| 对标、方案与核心 | [PROG-02、PROG-03](ETS5_PARITY.md) 和 [P1-05 方案 A](docs/m13/ASSESSMENT.md) 部分实现。保持 .knxwork v3、19 工程及 34 条引用。无新增工程、适配器路径或反向依赖 |
+| 兼容与缺口 | [支持矩阵](docs/m13/SUPPORT_MATRIX.md)核准实物组合 0。公开包逐份拒绝，本机合成包演练可复现。[七类协议缺口和厂家资料](docs/m13/BLOCKERS.md)阻塞在线目标确认、程序装载、字段和设备表编译、真实下载、独立核验及设备恢复 |
+| 仅待实测与审批 | [目标机及硬件清单](docs/m13/HARDWARE.md)。Windows 11、异常退出及独立物理禁发观察待验。M12 H01～H12 原决定不变。本轮无需新增用户决策。真实接口、服务、隔离环境、恢复写和重大架构变化须另行审查批准 |
+| 风险和回退 | 替身状态不能证明现场成功。交付后异常保留未知，证据损毁时停止并人工调查，不重发。停止演练，保全整个 Programming-Sim、固定库、原包和工程，退回 45956b4 软件，无工程迁移。软件回退不能恢复实物 |
+| 唯一下一步 | 请 00｜项目总控与开发进度（二）以本提交及实际证据独立审查。保留 Draft，不合并。本轮[核心差距工作稿](docs/m13/ETS5_GAPS.md)待阶段完成时更新，00 组织专项对标复核后方可进入 M14 |
+
 ## 2026-12-30 · 00（二）｜M12 主线复核通过，软件阶段结束
 
 原 main `fb49a2994d401de990fc8669f6486f764286c9f2`，分支 `feature/m12-device-diagnostics-addressing`，第八轮最终代码 `f0c6e02ffeeddcc1b0e5261564b650a644958f82`，统一交接 `922be4ce7f4a920d9bfd44d940946abab2263af8`。经用户授权，[PR #15](https://github.com/pe-ter-hu/KNX-Simulator/pull/15) 合并至 [main e89e609](https://github.com/pe-ter-hu/KNX-Simulator/commit/e89e6091d7c4225f133feda7442d0a1df3414f80)。合并树与交接树一致。

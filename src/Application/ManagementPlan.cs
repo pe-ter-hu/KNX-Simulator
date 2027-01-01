@@ -8,6 +8,12 @@ namespace Knx.Application;
 
 public enum ManagementAction { 核对目标, 模拟改址, 只读恢复, 范围扫描 }
 
+internal sealed class ManagementPermit
+{
+    private int _consumed;
+    public bool Consume() => Interlocked.Exchange(ref _consumed,1)==0;
+}
+
 public sealed class ManagementPlan
 {
     internal OnlineWorkspace Owner { get; }
@@ -19,8 +25,8 @@ public sealed class ManagementPlan
     internal long ReplyLoss { get; }
     internal long Generation { get; }
     internal ProductPin? Pin { get; }
-    private int _consumed;
-    internal bool Consume() => Interlocked.Exchange(ref _consumed,1)==0;
+    private readonly ManagementPermit _permit=new();
+    internal bool Consume() => _permit.Consume();
     public Guid Operation { get; } = Guid.NewGuid();
     public AddressReview Review { get; }
     public ManagementAction Action { get; }
@@ -62,27 +68,31 @@ public sealed record ManagementResult(DiagnosticState State, string Evidence, bo
 
 // 锁按模拟身份跨会话、跨工程生效。重启不重建许可。未决文件仅用于比对和人工核对。
 internal sealed record JournalTarget(Guid Operation,Guid Session,AddressReview Review,string Identity,
-    string Interface,ushort Original,ushort Destination,bool Recovery,bool Wire);
+    string Interface,ushort Original,ushort Destination,bool Recovery,bool Wire,bool Programming=false)
+{
+    public bool WithEvidence=>Wire || Programming;
+}
 
 // 仅离线事务使用。保留原始前置记录，恢复时按相同的格式和上下文重新解码。
 internal sealed record WireBaseline(int Version, Guid Operation, OfflineLineImage Before, byte Tx, byte Rx, string Request);
 
-internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisposable
+internal sealed partial class ManagementJournal(string root, JournalTarget plan) : IDisposable
 {
     public ManagementJournal(string root,ManagementPlan plan) : this(root,new JournalTarget(plan.Operation,
         plan.Link.Session.SessionId,plan.Review,plan.Identity,plan.Profile.Interface,plan.Original,plan.Destination,
         plan.Action==ManagementAction.只读恢复,false)) { }
 
-    private string Source=>plan.Wire ? "离线标准报文" : "事务模拟";
+    private string Source=>plan.Programming ? "离线编程替身" : plan.Wire ? "离线标准报文" : "事务模拟";
     private sealed record Intent(string Source,Guid Operation,Guid Session,Guid Project,long Revision,
         Guid Device,string Identity,string Interface,ushort Original,ushort Destination,DateTimeOffset Created,
-        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? EvidenceHash=null);
-    private readonly string _path = Path.Combine(root,plan.Wire ? "Transactions-Offline" : "Transactions-Sim",Convert.ToHexString(
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? EvidenceHash=null,
+        [property: JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] ReadingHead? Readings=null);
+    private readonly string _path = Path.Combine(root,plan.Programming ? "Programming-Sim" : plan.Wire ? "Transactions-Offline" : "Transactions-Sim",Convert.ToHexString(
         System.Text.Encoding.UTF8.GetBytes(plan.Identity))+".pending");
     private FileStream? _lease;
     private Intent? _record;
     private bool _orphaned;
-    public bool Pending => _orphaned || (plan.Wire && _record!=null) || File.Exists(_path);
+    public bool Pending => _orphaned || (plan.WithEvidence && _record!=null) || File.Exists(_path);
     private string Prefix(Intent intent) => _path+"."+intent.Operation.ToString("N");
     private static void Save(string path,byte[] data)
     {
@@ -100,18 +110,27 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
         return Convert.ToHexString(hash.GetHashAndReset());
     }
 
-    public WireBaseline ReadBaseline()
+    private Guid OriginalOperation => _record?.Operation ?? throw new InvalidOperationException("没有原始意图。");
+    private byte[] ReadEvidence()
     {
-        if (!plan.Wire || _record?.EvidenceHash==null)
+        if (!plan.WithEvidence || _record?.EvidenceHash==null)
             throw new InvalidDataException("旧版未决缺少前置清单，禁止自动结案，请人工核查。");
         string path=Prefix(_record)+".before.json";
-        if(!File.Exists(path) || new FileInfo(path).Length is <=0 or >3000000)
+        var file=new FileInfo(path);
+        if(!file.Exists || file.Length<=0 || file.Length>(plan.Programming ? ProgrammingFiles.Limit : 3000000))
             throw new InvalidDataException("原始前置证据缺失或超限。");
         var raw=File.ReadAllBytes(path);
         if(Digest(_record,raw)!=_record.EvidenceHash)
             throw new InvalidDataException("前置清单或意图已损坏，须人工核查。");
+        return raw;
+    }
+
+    public WireBaseline ReadBaseline()
+    {
+        if (!plan.Wire) throw new InvalidOperationException();
+        var raw=ReadEvidence();
         var baseline=JsonSerializer.Deserialize<WireBaseline>(raw);
-        if (baseline is not {Version:1,Before:not null} || baseline.Operation!=_record.Operation ||
+        if (baseline is not {Version:1,Before:not null} || baseline.Operation!=OriginalOperation ||
             !raw.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(baseline)))
             throw new InvalidDataException("离线清单版本或结构不兼容。");
         return baseline;
@@ -135,6 +154,11 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
         var path=Prefix(_record)+"."+plan.Operation.ToString("N")+".after.json";
         var bytes=JsonSerializer.SerializeToUtf8Bytes(new {Version=1,_record.Operation,Attempt=plan.Operation,
             _record.EvidenceHash,Created=DateTimeOffset.UtcNow,After=image});
+        SaveObservation(path,bytes);
+    }
+
+    private void SaveObservation(string path,byte[] bytes)
+    {
         Save(path,bytes);
         _observation=(path,bytes);
         VerifyObservation();
@@ -144,7 +168,8 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
     {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         _lease = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        if(plan.Wire && !Pending)
+        if(plan.Programming) CheckOrphans();
+        if(plan.WithEvidence && !Pending)
         {
             // 未决索引丢失但仍有原始清单时，不能把它视为新事务。
             const string suffix=".before.json";
@@ -168,24 +193,30 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
                 previous.Original != plan.Original || previous.Destination != plan.Destination)
                 throw new InvalidDataException("未决意图与目标不符，保留证据。");
             _record=previous;
-            if(plan.Wire) Verify();
+            if(plan.WithEvidence) Verify();
         }
         else if (Pending) throw new InvalidOperationException("存在未决意图，请先人工只读恢复。");
     }
 
     public void Prepare(WireBaseline? baseline=null)
     {
-        if(plan.Wire!=(baseline!=null) || plan.Recovery)
+        if (plan.Programming) throw new InvalidOperationException();
+        PrepareEvidence(baseline==null ? null : JsonSerializer.SerializeToUtf8Bytes(baseline));
+    }
+
+    private void PrepareEvidence(byte[]? baseline)
+    {
+        if(plan.WithEvidence!=(baseline!=null) || plan.Recovery)
             throw new InvalidOperationException("操作来源或意图类型不符。");
         var intent = new Intent(Source,plan.Operation,plan.Session,plan.Review.Snapshot.Data.Id,
             plan.Review.Snapshot.Data.Revision,plan.Review.Device.Id,plan.Identity,plan.Interface,
             plan.Original,plan.Destination,DateTimeOffset.UtcNow);
         if(baseline!=null)
         {
-            var data=JsonSerializer.SerializeToUtf8Bytes(baseline);
-            intent=intent with {EvidenceHash=Digest(intent,data)};
+            if (plan.Programming) intent=intent with {Readings=new(0,ProgrammingFiles.Hash(baseline))};
+            intent=intent with {EvidenceHash=Digest(intent,baseline)};
             string file=Prefix(intent)+".before.json";
-            try { Save(file,data); }
+            try { Save(file,baseline); }
             finally { _orphaned=File.Exists(file); }
         }
         Save(_path,JsonSerializer.SerializeToUtf8Bytes(intent));
@@ -195,33 +226,41 @@ internal sealed class ManagementJournal(string root, JournalTarget plan) : IDisp
 
     public void Verify()
     {
-        if(plan.Wire && _record!=null && !File.Exists(_path)) _orphaned=true;
+        if(plan.WithEvidence && _record!=null && !File.Exists(_path)) _orphaned=true;
         if (_record==null || !File.Exists(_path) || new FileInfo(_path).Length>8192)
             throw new InvalidDataException("意图缺失或超限，停止交付。");
         var bytes=File.ReadAllBytes(_path);
         if(JsonSerializer.Deserialize<Intent>(bytes)!=_record ||
-            (plan.Wire && !bytes.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(_record))))
+            (plan.WithEvidence && !bytes.AsSpan().SequenceEqual(JsonSerializer.SerializeToUtf8Bytes(_record))))
             throw new InvalidDataException("意图损坏或已变化，停止交付。");
-        if(plan.Wire) ReadBaseline();
+        if(plan.Programming) ReadProgram();
+        else if(plan.Wire) ReadBaseline();
     }
 
-    public void Archive(string outcome,string evidence)
+    public void Archive(string outcome,string evidence,Action? beforeCommit=null,
+        Action<string,string>? commitProgramming=null)
     {
         Verify();
-        if(plan.Wire && outcome=="verified") VerifyObservation();
+        if(plan.WithEvidence && outcome=="verified") VerifyObservation();
         string name = _path+"."+_record!.Operation.ToString("N")+"."+outcome;
         // 先保存证据，只有未决索引成功改名才表示结案。证据名不预告成功。
-        string report=plan.Wire ? Prefix(_record)+".review" : name;
+        string report=plan.WithEvidence ? Prefix(_record)+".review" : name;
         using (var file = new FileStream(report+"."+plan.Operation.ToString("N")+".txt",
             FileMode.CreateNew,FileAccess.Write,FileShare.None))
         {
             file.Write(System.Text.Encoding.UTF8.GetBytes(evidence));
             file.Flush(true);
         }
-        if(plan.Wire) Verify();
-        if(plan.Wire && outcome=="verified") VerifyObservation();
-        File.Move(_path,name);
-        if(plan.Wire) _record=null;
+        beforeCommit?.Invoke();
+        if(plan.WithEvidence) Verify();
+        if(plan.WithEvidence && outcome=="verified") VerifyObservation();
+        if (plan.Programming && outcome=="verified")
+        {
+            if (commitProgramming==null) throw new InvalidOperationException("缺少最终编程上下文核验。");
+            commitProgramming(_path,name);
+        }
+        else File.Move(_path,name);
+        if(plan.WithEvidence) _record=null;
     }
 
     public void Dispose() => _lease?.Dispose();

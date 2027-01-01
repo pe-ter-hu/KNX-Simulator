@@ -326,6 +326,7 @@ internal static partial class Program
         await VerifyParameters(window,Layout,Click);
         await VerifyDiagnostics(window,Layout,Click);
         await VerifyObservation(window,Layout,Click);
+        await VerifyProgramming(window,Layout,Click);
         window.Close();
     }
 

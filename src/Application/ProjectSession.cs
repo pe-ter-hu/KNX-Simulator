@@ -45,11 +45,71 @@ public sealed class ProjectSession
         if (_readOnly != null) throw new InvalidOperationException("请先关闭可编辑工程。");
     }
 
+    // 仅供断开在线链路的隔离演练。复用会话切换版本，短租约不跨越整个等待队列。
+    // 只记录编辑器与离线会话的变化。调用方在不持有会话锁时完成实际编辑、保存和通知。
+    private long _contextVersion;
+    private int _changes;
+    internal long ProgrammingVersion
+    {
+        get { lock (_gate) return _changes==0 ? _contextVersion : throw new InvalidOperationException("工程或会话正在变化。"); }
+    }
+
+    internal IDisposable ChangingContext()
+    {
+        lock (_gate)
+        {
+            ++_contextVersion;
+            ++_changes;
+            return new Change(this);
+        }
+    }
+
+    private sealed class Change(ProjectSession owner) : IDisposable
+    {
+        public void Dispose() { lock (owner._gate) --owner._changes; }
+    }
+
+    // 替身交付与核验索引归档共用。锁内不执行外部回调、可重入时钟、UI、Trace 或历史遍历。
+    internal void CommitProgramming(ProgrammingPlan plan,CancellationToken token,string source,string destination,
+        ManagementDeadline.Sample sample,ref bool attempted)
+    {
+        lock (_gate)
+        {
+            var snapshot=plan.Review.Snapshot;
+            if (!_programming || _changes!=0 || _contextVersion!=plan.ContextVersion ||
+                _online!=null || _interfaceRevision!=plan.InterfaceRevision ||
+                !ReferenceEquals(Editor.Current,snapshot) || Editor.Dirty || Editor.SavedStamp!=plan.Intent.ProjectStamp ||
+                plan.Authorized==default)
+                throw new InvalidOperationException("生效前工程、授权或会话变化。");
+            plan.Deadline.VerifyCommit(sample,token);
+            attempted=true;
+            File.Move(source,destination,overwrite:false);
+        }
+    }
+
+    private bool _programming;
+    private long _interfaceRevision;
+    internal long OfflineRevision
+    {
+        get { lock (_gate) return _online==null ? _interfaceRevision : throw new InvalidOperationException("请先断开在线接口。"); }
+    }
+    internal void ClaimProgramming(long revision)
+    {
+        lock (_gate)
+        {
+            if (_programming || OfflineRevision!=revision) throw new InvalidOperationException("编程忙或会话变化。");
+            _programming=true;
+        }
+    }
+    internal void ReleaseProgramming() { lock (_gate) _programming=false; }
+
     internal void Attach(OnlineWorkspace online)
     {
         lock (_gate)
         {
             if (_online != null) throw new InvalidOperationException("一个工程上下文只能同时绑定一个在线工作区。");
+            if (_programming) throw new InvalidOperationException("离线编程事务尚未结束。");
+            ++_interfaceRevision;
             _online = online;
         }
     }
