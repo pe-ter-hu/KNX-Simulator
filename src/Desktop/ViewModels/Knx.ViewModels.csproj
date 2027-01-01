@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <ProjectReference Include="../../Events/Knx.Events.csproj" />
     <ProjectReference Include="../../Application/Knx.Application.csproj" />
   </ItemGroup>
 </Project>

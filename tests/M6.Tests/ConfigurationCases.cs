@@ -232,7 +232,7 @@ internal static partial class Program
         Preserved();
         pass("存档内原始工程禁止普通保存改写");
         DependencyCheck();
-        pass("解决方案 19 工程 34 条引用无环，依赖方向保持");
+        pass("解决方案 22 工程 40 条引用无环，原 19 工程及内部 34 条引用保留");
     }
 
     private static void DependencyCheck()
@@ -244,10 +244,21 @@ internal static partial class Program
             .Descendants("Project").Select(x=>Path.GetFullPath(x.Attribute("Path")!.Value,root.FullName)).ToArray();
         var edges=projects.ToDictionary(path=>path,path=>System.Xml.Linq.XDocument.Load(path)
             .Descendants("ProjectReference").Select(x=>Path.GetFullPath(x.Attribute("Include")!.Value,Path.GetDirectoryName(path)!)).ToHashSet());
-        Check(edges.Count==19 && edges.Values.Sum(v=>v.Count)==34);
+        Check(edges.Count==22 && edges.Values.Sum(v=>v.Count)==40);
+        static bool Original(string path) => Path.GetFileName(path) is not
+            ("Knx.Events.csproj" or "Knx.Simulation.csproj" or "M14.Tests.csproj");
+        var original=edges.Where(e=>Original(e.Key)).ToArray();
+        Check(original.Length==19 && original.Sum(e=>e.Value.Count(Original))==34);
         foreach (var (path,refs) in edges)
         {
             Check(refs.All(edges.ContainsKey));
+            var name = Path.GetFileName(path);
+            if (name=="Knx.Events.csproj") Check(refs.Count==0);
+            if (name=="Knx.Simulation.csproj") Check(refs.Select(Path.GetFileName).SequenceEqual(["Knx.Events.csproj"]));
+            if (Original(path))
+                Check(refs.Where(r=>!Original(r)).All(r=>(name,Path.GetFileName(r)) is
+                    ("Knx.ViewModels.csproj","Knx.Events.csproj") or ("Knx.Desktop.csproj","Knx.Simulation.csproj")));
+            if (name.StartsWith("Knx.")) Check(refs.All(r=>Path.GetFileName(r).StartsWith("Knx.")));
             if (Path.GetFileName(path) is "Knx.Projects.csproj" or "Knx.Core.csproj") Check(refs.Count==0);
             if (Path.GetFileName(path)=="Knx.Application.csproj")
                 Check(refs.Select(Path.GetFileName).ToHashSet().SetEquals(["Knx.Projects.csproj","Knx.Core.csproj","Knx.Diagnostics.csproj"]));

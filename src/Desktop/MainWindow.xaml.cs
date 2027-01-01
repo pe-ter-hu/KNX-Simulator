@@ -31,6 +31,30 @@ public partial class MainWindow : Window
         _manager.Activate();
     }
 
+    private SimulationWindow? _simulation;
+    private void Simulate(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is not ShellViewModel shell) return;
+        try
+        {
+            if (_simulation == null)
+            {
+                var root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "KNX-Simulator");
+                var model = new SimulationViewModel(shell.ReadContext, shell.Group.Events!, new(root));
+                _simulation = new SimulationWindow(model) { Owner = this };
+                _simulation.Closed += (_, _) => _simulation = null;
+                _simulation.Show();
+            }
+            _simulation.WindowState = WindowState.Normal;
+            _simulation.Activate();
+        }
+        catch (Exception ex)
+        {
+            _simulation = null;
+            MessageBox.Show(this, ex.Message, "虚拟设备未能启动");
+        }
+    }
+
     private bool _closing, _released;
     protected override async void OnClosing(System.ComponentModel.CancelEventArgs e)
     {
@@ -38,6 +62,8 @@ public partial class MainWindow : Window
         if (e.Cancel || _released) return;
         if (_closing) { e.Cancel = true; return; }
         if (DataContext is ShellViewModel vm && !vm.Manager.AllowExit()) { e.Cancel = true; return; }
+        _simulation?.Close();
+        if (_simulation != null) { e.Cancel = true; return; }
         _closing = true;
         _refresh.Stop();
         if (DataContext is not ShellViewModel shell) return;

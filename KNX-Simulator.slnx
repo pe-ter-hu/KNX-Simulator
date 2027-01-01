@@ -36,7 +36,14 @@
   <Folder Name="/src/Projects/">
     <Project Path="src/Projects/Knx.Projects.csproj" />
   </Folder>
+  <Folder Name="/src/Events/">
+    <Project Path="src/Events/Knx.Events.csproj" />
+  </Folder>
+  <Folder Name="/src/Simulation/">
+    <Project Path="src/Simulation/Knx.Simulation.csproj" />
+  </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/M14.Tests/M14.Tests.csproj" />
     <Project Path="tests/M6.Tests/M6.Tests.csproj" />
     <Project Path="tests/M5.Tests/M5.Tests.csproj" />
     <Project Path="tests/M4.Tests/M4.Tests.csproj" />

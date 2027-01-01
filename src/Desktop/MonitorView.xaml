@@ -52,6 +52,44 @@
         </Style>
     </UserControl.Resources>
     <DockPanel>
+        <Expander DockPanel.Dock="Top" x:Name="BusinessPanel" Margin="12,2" Foreground="{StaticResource Teal}"
+                  Visibility="{Binding Events.Visible, Converter={StaticResource Visible}, FallbackValue=Collapsed}"
+                  Header="{Binding Events.Header}">
+            <DockPanel Height="215" DataContext="{Binding Events}">
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal">
+                    <TextBlock Text="筛选" Style="{StaticResource Caption}"/>
+                    <TextBox Width="210" Text="{Binding Filter, UpdateSourceTrigger=PropertyChanged, Delay=200}"
+                             ToolTip="设备、对象、地址、值、质量或追踪编号"/>
+                    <CheckBox Content="冻结事件显示" IsChecked="{Binding Frozen}" VerticalAlignment="Center" Margin="8,0,16,0"/>
+                    <Button Content="清除虚拟事件" Command="{Binding Clear}"/>
+                </StackPanel>
+                <TextBox DockPanel.Dock="Bottom" Style="{StaticResource ReadOnlyText}" FontSize="12"
+                         Text="{Binding SelectedItem.Details, ElementName=BusinessRows, Mode=OneWay}" MaxHeight="54"
+                         VerticalScrollBarVisibility="Auto"/>
+                <DataGrid x:Name="BusinessRows" AutoGenerateColumns="False" IsReadOnly="True" ItemsSource="{Binding Rows}"
+                          CanUserAddRows="False" SelectionMode="Single" HeadersVisibility="Column" RowHeight="26"
+                          GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
+                    <DataGrid.Resources>
+                        <Style TargetType="DataGridRow">
+                            <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+                        </Style>
+                    </DataGrid.Resources>
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="序号" Binding="{Binding Id.Sequence}" Width="72"/>
+                        <DataGridTextColumn Header="模拟时刻" Binding="{Binding Time, StringFormat={}{0:HH:mm:ss.fff zzz}}" Width="160"/>
+                        <DataGridTextColumn Header="来源" Binding="{Binding Source}" Width="92"/>
+                        <DataGridTextColumn Header="虚拟设备" Binding="{Binding Target}" Width="196"/>
+                        <DataGridTextColumn Header="通信对象" Binding="{Binding Point}" Width="150"/>
+                        <DataGridTextColumn Header="组地址" Binding="{Binding Group}" Width="96"/>
+                        <DataGridTextColumn Header="DPT" Binding="{Binding Dpt}" Width="82"/>
+                        <DataGridTextColumn Header="值" Binding="{Binding Value}" Width="104"/>
+                        <DataGridTextColumn Header="事件" Binding="{Binding Kind}" Width="108"/>
+                        <DataGridTextColumn Header="质量" Binding="{Binding Quality}" Width="102"/>
+                        <DataGridTextColumn Header="追踪" Binding="{Binding Trace}" Width="850"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+        </Expander>
         <Border DockPanel.Dock="Top" Background="{StaticResource Paper}" BorderBrush="{StaticResource Line}"
                 BorderThickness="0,0,0,1" Padding="16,5,10,5">
             <StackPanel>

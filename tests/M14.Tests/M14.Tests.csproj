@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Desktop/SimulationViewModel.cs" Link="SimulationViewModel.cs" />
+    <Compile Include="../M6.Tests/Fixture.cs" Link="Fixture.cs" />
+    <ProjectReference Include="../../src/Simulation/Knx.Simulation.csproj" />
+    <ProjectReference Include="../../src/Desktop/ViewModels/Knx.ViewModels.csproj" />
+    <ProjectReference Include="../../src/Adapters/Offline/Knx.Offline.csproj" />
+  </ItemGroup>
+</Project>

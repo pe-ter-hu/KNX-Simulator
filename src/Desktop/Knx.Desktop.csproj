@@ -9,6 +9,7 @@
     <DefaultItemExcludes>$(DefaultItemExcludes);ViewModels/**</DefaultItemExcludes>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../Simulation/Knx.Simulation.csproj" />
     <ProjectReference Include="ViewModels/Knx.ViewModels.csproj" />
     <ProjectReference Include="../Adapters/Offline/Knx.Offline.csproj" />
     <ProjectReference Include="../Adapters/Tunneling/Knx.Tunneling.csproj" />
