@@ -1,5 +1,11 @@
 # 兼容性清单
 
+## 2027-01-01 · M13 第五轮时钟准入
+
+**本轮取代第四轮普通自定义时钟的兼容说明。** 保留 ProgrammingQueue 的参数类型。默认路径不需配置。仅 M13 的自定义时钟必须实现原有 IProgrammingTimestamp，并符合[稳定计数约定](docs/m13/PROTOCOL.md)。只有普通 TimeProvider 的旧夹具将收到预览拒绝。没有静默换钟、续期或删除未决。恢复须另用有效时钟重新预览和授权。
+
+保留 .knxwork v3、M12 管理事务、Programming-Sim v2 和 v1 隔离规则。两类部分操作均依赖可验证前态和同目录不覆盖移名。参见[支持矩阵](docs/m13/SUPPORT_MATRIX.md)。真实编程组合仍为 0。
+
 ## 2026-12-31 · M13 第四轮期限与结果
 
 仅离线演练。保留默认系统时间源、原 60 秒期限、.knxwork v3、M12 管理事务和 Programming-Sim v2。应用层增加可选的 IProgrammingTimestamp，只读借用手动时钟的计数。普通 TimeProvider 仍能使用主动采样。会在许可复核期间推进的自定义时钟须提供稳定计数，详见[时序约定](docs/m13/PROTOCOL.md)。附加 TXT 写入失败可手动另存，归档以原意图移名为准。无真实下载组合。

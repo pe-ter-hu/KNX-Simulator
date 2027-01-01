@@ -1,5 +1,38 @@
 # 测试报告
 
+## 2027-01-01 · M13 第五轮定向修订自测
+
+[代码 2a4919296cb29c4a74f7333f8de4e5f1c374e24a](https://github.com/pe-ter-hu/KNX-Simulator/commit/2a4919296cb29c4a74f7333f8de4e5f1c374e24a) · [逐例对照](docs/m13/ACCEPTANCE.md) · [Windows 正式作业 53070506414 / 164336646881](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/job/164336646881) · [截图归档 18374060294](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/artifacts/18374060294)
+
+| 平台 | Release 工程 | 警告 / 错误 | 历史通过 | 新增通过 | 全量通过 | F03 归档先 / 变更先 |
+|---|---:|---:|---:|---:|---:|---:|
+| Debian 13 x64 启用 Windows 目标编译 | 19 | 0 / 0 | 1548 | 39 | 1587/1587 | 0 / 8 |
+| Windows Server 2025 x64 | 19 | 0 / 0 | 1548 | 39 | 1587/1587 | 0 / 8 |
+
+两端均使用 .NET SDK 10.0.405，以 Release 和 `-warnaserror` 编译 KNX-Simulator.slnx。Linux 另用 `-m:1 -p:EnableWindowsTargeting=true --no-restore` 和已还原的目标包。按 M2.Tests 至 M6.Tests 正式入口全量运行。原 1329 + M13 前四轮 80、60、49、30 = 1548。仅计入[第五轮新增的 39 组](tests/M6.Tests/ProgrammingCommitCases.cs)。同例重跑、旧树、补充夹具、实等、竞争调度、截图和样本核查不另计数。
+
+### F04 与 F06 同一输入和程序集
+
+1. 在 99c4f7f 的独立工作树中先只把 DiagnosticCases.cs 恢复到 a1844e4。原 `--m13-complete` 实测 28/30。29 和 30 均错误成功，100%、verified 1、未决 0，重开允许新提交而不能恢复。再用原第四轮 CommitClock 在暂存存在期间第二次采样另派线程撤权并等其完成。完整、仅参数、仅对象与关联各误交付一次，均未决 1、无归档、无登记和原件、实发 0。
+2. 单独以这两种普通时钟的原始实现做五项对照。临时测试程序集 SHA-256 为 `65b9cbc7fb94154f94a77564b4b4e5993720b47cd775ca84806904c8cdffd74a`。保留同一程序集和其余依赖，只替换 Knx.Application.dll。旧版 0/5，新版 5/5。新版五项全部于预览提示缺少稳定计数。预览、授权、领取、交付、观察和新归档均为 0。原只读恢复的未决仍有 1 项，已有前态字节、时间和所有历史文件不变。拒绝普通时钟不会使合格时钟的场景跳过实测。
+3. 正式 39 项中，01～02 保留普通 LabTime，03～08 保留可重入 CommitClock 的 GetTimestamp 回调，额外声明只读恒零计数，让第二次及最后一次主动采样都能实际执行撤权。第四轮原 30 项断言全部保留，稳定 LabTime 在复核内 60000 ms 或 -1 ms 均保留未决、登记和原件，不结案。交付阶段 59999、60000、60001、-1 ms 的三种操作均按边界判定。
+4. 旧工作树只移入 Program.cs、ProgrammingBoundaryCases.cs、ProgrammingCommitCases.cs，生产源码不变。运行 `--m13-commit-compare`，旧树 13 项触发中 5 项符合、8 项偏离，26 项未触发，输出全表后断言失败。第五轮 39/39。另保留旧工作树编出的 M6.Tests.dll（SHA-256 `994362f6554dab4666237f4ee84a307c7b7ac78d1e23c552919dc45eb76cab54`）和其余依赖，仅替换 Knx.Application.dll，输出与新版逐字一致。Linux 全量入口 39 行再比亦相同。
+5. 共同输入由 ProgramLab 生成，复现时新 GUID 可能不同。工程、原包、固定库 SHA-256 依次为 `bca493d6051309cca38878a3cf48c88384b4dfa268f6468353980b903f2c55bd`、`126bd476f8a93962b553d8eca1f7c0603e84006bf3546b3b5ec19c035ad58f74`、`bd5d1cce53cec40b0d5806f04f1ad1ef5c2fe57e8e4f06b4b8509251e16451f8`。仅操作隔离副本。
+6. Linux 另跑 `--m13-system`，完整和只读恢复在归档许可内各实等 60.5 秒，两者都未决 1、登记和原件各 1、无新增核验归档、无 100%，只读无交付。另跑 `--m13-commit-system`，仅参数末次许可实等 60.5 秒，交付 0、发送 0、确认 0、响应 0，未交付归档 1、未决 0，前态字节和时间均不变。
+
+### 逐行比对、原件与架构
+
+- 去除 Windows 作业行首时间戳，按组按序比对。M12 的 99 + 48、M13 的 80 + 60 + 48 + 30 共 365 行在两端相同，也与第四轮 Windows 正式重跑日志相同。新 `生效|` 39 行一致，总计 404 行无差异。25～28 额外记录实际注入方式。Windows 持有句柄拒绝写入，Linux 检出已追加字节后拒绝交付，测试核对并还原副本。无正式输入污染或真实发送。
+- F01 证据损坏、缺对及八处子进程中断重开，F02 暂存和前态，F03 原 20 组同步与另派线程，F05 移名前、后跟踪和报告占位均保留。F03 竞争另验，两端各 8/8，反序、重发、实发和污染均 0。M12-F01～F07、M9～M11 工程与固定引用、20 条离线样例的 400 项字段和原始字节均通过。
+- 9 份公开包摘要及结果均符合，1 份入口拒绝，8 份预检拒绝且输出逐行相同。混合库 6 版本、7 固定引用，Test2 重开节点 18/18、来源关系 7/7。无可编程实物组合。
+- 解决方案和跟踪的项目集合一致，19 工程、34 条引用，逐边递归无环、无生产指向测试、核心无项目引用。工程定义、适配器、核心和工程模型与基线无差异。Linux 隔离目录只引用 Knx.Core.dll，描述请求、响应解析、连接、读取序号及待确认标志、断开和加载程序集检查 6/6。
+
+### Windows 实窗与 M12-S01
+
+本轮作业首次通过。核查 GitHub 归档 SHA-256 `bb6535c30a257a22ee68cdc094c35570bf9461dfb4dd1af6ac9c790d6683bcf2`、ZIP 校验和 55 张 PNG 文件头尾，含 M13 的 13 张。实窗新增 M13-ClockRejected、M13-DeliveryRevoked。检查预览拒绝、已领取后撤权未交付、无残余暂存或替身、报告与 TXT 导出一致。保留 M13-ArchiveExpired、M13-ArchiveWarning、M13-Recovery 等归档失效、警告、恢复及正常结案证据。托管窗口不替代 Windows 11 目标机、断电和实物验证。截图按工作流保留 14 天。
+
+继续观察 M12-S01。已复查第四轮[首次失败 164002780517](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164002780517) 5000 ms 及[正式重跑 164006127073](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164006127073) 1002 ms，下节保留详细记录。本轮旧流 c596da5f 在 112 ms 就绪、148 ms 中断、211 ms 释放并进入恢复。新流 a3a67d47 在 1165 ms 观察到在线就绪、命令可执行、按钮启用、记录均关闭。独立就绪等待 953 ms，最大采样间隔 43 ms，调度均为真。原 5 秒断言未改，本次未复现持续禁用，不能据此排除间歇问题。
+
 ## 2026-12-31 · M13 第四轮定向修订自测
 
 [最终代码 e3ce71d92a050e7bd78be94f21dcf6755f248afb](https://github.com/pe-ter-hu/KNX-Simulator/commit/e3ce71d92a050e7bd78be94f21dcf6755f248afb) · [逐例记录](docs/m13/ACCEPTANCE.md) · [正式作业 52969831558 / 164006127073](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/52969831558/job/164006127073)

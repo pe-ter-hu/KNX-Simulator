@@ -1,5 +1,32 @@
 # 项目开发进度
 
+## 2027-01-01 · 14｜M13 第五轮统一交接，申请 00（二）独立正式技术复审
+
+**F04、F06 均为 P0，保持开启。** 00 第四轮有条件认可，F01～F03 保持关闭，F05 按原缺陷范围关闭。本次仅提交离线软件复审。V2.7 仍为规划，M13 未最终验收、未合并。未启动 M14。
+
+| 项目 | 交接依据 |
+|---|---|
+| 仓库、分支、审查 | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m13-device-programming](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m13-device-programming) · [原 Draft PR #16](https://github.com/pe-ter-hu/KNX-Simulator/pull/16) |
+| 主线与开发起点 | main 45956b476cc0eb125ad640cd1f03fdf067c2513d，第四轮交接及第五轮开发基线 99c4f7f6bee6ceded22ec179a91b739009f9ca8b |
+| 第五轮提交 | [最终代码 2a4919296cb29c4a74f7333f8de4e5f1c374e24a](https://github.com/pe-ter-hu/KNX-Simulator/commit/2a4919296cb29c4a74f7333f8de4e5f1c374e24a)。包含本节的纯文档提交为统一交接，完整 SHA 记录于原 PR 正文 |
+| F04 | 旧普通时钟缺少末次许可后的可靠读数。缺稳定计数在预览拒绝，不自动换钟，不产生事务。默认系统时钟及受支持时钟沿用预览起点。详见[时钟准入及最后检查](docs/m13/PROTOCOL.md) |
+| F06 | 旧交付末次主动取时可撤权或改变材料。现与归档共用有限次回调和最终核验，先验权和时限，再复查绑定文件，最后在会话锁内检查上下文、被动计数或系统时钟及取消，执行一次不覆盖移名。能证明未交付才作未交付处理，无法安全复位则保留未决 |
+| 复现与证据 | [39 项共同输入及 M13-01～14 状态](docs/m13/ACCEPTANCE.md)。00 五项均在第四轮复现。新树普通时钟两项预览拒绝，受控时钟三项撤权均无交付。完整、仅参数、仅对象与关联和只读恢复均保留原件、未决与报告保护 |
+| 双平台验证 | [测试报告](TEST_REPORT.md)。两端各 19 工程 Release，0 警告、0 错误，1548 + 39 = 1587/1587，365 + 39 行逐项相同。20×20、34 条引用无环、独立核心、9 包及 Test2 通过，M12-F01～F07 保持关闭 |
+| Windows | [Windows 正式作业 53070506414 / 164336646881](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/job/164336646881)首次运行通过，[截图归档 18374060294](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53070506414/artifacts/18374060294) 共 55 张。M12-S01 就绪等待 953 ms，保留前轮失败与重跑证据，不改变 5 秒断言 |
+| 复审重点 | 方案 A [A03、A04、A07](docs/m13/ASSESSMENT.md)。PROG-02 仍限清单，PROG-03 仍限本机事务。真实组合 [0](docs/m13/SUPPORT_MATRIX.md)。[七类协议、厂家与软件缺口](docs/m13/BLOCKERS.md)保留，应用装载、参数编码、表编译、在线独占、独立实物核验与恢复尚未实现 |
+| 后续条件 | [T01～T03、H01～H12](docs/m13/HARDWARE.md) 未执行。无本轮架构变更审批需求。真实服务、正式路径、工程模型或依赖变更另审，实物接入与写入另行授权。M13 完成后仍由 00 组织 [ETS5 核心专项复核](docs/m13/ETS5_GAPS.md) |
+| 风险与回退 | 可信计数、协作租约和本机会话是前提。未覆盖非协作替换、整体回退、断电和系统移名开始后的撤销。异常时停止演练，保全原输入、整个 Programming-Sim 与导出文件。运行回退至 main 45956b4，禁止用前四轮续办、删除未决或自动重发 |
+
+### 相对 99c4f7f 的全部修改文件
+
+- 应用层 3 份，含 `src/Application/ManagementDeadline.cs`、`src/Application/ProgrammingQueue.cs`、`src/Application/ProjectSession.cs`。
+- 验证 4 份，含 `tests/M2.Windows/ProgrammingWindowTests.cs`、`tests/M6.Tests/Program.cs`、`tests/M6.Tests/ProgrammingBoundaryCases.cs`、新增 `tests/M6.Tests/ProgrammingCommitCases.cs`。
+- 根目录 7 份，含 `PROJECT_STATUS.md`、`TEST_REPORT.md`、`CHANGELOG.md`、`README.md`、`COMPATIBILITY.md`、`LONG_TERM_COMPATIBILITY.md`、`ETS5_PARITY.md`。
+- 专项 7 份，含 `docs/m13/ACCEPTANCE.md`、`docs/m13/ASSESSMENT.md`、`docs/m13/PROTOCOL.md`、`docs/m13/SUPPORT_MATRIX.md`、`docs/m13/BLOCKERS.md`、`docs/m13/HARDWARE.md`、`docs/m13/ETS5_GAPS.md`。
+
+**唯一下一步**由 00｜项目总控与开发进度（二）独立复审 F04、F06 及其相邻保护。
+
 ## 2026-12-31 · 14｜M13 第四轮统一交接，申请 00（二）独立正式技术复审
 
 **M13 开发中。** 00 按原范围关闭 F01、F02 及工程、会话变化的 F03。本轮 F04（P0）、F05（P1）待复审，未自行关闭。V2.7 属于规划。未获验收、合并、发布、实物操作或 M14 启动许可。
