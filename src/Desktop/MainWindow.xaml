@@ -37,6 +37,7 @@
         <Border DockPanel.Dock="Top" Padding="15,3" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
             <DockPanel>
                 <Button x:Name="ManageButton" Click="Manage" Content="工程管理…" Style="{StaticResource Primary}"/>
+                <Button x:Name="SimulationButton" Click="Simulate" Content="虚拟设备…"/>
                 <Button x:Name="OpenProjectButton" Command="{Binding OpenProject}" Content="导入工程或产品…"
                         ToolTip="工程优先于样例索引，只改变后续记录。导出的快照可能含工程名称及对象信息。"/>
                 <Button Command="{Binding CancelProject}" Content="取消加载" Visibility="{Binding Loading, Converter={StaticResource Visible}}"/>

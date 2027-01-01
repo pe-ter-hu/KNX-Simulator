@@ -51,3 +51,6 @@ jobs:
       - name: 验证 M6 只读解析、双页工程隔离与零发送
         if: always() && !cancelled() && steps.build.outcome == 'success'
         run: dotnet run --project tests/M6.Tests -c Release --no-build
+      - name: 验证 M14 纯模拟行为、来源与核心隔离
+        if: always() && !cancelled() && steps.build.outcome == 'success'
+        run: dotnet run --project tests/M14.Tests -c Release --no-build
