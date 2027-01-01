@@ -105,7 +105,7 @@
                             <Button x:Name="ResumeSimulation" Content="恢复" Command="{Binding Resume}" IsEnabled="{Binding Paused}"/>
                             <Button x:Name="StopSimulation" Content="停止" Command="{Binding Stop}" IsEnabled="{Binding Active}"/>
                             <CheckBox Content="手动时钟" IsChecked="{Binding Manual}" Margin="12,0,10,0" VerticalAlignment="Center"/>
-                            <TextBox Width="96" Text="{Binding Milliseconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="推进毫秒"/>
+                            <TextBox x:Name="Milliseconds" Width="96" Text="{Binding Milliseconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="推进毫秒"/>
                             <Button x:Name="AdvanceClock" Content="推进 ms" Command="{Binding Advance}" IsEnabled="{Binding Running}"/>
                         </WrapPanel>
                         <DataGrid x:Name="PointList" Height="228" Margin="0,12" ItemsSource="{Binding Selected.Ports}" SelectedItem="{Binding Point}"

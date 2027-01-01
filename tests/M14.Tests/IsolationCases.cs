@@ -135,5 +135,57 @@ internal static partial class Program
             });
             Console.WriteLine($"隔离计量 {stage} · {elapsed.TotalMilliseconds:F3} ms · 累计 {total} · 扩展队列 {simulation.Pending} · 丢弃 {simulation.Lost}");
         }
+
+        Test("调度内部异常仅隔离本实例，其他运行仍可收发模拟事件", () =>
+        {
+            var d = Make() with { DelayMs = 1 };
+            using var bad = new Simulator(Set(d), start: DateTimeOffset.MaxValue);
+            using var other = Start(d);
+            Write(bad,d.Ports[0],1);
+            Reject(() => bad.Advance(1));
+            Check(bad.Mode == RunState.故障 && bad.Scheduled == 0 && bad.Pending == 0 && bad.Lost == 1);
+            Write(other,d.Ports[0],1);
+            other.Advance(1);
+            Check(Events(other).Last() is { Kind: EventKind.模拟反馈, Value.Number: 1 });
+        });
+        Test("10001 条虚拟历史可追溯覆盖，清除后同运行旧消息仍拒绝", () =>
+        {
+            var d = Make();
+            using var s = Start(d);
+            Write(s,d.Ports[0],1);
+            var first = Events(s)[0];
+            var page = new GroupEvents();
+            page.Attach(s.Run,null);
+            page.Append(Enumerable.Range(1,10001).Select(i => first with { Id = new(s.Run,i) }).ToArray());
+            Check(page.Count == 10000 && page.Overwritten == 1 && page.Rows[^1].Id.Sequence == 2);
+            page.Clear.Execute(null);
+            page.Append([first]);
+            Check(page.Count == 0 && page.Rejected == 1);
+        });
+        Test("不同工程、因果运行、无效来源和空关联均不能进入群组历史", () =>
+        {
+            var d = Make();
+            using var s = Start(d);
+            Write(s,d.Ports[0],1);
+            var row = Events(s)[1];
+            var page = new GroupEvents();
+            page.Attach(s.Run,null);
+            page.Append([row with { Project = new(Guid.NewGuid(),1) }, row with { Cause = new(Guid.NewGuid(),1) },
+                row with { Source = (EventSource)99 }, row with { Correlation = Guid.Empty }]);
+            Check(page.Count == 0 && page.Rejected == 4);
+        });
+        Test("空配置冷启动无事件，无定时任务", () =>
+        {
+            using var s = Start();
+            s.Advance(86400000);
+            Check(s.ElapsedMs == 86400000 && s.Scheduled == 0 && s.Pending == 0);
+        });
+        Test("一次组写超过上限整体拒绝，不发生部分生效", () =>
+        {
+            var ds = Enumerable.Range(1,129).Select(i => Bind(Make(n:i),0,"1/2/3")).ToArray();
+            using var s = Start(ds);
+            Reject(() => s.WriteGroup("1/2/3","1.001",new(ValueKind.开关,1)));
+            Check(ds.All(d => State(s,d,Channel.电源) == 0) && s.Pending == 0 && s.Scheduled == 0);
+        });
     }
 }

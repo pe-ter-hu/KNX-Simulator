@@ -34,7 +34,7 @@ internal static partial class Program
         void Press(string name) => click(window,name);
         void Text(string name, string text)
         {
-            var box = (TextBox)window.FindName(name);
+            var box = window.FindName(name) as TextBox ?? throw new InvalidOperationException($"找不到输入框 {name}。");
             Check(box.IsVisible && box.IsEnabled, name);
             box.SetCurrentValue(TextBox.TextProperty,text);
             box.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();

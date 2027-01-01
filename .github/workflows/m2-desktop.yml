@@ -33,6 +33,7 @@ jobs:
       - name: 启动实际窗口并验证控件绑定
         run: dotnet run --project tests/M2.Windows -c Release --no-build
       - name: 保存离线与模拟链路视图供审查
+        if: always() && !cancelled() && steps.build.outcome == 'success'
         uses: actions/upload-artifact@v6
         with:
           name: m2-wpf-views
