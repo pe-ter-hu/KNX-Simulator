@@ -175,7 +175,7 @@ internal static partial class Program
             var d = Bind(Make(),0,"1/2/3");
             using var s = Start(d);
             var page = new GroupEvents();
-            page.Attach(s.Run,null);
+            page.Attach(s.EventStream,null);
             Write(s,d.Ports[0],1);
             var rows = Events(s);
             page.Append(rows);
@@ -189,7 +189,7 @@ internal static partial class Program
             page.Frozen = false; Check(page.Rows.Length == 4);
             page.Append([rows[0] with { Id = new(s.Run,9), Capture = new(Guid.NewGuid(),1) }]);
             page.Detach(s.Run);
-            page.Attach(Guid.NewGuid(),null); page.Append(rows);
+            page.Attach(new EventPublisher().Stream,null); page.Append(rows);
             Check(page.Count == 8 && page.Rejected == 9);
             page.Clear.Execute(null);
             Check(page.Count == 0 && page.Rows.Length == 0);

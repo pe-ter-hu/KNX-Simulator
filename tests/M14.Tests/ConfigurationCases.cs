@@ -83,7 +83,8 @@ internal static partial class Program
                     Check(old.Devices.Single().Id == d.Id);
                 }
                 var bak = File.ReadAllBytes(path+".bak");
-                store.Save(old,null);
+                Reject(()=>store.Save(old,null));
+                store.Save(old,null,store.Inspect());
                 Check(bak.SequenceEqual(File.ReadAllBytes(path+".bak")));
             });
             Test("保存失败、异常进程退出后保留完整原件", () =>

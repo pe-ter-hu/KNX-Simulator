@@ -17,10 +17,12 @@
         </Border>
         <WrapPanel DockPanel.Dock="Top" Margin="14,6">
             <StackPanel Orientation="Horizontal" IsEnabled="{Binding Ready}">
+                <Button x:Name="NewConfig" Content="新建配置" Command="{Binding NewConfig}" IsEnabled="{Binding Browse}"/>
                 <Button x:Name="OpenConfig" Content="打开配置" Command="{Binding Open}" IsEnabled="{Binding Browse}"/>
-                <Button x:Name="SaveConfig" Content="保存配置" Command="{Binding Save}" IsEnabled="{Binding Browse}"/>
+                <Button x:Name="SaveConfig" Content="保存配置" Command="{Binding Save}" IsEnabled="{Binding CanSave}"/>
                 <Button x:Name="RecoverConfig" Content="读上次备份" Command="{Binding Recover}" IsEnabled="{Binding Browse}"/>
             </StackPanel>
+            <Button x:Name="UnlinkProject" Content="解除全部工程引用" Command="{Binding Unlink}" IsEnabled="{Binding CanUnlink}"/>
             <TextBlock Text="{Binding Context}" Style="{StaticResource Caption}" Margin="12,0"/>
         </WrapPanel>
         <Grid>

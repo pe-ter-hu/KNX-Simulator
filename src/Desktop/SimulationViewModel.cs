@@ -57,6 +57,8 @@ public sealed class DeviceDraftView(Device source)
     };
 }
 
+public enum ConfigurationState { 未加载, 新建, 已加载, 已修改, 主动清空, 备份恢复, 已保存 }
+
 public sealed class SimulationViewModel : Bindable, IDisposable
 {
     private readonly Func<ReadOnlyContext> _read;
@@ -65,7 +67,11 @@ public sealed class SimulationViewModel : Bindable, IDisposable
     private Configuration _config = Configuration.Empty;
     private ReadOnlyContext? _context;
     private Simulator? _run;
-    private bool _disposed, _dirty;
+    private bool _disposed, _dirty, _fromBackup;
+    private ConfigurationStore.Revision? _version;
+    public ConfigurationState FileState { get; private set; }
+    public bool CanSave => Ready && Browse && _dirty;
+    public bool CanUnlink => Browse && _config.Project != null;
     public bool Busy { get; private set; }
     public bool Active => _run != null;
     public bool Ready => !Active && !Busy;
@@ -107,7 +113,7 @@ public sealed class SimulationViewModel : Bindable, IDisposable
     public string Status { get => field; private set => Set(ref field, value); } = "添加设备后，编辑对象绑定和初始值。";
     public string Clock => _run == null ? "已停止" :
         $"{_run.Mode}  ·  +{_run.ElapsedMs} ms  ·  排队 {_run.Scheduled}  ·  拦截 {_run.Loops}  ·  取消 {_run.Cancelled}";
-    public string Context => (_config.Project is { } p ? $"工程 {p.Id:N} · r{p.Revision}" : "独立配置") +
+    public string Context => $"{FileState}  ·  " + (_config.Project is { } p ? $"工程 {p.Id:N} · r{p.Revision}" : "独立配置") +
         (_dirty ? "  ·  未保存" : "");
     public string Summary => Selected is not { } d ? "未选择设备" :
         $"{d.Kind}   {d.Id:N}   ·   {(d.Enabled ? "启用" : "停用")}   ·   延时 {d.DelayMs} ms   ·   过渡 {d.FadeMs} ms\n" +
@@ -131,6 +137,8 @@ public sealed class SimulationViewModel : Bindable, IDisposable
     public ActionCommand GroupWrite { get; }
     public ActionCommand Read { get; }
     public ActionCommand ChangeFault { get; }
+    public ActionCommand NewConfig { get; }
+    public ActionCommand Unlink { get; }
     public ActionCommand Save { get; }
     public ActionCommand Open { get; }
     public ActionCommand Recover { get; }
@@ -168,7 +176,7 @@ public sealed class SimulationViewModel : Bindable, IDisposable
             if (!CanStart) throw new InvalidOperationException("请先应用草稿并启用设备。");
             _context = _read();
             _run = new(_config, _context.Project);
-            _monitor.Attach(_run.Run, _config.Project);
+            _monitor.Attach(_run.EventStream, _config.Project);
             if (Selected is { Enabled: true } d) RuntimeFault = _run.Fault(d.Id);
             Status = "纯模拟运行，虚拟事件可在群组监视器展开查看。";
         });
@@ -180,6 +188,16 @@ public sealed class SimulationViewModel : Bindable, IDisposable
         Read = Command(() => Submit(true, false));
         GroupWrite = Command(() => Submit(false, true));
         ChangeFault = Command(() => Session().SetFault(Selected!.Id, RuntimeFault));
+        NewConfig = Command(() =>
+        {
+            if (!Ready || Editing || _dirty && !Confirm("放弃未保存的修改，新建独立空配置？不会立即改写文件。")) return;
+            Install(Configuration.Empty, null, true);
+            _version = null;
+            _fromBackup = false;
+            FileState = ConfigurationState.新建;
+            Status = "已新建独立配置，保存时会检查磁盘原件。";
+        });
+        Unlink = Command(UnlinkProject);
         Save = Command(() => Pending = FileAsync(true, false));
         Open = Command(() => Pending = FileAsync(false, false));
         Recover = Command(() => Pending = FileAsync(false, true));
@@ -227,9 +245,61 @@ public sealed class SimulationViewModel : Bindable, IDisposable
         _config = candidate;
         Devices = candidate.Devices;
         _dirty = dirty;
+        if (dirty)
+            FileState = Devices.Count == 0 ? ConfigurationState.主动清空 :
+                FileState == ConfigurationState.未加载 ? ConfigurationState.新建 : ConfigurationState.已修改;
         var next = candidate.Devices.FirstOrDefault(d => d.Id == selection) ?? candidate.Devices.FirstOrDefault();
         Notify(nameof(Devices));
         Selected = next;
+    }
+
+    private void UnlinkProject()
+    {
+        if (!CanUnlink || _config.Project is not { } version) return;
+        var view = _read().Project;
+        var links = _config.Devices.SelectMany(d => d.Ports.Where(p => p.ProjectGroup != null)
+            .Select(p => $"{d.Name} / {p.Name}  {p.Group}")).ToArray();
+        string reason = view == null ? "没有当前工程" : view.Version.Id != version.Id ? "工程身份不同" :
+            view.Version.Revision != version.Revision ? "工程修订已变化" : "将不再引用工程";
+        string preview = string.Join(Environment.NewLine, links.Take(8));
+        if (links.Length > 8) preview += $"\n另有 {links.Length - 8} 个对象";
+        if (!Confirm($"{reason}。停止模拟，解除全部 {links.Length} 个工程引用并清空对应组地址？\n{preview}")) return;
+        var standalone = _config with
+        {
+            Project = null,
+            Devices = [.. _config.Devices.Select(d => d with
+            {
+                Ports = [.. d.Ports.Select(p => p.ProjectGroup == null ? p : p with { Group = "", ProjectGroup = null })]
+            })]
+        };
+        Install(standalone, Selected?.Id, true);
+        Status = $"已解除 {links.Length} 个引用并清空对应组地址。可在编辑中逐个重新指定。";
+    }
+
+    private async Task SaveAsync(ReadOnlyContext context)
+    {
+        if (!_dirty)
+        {
+            Status = FileState == ConfigurationState.未加载 ? "请先打开或新建配置。" : "配置未修改，主文件和备份保持不变。";
+            return;
+        }
+        var snapshot = _config;
+        var version = _version ?? await Task.Run(_store.Inspect);
+        bool replacing = _version == null && version.Exists;
+        string reason = replacing ? "磁盘已有未加载的主配置或备份。原主文件将另存，保留现有备份。" :
+            _fromBackup ? "将保存从备份恢复的配置。原主文件将另存，保留现有备份。" : "";
+        if (snapshot.Devices.Length == 0) reason += "即将保存空配置，设备数为 0。";
+        if (reason != "" && !Confirm(reason + "确认保存？"))
+        {
+            Status = "已取消保存，当前配置和磁盘文件保持不变。";
+            return;
+        }
+        if (_disposed || !context.IsCurrent()) throw new InvalidOperationException("工程已变化，未写入。");
+        bool keep = replacing || _fromBackup;
+        _version = await Task.Run(() => _store.Save(snapshot, context.Project, version, keep));
+        _dirty = _fromBackup = false;
+        FileState = ConfigurationState.已保存;
+        Status = "已保存至 VirtualDevices / devices.knxsim。";
     }
 
     private async Task FileAsync(bool save, bool backup)
@@ -240,18 +310,15 @@ public sealed class SimulationViewModel : Bindable, IDisposable
         {
             Notify("");
             var context = _read();
-            if (save)
-            {
-                var snapshot = _config;
-                await Task.Run(() => _store.Save(snapshot, context.Project));
-                _dirty = false;
-                Status = "已保存至 VirtualDevices / devices.knxsim。";
-            }
+            if (save) await SaveAsync(context);
             else
             {
-                var candidate = await Task.Run(() => _store.Open(context.Project, backup));
+                var loaded = await Task.Run(() => _store.Load(context.Project, backup));
                 if (_disposed || !context.IsCurrent()) throw new InvalidOperationException("工程变化，未替换配置。");
-                Install(candidate, null, backup);
+                Install(loaded.Config, null, backup);
+                _version = loaded.Version;
+                _fromBackup = backup;
+                FileState = backup ? ConfigurationState.备份恢复 : ConfigurationState.已加载;
                 Status = backup ? "已读取备份，确认后再保存。" : "已打开配置，尚未启动。";
             }
         }

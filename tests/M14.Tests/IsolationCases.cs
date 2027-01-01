@@ -75,7 +75,7 @@ internal static partial class Program
                 var d = Make();
                 using var s = Start(d);
                 var page = shell.Group.Events;
-                page.Attach(s.Run,null);
+                page.Attach(s.EventStream,null);
                 Write(s,d.Ports[0],1);
                 Read(s,d.Ports[1]);
                 page.Append(Events(s)); page.Detach(s.Run);
@@ -102,7 +102,7 @@ internal static partial class Program
         {
             if (stage == "运行")
             {
-                group.Attach(simulation.Run,null);
+                group.Attach(simulation.EventStream,null);
                 Write(simulation,device.Ports[0],1);
                 group.Append(Events(simulation));
             }
@@ -153,10 +153,16 @@ internal static partial class Program
             var d = Make();
             using var s = Start(d);
             Write(s,d.Ports[0],1);
-            var first = Events(s)[0];
+            var rows = Events(s).ToList();
+            var first = rows[0];
+            for (int i=0; i<2500; i++)
+            {
+                Write(s,d.Ports[0],i%2);
+                rows.AddRange(Events(s));
+            }
             var page = new GroupEvents();
-            page.Attach(s.Run,null);
-            page.Append(Enumerable.Range(1,10001).Select(i => first with { Id = new(s.Run,i) }).ToArray());
+            page.Attach(s.EventStream,null);
+            page.Append(rows.Take(10001).ToArray());
             Check(page.Count == 10000 && page.Overwritten == 1 && page.Rows[^1].Id.Sequence == 2);
             page.Clear.Execute(null);
             page.Append([first]);
@@ -169,7 +175,7 @@ internal static partial class Program
             Write(s,d.Ports[0],1);
             var row = Events(s)[1];
             var page = new GroupEvents();
-            page.Attach(s.Run,null);
+            page.Attach(s.EventStream,null);
             page.Append([row with { Project = new(Guid.NewGuid(),1) }, row with { Cause = new(Guid.NewGuid(),1) },
                 row with { Source = (EventSource)99 }, row with { Correlation = Guid.Empty }]);
             Check(page.Count == 0 && page.Rejected == 4);

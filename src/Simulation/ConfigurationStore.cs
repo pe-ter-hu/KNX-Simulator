@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Knx.Events;
@@ -7,6 +8,26 @@ namespace Knx.Simulation;
 // 只在独立目录操作固定文件。半写临时文件不作为恢复候选，不遍历或清扫其他文件。
 public sealed class ConfigurationStore
 {
+    // 主文件和备份共同构成一次读取的版本。默认版本只允许首次创建。
+    public readonly record struct Revision(string? Primary, string? Backup)
+    {
+        public bool Exists => Primary != null || Backup != null;
+    }
+
+    private sealed class ExactEnum<T> : JsonConverter<T> where T : struct, Enum
+    {
+        private static readonly Dictionary<string,T> Names = Enum.GetValues<T>()
+            .ToDictionary(x => x.ToString(), StringComparer.Ordinal);
+        public override T Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options)
+        {
+            if (reader.TokenType == JsonTokenType.String && Names.TryGetValue(reader.GetString()!, out var item))
+                return item;
+            throw new JsonException($"{typeof(T).Name} 必须是格式 1 定义的单个枚举名称。");
+        }
+        public override void Write(Utf8JsonWriter writer, T value, JsonSerializerOptions options) =>
+            writer.WriteStringValue(Enum.GetName(value) ?? throw new JsonException("未知枚举值。"));
+    }
+
     private const int Limit = 4 * 1024 * 1024;
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -15,7 +36,8 @@ public sealed class ConfigurationStore
         RespectRequiredConstructorParameters = true,
         RespectNullableAnnotations = true,
         MaxDepth = 16,
-        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+        Converters = { new ExactEnum<DeviceKind>(), new ExactEnum<Channel>(),
+            new ExactEnum<Direction>(), new ExactEnum<Failure>() }
     };
 
     private readonly string _folder;
@@ -52,13 +74,71 @@ public sealed class ConfigurationStore
         return candidate;
     }
 
-    public Configuration Open(ProjectView? view, bool backup = false)
+    private static string? Stamp(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+            // 超长原件不能作为配置，但仍允许打开同目录的可用备份。替换时保全整个原件。
+            string digest = stream.Length > Limit ? "oversize" : Convert.ToHexString(SHA256.HashData(stream));
+            return $"{File.GetLastWriteTimeUtc(file).Ticks}:{stream.Length}:{digest}";
+        }
+        catch (FileNotFoundException) { return null; }
+        catch (DirectoryNotFoundException) { return null; }
+    }
+
+    public Revision Inspect()
     {
         VerifyPath();
-        return Read(backup ? Backup : Main, view);
+        return new(Stamp(Main), Stamp(Backup));
+    }
+
+    private void Require(Revision expected)
+    {
+        if (Inspect() != expected)
+            throw new InvalidDataException("磁盘主配置或备份已变化。未写入，请重新打开并核对。");
+    }
+
+    public (Configuration Config, Revision Version) Load(ProjectView? view, bool backup = false)
+    {
+        var before = Inspect();
+        var config = Read(backup ? Backup : Main,view);
+        Require(before);
+        return (config, before);
+    }
+
+    // 原单文档调用保留最近一次成功读取或写入的版本。桌面每个窗口独立持有显式版本。
+    private readonly Lock _document = new();
+    private Revision _observed;
+    private bool _recovered;
+    public Configuration Open(ProjectView? view, bool backup = false)
+    {
+        lock (_document)
+        {
+            var loaded = Load(view, backup);
+            _observed = loaded.Version;
+            _recovered = backup;
+            return loaded.Config;
+        }
     }
 
     public void Save(Configuration config, ProjectView? view)
+    {
+        lock (_document)
+        {
+            _observed = Save(config, view, _observed, _recovered);
+            _recovered = false;
+        }
+    }
+
+    private static bool Valid(string path, ProjectView? view)
+    {
+        try { Read(path,view); return true; }
+        catch (Exception ex) when (ex is InvalidDataException or JsonException) { return false; }
+    }
+
+    public Revision Save(Configuration config, ProjectView? view, Revision expected,
+        bool preserveBackup = false)
     {
         config.Validate(view);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(config, Options);
@@ -66,6 +146,10 @@ public sealed class ConfigurationStore
         VerifyPath();
         Directory.CreateDirectory(_folder);
         using var gate = new FileStream(Main + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        Require(expected);
+        if (expected.Primary != null && new FileInfo(Main).Length == bytes.Length &&
+            File.ReadAllBytes(Main).AsSpan().SequenceEqual(bytes)) return expected;
+
         string temp = Main + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
@@ -74,18 +158,15 @@ public sealed class ConfigurationStore
                 stream.Write(bytes);
                 stream.Flush(true);
             }
-            Read(temp, view);
-            VerifyPath();
-            if (!File.Exists(Main)) File.Move(temp, Main);
-            else
-            {
-                // 已损坏或非当前版本的原件另存，以免覆盖上一次可用备份。
-                string previous = Backup;
-                try { Read(Main, view); }
-                catch (Exception ex) when (ex is InvalidDataException or JsonException)
-                { previous = Main + "." + Guid.NewGuid().ToString("N") + ".old"; }
-                File.Replace(temp, Main, previous);
-            }
+            Read(temp,view);
+            // 恢复或确认替换未读的配置时，保留备份。无法校验的原件同样单独留存。
+            bool rotate = expected.Primary != null && !preserveBackup && Valid(Main,view) &&
+                (expected.Backup == null || Valid(Backup,view));
+            string previous = rotate ? Backup : Main + "." + Guid.NewGuid().ToString("N") + ".old";
+            Require(expected);
+            if (expected.Primary == null) File.Move(temp, Main);
+            else File.Replace(temp, Main, previous);
+            return Inspect();
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }

@@ -26,9 +26,11 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
     private readonly SortedDictionary<(long Due, long Order), Work> _jobs = [];
     private readonly Queue<BusinessEvent> _events = [];
     private readonly int _capacity;
-    private long _now, _order, _sequence, _lost;
+    private long _now, _order, _lost;
     private RunState _mode = RunState.运行;
-    public Guid Run { get; } = Guid.NewGuid();
+    private readonly EventPublisher _publisher = new();
+    public EventStream EventStream => _publisher.Stream;
+    public Guid Run => EventStream.Run;
     public RunState Mode { get { lock (_gate) return _mode; } }
     public long ElapsedMs { get { lock (_gate) return _now; } }
     public int Pending { get { lock (_gate) return _events.Count; } }
@@ -81,8 +83,16 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
     private void Halt(RunState mode)
     {
         _mode = mode;
+        _publisher.Close();
         Cancelled += _jobs.Count;
         _jobs.Clear();
+        // 终止时只固化当前插值，不向已满的队列追加取消事件。
+        foreach (var id in _fades.Keys)
+        {
+            var (device, port) = _endpoints[id];
+            _state[id] = Current(port);
+            if (port.Channel == Channel.亮度) SyncPower(device);
+        }
         _fades.Clear();
         _requests.Clear();
         _lost += _events.Count;
@@ -149,7 +159,7 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
             _lost++;
             throw new InvalidOperationException("事件队列已满，模拟已隔离。请缩小单步或降低上报频率。");
         }
-        EventId id = new(Run, ++_sequence);
+        EventId id = _publisher.Next(trace.Correlation, cause);
         _events.Enqueue(new(id, trace.Correlation, cause, EventSource.虚拟设备,
             _start.AddMilliseconds(_now), _now, _config.Project, d.Id, d.Name, d.Address,
             p.Id, p.Number, p.Name, p.Group, p.Dpt, value == null ? null : Profiles.Spec(p.Channel).Check(value.Value),
@@ -263,7 +273,8 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
             Emit(trace, cause, d, p, EventKind.回环拦截, null, Quality.已拦截);
             return;
         }
-        var kind = value == null ? EventKind.模拟读取 : p.Writable ? EventKind.控制请求 : EventKind.主动输入;
+        var kind = periodic ? (d.Step == 0 ? EventKind.周期上报 : EventKind.周期变化) :
+            value == null ? EventKind.模拟读取 : p.Writable ? EventKind.控制请求 : EventKind.主动输入;
         var request = Emit(trace, cause, d, p, kind, value);
         var failure = _faults[d.Id];
         if (failure is Failure.离线 or Failure.无响应)
@@ -278,12 +289,21 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
         }
         Enqueue(d, d.DelayMs, () =>
         {
-            if (value == null)
+            // 排队时只有周期意图。到期时再取当前状态，手动输入和周期变化按执行顺序生效。
+            if (periodic && d.Step != 0)
+            {
+                var spec = Profiles.Spec(p.Channel);
+                decimal next = Current(p) + d.Step;
+                if (next > spec.Max) next = spec.Min;
+                else if (next < spec.Min) next = spec.Max;
+                Apply(d, p, next, trace, request, true);
+            }
+            else if (value == null)
             {
                 var processed = Emit(trace, request, d, p, EventKind.处理结果, null);
-                Report(d, p, trace, processed, true);
+                Report(d, p, trace, processed, !periodic);
             }
-            else Apply(d, p, value.Value, trace, request, periodic);
+            else Apply(d, p, value.Value, trace, request, false);
         });
     }
 
@@ -292,12 +312,7 @@ public sealed partial class Simulator : IBusinessEvents, IDisposable
         if (d.PeriodMs == 0 || _faults[d.Id] == Failure.离线) return;
         Enqueue(d, d.PeriodMs, () =>
         {
-            var p = d.Ports[0];
-            var spec = Profiles.Spec(p.Channel);
-            decimal next = Current(p) + d.Step;
-            if (next > spec.Max) next = spec.Min;
-            else if (next < spec.Min) next = spec.Max;
-            Request(Get(p.Id), next, new(Guid.NewGuid()), null, true);
+            Request(Get(d.Ports[0].Id), null, new(Guid.NewGuid()), null, true);
             ScheduleSensor(d);
         });
     }

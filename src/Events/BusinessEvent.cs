@@ -5,7 +5,7 @@ namespace Knx.Events;
 
 // 应用层契约 v1。没有协议字节、发送许可和设备事务引用。
 public enum EventSource { 虚拟设备 }
-public enum EventKind { 控制请求, 主动输入, 模拟读取, 处理结果, 当前状态, 模拟反馈, 读取响应, 回环拦截, 故障变化 }
+public enum EventKind { 控制请求, 主动输入, 模拟读取, 处理结果, 当前状态, 模拟反馈, 读取响应, 回环拦截, 故障变化, 周期上报, 周期变化 }
 public enum Quality { 正常, 过渡中, 重复, 无响应, 超时, 离线, 错误反馈, 不一致, 已取消, 已拦截 }
 public enum ValueKind { 开关, 数值, 枚举, 相对步码, RGB }
 
@@ -22,7 +22,6 @@ public readonly record struct PointValue(ValueKind Kind, decimal Number)
 public sealed record ProjectVersion(Guid Id, long Revision);
 public sealed record GroupReference(Guid Id, string Address, string Dpt);
 public sealed record ProjectView(ProjectVersion Version, ImmutableDictionary<Guid, GroupReference> Groups);
-public readonly record struct EventId(Guid Run, long Sequence);
 public sealed record CaptureReference(Guid Session, ulong Sequence);
 public sealed record BusinessEvent(EventId Id, Guid Correlation, EventId? Cause, EventSource Source,
     DateTimeOffset Time, long ElapsedMs, ProjectVersion? Project, Guid DeviceId, string Device,
@@ -40,6 +39,7 @@ public sealed record BusinessEvent(EventId Id, Guid Correlation, EventId? Cause,
 public interface IBusinessEvents
 {
     Guid Run { get; }
+    EventStream EventStream { get; }
     int Pending { get; }
     long Lost { get; }
     bool TryRead(out BusinessEvent? item);

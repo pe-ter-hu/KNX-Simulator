@@ -40,13 +40,11 @@ public sealed class GroupEvents : Bindable
 {
     private const int Capacity = 10000;
     private readonly Queue<BusinessEvent> _history = [];
-    private Guid _run;
-    private long _last;
-    private ProjectVersion? _project;
+    private EventStream.Reader? _reader;
     public long Overwritten { get; private set; }
     public long Rejected { get; private set; }
     public int Count => _history.Count;
-    public bool Visible => Count > 0 || _run != Guid.Empty;
+    public bool Visible => Count > 0 || _reader != null;
     public string Header => $"虚拟设备事件  ·  留存 {Count}  覆盖 {Overwritten}  拒绝 {Rejected}  ·  无物理捕获或确认";
     public BusinessEvent[] Rows { get; private set; } = [];
     public string Filter { get => field; set { if (Set(ref field, value)) Refresh(); } } = "";
@@ -64,20 +62,18 @@ public sealed class GroupEvents : Bindable
         });
     }
 
-    public void Attach(Guid run, ProjectVersion? project)
+    public void Attach(EventStream stream, ProjectVersion? project)
     {
-        if (run == Guid.Empty || _run != Guid.Empty) throw new InvalidOperationException("模拟事件源无效或已占用。");
-        _run = run;
-        _last = 0;
-        _project = project;
+        if (_reader != null) throw new InvalidOperationException("模拟事件源已占用。");
+        _reader = stream.Attach(project);
         Notify(nameof(Visible));
     }
 
     public void Detach(Guid run)
     {
-        if (run != _run) return;
-        _run = Guid.Empty;
-        _project = null;
+        if (_reader == null || run != _reader.Run) return;
+        _reader.Dispose();
+        _reader = null;
         Notify(nameof(Visible));
     }
 
@@ -85,14 +81,11 @@ public sealed class GroupEvents : Bindable
     {
         foreach (var item in batch)
         {
-            if (_run == Guid.Empty || item.Id.Run != _run || item.Id.Sequence <= _last || item.Correlation == Guid.Empty ||
-                item.Project != _project || item.Capture != null || item.Source != EventSource.虚拟设备 ||
-                item.Cause is EventId parent && (parent.Run != _run || parent.Sequence >= item.Id.Sequence || parent.Sequence <= 0))
+            if (_reader?.Accept(item) != true)
             {
                 Rejected++;
                 continue;
             }
-            _last = item.Id.Sequence;
             if (_history.Count == Capacity) { _history.Dequeue(); Overwritten++; }
             _history.Enqueue(item);
         }

@@ -110,6 +110,7 @@ internal static partial class Program
         click(main,"LoadButton"); click(group,"RecordButton"); click(main,"StepButton");
         Check(workspace.Group.Count == 1 && shell.Group.Events.Count == before, "停用后核心可独立收报");
         await VerifySimulationFiles(main, shell, layout, click);
+        await VerifyRevisionControls(main, layout, click);
         Console.WriteLine("M14 WPF 编辑、复制、删除、调光、色温、读取、故障、来源、工程变化、时钟、关闭、停用回归通过");
     }
 

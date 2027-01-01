@@ -45,10 +45,18 @@ internal static partial class Program
     private static async Task Main(string[] args)
     {
         if (args is ["--crash", var path]) { SimulateExit(path); return; }
+        if (args is ["--m14-compare"]) { await ReviewInputs(true); return; }
         ConfigurationCases();
         BehaviorCases();
         OrchestrationCases();
         await IsolationCases();
+        await ReviewInputs(false);
+        await StorageReview();
+        TimingReview();
+        TraceReview();
+        await PendingReview();
+        await CompatibilityReview();
+        Console.WriteLine($"第二轮定向修订新增 {_passed - 96} 组，第一轮保留 96 组。");
         Console.WriteLine($"M14 纯模拟专项 {_passed}/{_passed}。无真实设备。");
     }
 
