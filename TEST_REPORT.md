@@ -1,5 +1,9 @@
 # 测试报告
 
+## 2027-01-02 · 00 第三轮独立复审通过
+
+Linux 独立回归与 Windows 作业 53212258418 / 164783631006 各 1876/1876，22 工程零警告零错误。M12/M13 404 行、M14 289 行、F06 105 行跨平台均一致。新旧树严格条件 24→54 / 54，周期终值 27→48 / 48，另行交叉控制 28/28。归档 18429733353 含 68 张截图，其中 M14 13 张。M13-F03 双端各 8/8，均变更先。M12-S01 1004 ms，保留原 5 秒断言。详见[验收记录](docs/m14/ACCEPTANCE.md)。
+
 ## 2027-01-02 · 15｜M14 第三轮灯光定向修订自测
 
 [起点 f984d1111a9c2562b1bd6ffcaa9615d018ad09c7](https://github.com/pe-ter-hu/KNX-Simulator/commit/f984d1111a9c2562b1bd6ffcaa9615d018ad09c7) · [最终代码 55aa05fd792884ed7f9ab9fc31f06c387cd29e63](https://github.com/pe-ter-hu/KNX-Simulator/commit/55aa05fd792884ed7f9ab9fc31f06c387cd29e63) · [逐例数据](docs/m14/F06.csv) · [复现步骤、日志摘要、实窗与边界](docs/m14/ROUND3.md)
