@@ -1,5 +1,28 @@
 # 项目开发进度
 
+## 2027-01-02 · 15｜M14 第三轮统一交接，正式申请 00（二）独立技术复审
+
+**第二轮有条件认可。** 00 已按原范围关闭 M14-F01～F05，认可 S01、P1-03、P1-04 当前阶段成果。第三轮定向修订 M14-F06（P1），研发自测通过，待 00 独立裁定。仍在开发分支，未最终验收或合并，未启动 M15。V2.8 仍为规划版本。
+
+| 项目 | 交接依据 |
+|---|---|
+| 仓库、分支、PR | [pe-ter-hu/KNX-Simulator](https://github.com/pe-ter-hu/KNX-Simulator) · [feature/m14-virtual-devices](https://github.com/pe-ter-hu/KNX-Simulator/tree/feature/m14-virtual-devices) · [原 Draft PR #17](https://github.com/pe-ter-hu/KNX-Simulator/pull/17) |
+| 基线 | main 为 9e45bde5e4b9a611795943b21383f2fa56acccf2。第二轮代码 60b18cdfc1b64135660e620d5f55dc756fe39331。第二轮交接及第三轮开发起点 [f984d1111a9c2562b1bd6ffcaa9615d018ad09c7](https://github.com/pe-ter-hu/KNX-Simulator/commit/f984d1111a9c2562b1bd6ffcaa9615d018ad09c7) |
+| 最终代码、统一交接 | [55aa05fd792884ed7f9ab9fc31f06c387cd29e63](https://github.com/pe-ter-hu/KNX-Simulator/commit/55aa05fd792884ed7f9ab9fc31f06c387cd29e63) · [本轮代码差异](https://github.com/pe-ter-hu/KNX-Simulator/compare/f984d1111a9c2562b1bd6ffcaa9615d018ad09c7...55aa05fd792884ed7f9ab9fc31f06c387cd29e63)。包含本节与 F06.csv 的纯文档提交为第三轮统一交接，完整提交号记录在原 PR 正文 |
+| F06 修订 | [灯光模型](docs/m14/MODEL.md#灯光重复控制与亮度记忆)在取消过渡前按输出核对目标。同方向开关或同绝对目标保留原任务、截止点与关联。不同请求各有结果和反馈。记忆保留稳定亮度，真正改令、步进、停止和反向仍有效 |
+| 共同输入 | [逐例数据](docs/m14/F06.csv)和[复核步骤](docs/m14/ROUND3.md)。A、B 终值从 27/48 到 48/48，纳入原截止点及恢复从 24/48 到 48/48。C 恢复 80%，D 原终点均到达。A～D 严格条件合计从 24/54 到 54/54，另有 51 组通过 |
+| [M14-01～15](docs/m14/ACCEPTANCE.md) 及 [P1-03、P1-04](LONG_TERM_COMPATIBILITY.md) | 15 项软件自测通过，保留 12 类设备、原复现 13/13、灯光 8/8。原 19 工程 34 条内部引用不变。总计 22 工程 40 条引用无环，群组事件与 M5 捕获隔离，停用和异常保护保留 |
+| [完整测试](TEST_REPORT.md) | Linux、Windows 各 22 工程 Release，0 警告、0 错误，1876/1876。M14 共 289 组含新增 105。M12、M13 原 404 行与 M14 全 289 行跨平台一致。M13-F03 各 8/8。离线未决的 6 份原件及时间不变，pending 1、verified 0。发送调用与 TX 为 0 |
+| WPF | [作业 53212258418 / 164783631006](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53212258418/job/164783631006) · [截图 18429733353](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53212258418/artifacts/18429733353)。共 68 张含 M14 的 13 张。重复开关及三通道同目标实窗 5/5。M12-S01 原 5 秒断言保留 |
+| 风险及回退 | 未验证 Windows 11 目标机、真实硬件、厂家行为、线路禁发与长期真实负载。停止并关闭扩展，保全 VirtualDevices。必要时隔离回退 f984d11 会重现 F06，核心可用已验 9e45bde。无工程迁移，不改写 Programming-Sim |
+| 下一步 | 仅请 00｜项目总控与开发进度（二）按[复审申请](docs/m14/ACCEPTANCE.md)独立复审 M14-F06、核心保护和阶段验收条件 |
+
+### 相对 f984d11 的 16 份文件
+
+- 生产 1 份。`src/Simulation/Behavior.cs`。本轮未改通信路径、工程模型、依赖、配置存储、调度器和工作流。
+- 测试 4 份。`tests/M14.Tests/LightReview.cs`、`tests/M14.Tests/LightBoundaries.cs`、`tests/M14.Tests/Program.cs`、`tests/M2.Windows/SimulationWindowTests.cs`。
+- 文档和证据 11 份。`PROJECT_STATUS.md`、`README.md`、`CHANGELOG.md`、`TEST_REPORT.md`、`COMPATIBILITY.md`、`LONG_TERM_COMPATIBILITY.md`、`ETS5_PARITY.md`、`docs/m14/ACCEPTANCE.md`、`docs/m14/MODEL.md`、`docs/m14/ROUND3.md`、`docs/m14/F06.csv`。
+
 ## 2027-01-02 · 15｜M14 第二轮统一交接，申请 00（二）独立技术复审
 
 **第一轮有条件认可，第二轮修订待复审。** F01～F05 均未自行关闭，S01 提请裁定。仍为开发分支，未验收、未合并、未启动 M15，V2.8 仍属规划。
