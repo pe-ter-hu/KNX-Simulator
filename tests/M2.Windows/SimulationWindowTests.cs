@@ -109,6 +109,60 @@ internal static partial class Program
         Check(shell.Group.Events.Count == before && workspace.Tx == 0 && workspace.Bus.Count == 0,"关闭后无迟到事件");
         click(main,"LoadButton"); click(group,"RecordButton"); click(main,"StepButton");
         Check(workspace.Group.Count == 1 && shell.Group.Events.Count == before, "停用后核心可独立收报");
+        await VerifySimulationFiles(main, shell, layout, click);
         Console.WriteLine("M14 WPF 编辑、复制、删除、调光、色温、读取、故障、来源、工程变化、时钟、关闭、停用回归通过");
+    }
+
+    // 文件控件测试另用临时根，不能覆盖桌面用户的实际配置。
+    private static async Task VerifySimulationFiles(MainWindow main, ShellViewModel shell,
+        Action layout, Action<FrameworkElement,string> click)
+    {
+        var temp = Directory.CreateTempSubdirectory("m14-window-");
+        var model = new SimulationViewModel(shell.ReadContext, shell.Group.Events!, new(temp.FullName));
+        var dialog = new SimulationWindow(model) { Owner = main };
+        model.Confirm = _ => true;
+        async Task FileCommand(string name)
+        {
+            click(dialog, name);
+            await model.Pending.WaitAsync(TimeSpan.FromSeconds(15));
+            layout();
+            Check(model.Ready, model.Status);
+        }
+        try
+        {
+            dialog.Show();
+            layout();
+            click(dialog, "AddDevice");
+            var original = model.Selected!;
+            await FileCommand("SaveConfig");
+            var path = Path.Combine(temp.FullName, "VirtualDevices", "devices.knxsim");
+            Check(File.Exists(path), model.Status);
+            click(dialog, "EditDevice");
+            var enable = (CheckBox)dialog.FindName("EnableDevice");
+            enable.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+            enable.GetBindingExpression(ToggleButton.IsCheckedProperty)!.UpdateSource();
+            click(dialog, "ApplyDevice");
+            Check(model.Selected?.Enabled == false && !((Button)dialog.FindName("StartSimulation")).IsEnabled, model.Status);
+            await FileCommand("SaveConfig");
+            click(dialog, "DeleteDevice");
+            Check(model.Devices.Count == 0, model.Status);
+            await FileCommand("OpenConfig");
+            Check(model.Selected?.Id == original.Id && !model.Selected.Enabled, model.Status);
+            File.WriteAllText(path, "{");
+            await FileCommand("OpenConfig");
+            Check(model.Status.Contains("文件操作失败") && model.Selected?.Id == original.Id, model.Status);
+            await FileCommand("RecoverConfig");
+            Check(model.Selected?.Enabled == true && model.Selected.Ports[0].Id == original.Ports[0].Id, model.Status);
+            click(dialog, "StartSimulation");
+            Check(model.Active && !((Button)dialog.FindName("SaveConfig")).IsEnabled, model.Status);
+            click(dialog, "DeleteDevice");
+            Check(!model.Active && model.Devices.Count == 0 && shell.Group.Count == 1, model.Status);
+            Console.WriteLine("M14 WPF 临时根保存、停用、重开、损坏保留、备份读取、运行中删除通过");
+        }
+        finally
+        {
+            dialog.Close();
+            if (model.Pending.IsCompleted) temp.Delete(true);
+        }
     }
 }

@@ -2,7 +2,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="虚拟设备  ·  纯模拟"
     Width="1220" Height="760" MinWidth="940" MinHeight="600" WindowStartupLocation="CenterOwner"
     FontFamily="Microsoft YaHei UI" FontSize="14" Foreground="{StaticResource Ink}" Background="White">
-    <DockPanel>
+    <DockPanel Background="White">
         <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
             <DockPanel>
                 <TextBlock DockPanel.Dock="Right" Text="{Binding Clock}" Foreground="#92E3D9" VerticalAlignment="Center"/>
@@ -19,7 +19,7 @@
             <StackPanel Orientation="Horizontal" IsEnabled="{Binding Ready}">
                 <Button x:Name="OpenConfig" Content="打开配置" Command="{Binding Open}" IsEnabled="{Binding Browse}"/>
                 <Button x:Name="SaveConfig" Content="保存配置" Command="{Binding Save}" IsEnabled="{Binding Browse}"/>
-                <Button Content="读上次备份" Command="{Binding Recover}" IsEnabled="{Binding Browse}"/>
+                <Button x:Name="RecoverConfig" Content="读上次备份" Command="{Binding Recover}" IsEnabled="{Binding Browse}"/>
             </StackPanel>
             <TextBlock Text="{Binding Context}" Style="{StaticResource Caption}" Margin="12,0"/>
         </WrapPanel>
@@ -46,7 +46,7 @@
             </Border>
             <ScrollViewer Grid.Column="1" Padding="16,6,16,12" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
-                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="25" Margin="0,0,0,10"/>
+                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" LineHeight="25" Margin="0,0,0,10" Foreground="{StaticResource Ink}"/>
                     <StackPanel Visibility="{Binding Editing, Converter={StaticResource Visible}}">
                         <WrapPanel>
                             <TextBlock Text="名称" Style="{StaticResource Caption}"/>
@@ -73,7 +73,7 @@
                             <CheckBox Content="手动变化上报" Margin="10,0" VerticalAlignment="Center" IsChecked="{Binding Draft.Changes}"/>
                         </WrapPanel>
                         <TextBlock Text="组地址可留空。勾选工程引用时，按当前工程的组地址、身份及 DPT 只读核对。" TextWrapping="Wrap" Margin="6,12" Foreground="{StaticResource Muted}"/>
-                        <DataGrid x:Name="PortEditor" Height="235" ItemsSource="{Binding Draft.Ports}" AutoGenerateColumns="False"
+                        <DataGrid x:Name="PortEditor" Height="278" ItemsSource="{Binding Draft.Ports}" AutoGenerateColumns="False"
                                   CanUserAddRows="False" CanUserDeleteRows="False" HeadersVisibility="Column" RowHeight="36"
                                   BorderBrush="{StaticResource Line}" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
                             <DataGrid.Columns>
@@ -87,7 +87,7 @@
                                 <DataGridTemplateColumn Header="输出初值" Width="108">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <TextBox Text="{Binding Initial, UpdateSourceTrigger=PropertyChanged}" IsReadOnly="{Binding Port.Writable}" ToolTip="{Binding Port.Hint}"/>
+                                            <TextBox Text="{Binding Initial, UpdateSourceTrigger=PropertyChanged}" Visibility="{Binding Output, Converter={StaticResource Visible}}" ToolTip="{Binding Port.Hint}"/>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
@@ -108,7 +108,7 @@
                             <TextBox x:Name="Milliseconds" Width="96" Text="{Binding Milliseconds, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="推进毫秒"/>
                             <Button x:Name="AdvanceClock" Content="推进 ms" Command="{Binding Advance}" IsEnabled="{Binding Running}"/>
                         </WrapPanel>
-                        <DataGrid x:Name="PointList" Height="228" Margin="0,12" ItemsSource="{Binding Selected.Ports}" SelectedItem="{Binding Point}"
+                        <DataGrid x:Name="PointList" Height="318" Margin="0,12" ItemsSource="{Binding Selected.Ports}" SelectedItem="{Binding Point}"
                                   IsReadOnly="True" CanUserAddRows="False" AutoGenerateColumns="False" SelectionMode="Single"
                                   HeadersVisibility="Column" RowHeight="32" BorderBrush="{StaticResource Line}" GridLinesVisibility="Horizontal"
                                   HorizontalGridLinesBrush="{StaticResource Line}">

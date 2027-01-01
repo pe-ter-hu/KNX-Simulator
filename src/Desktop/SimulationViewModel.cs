@@ -10,6 +10,7 @@ namespace Knx.Desktop;
 public sealed class PortDraft(Port source)
 {
     public Port Port => source;
+    public bool Output => !source.Writable;
     public string Name { get; set; } = source.Name;
     public string Group { get; set; } = source.Group;
     public bool FromProject { get; set; } = source.ProjectGroup != null;
@@ -200,7 +201,7 @@ public sealed class SimulationViewModel : Bindable, IDisposable
         var point = Point ?? throw new InvalidOperationException("请选择通信对象。");
         if (group) Session().WriteGroup(point.Group, point.Dpt, Profiles.Spec(point.Channel).Parse(Input));
         else Session().Submit(point.Id, point.Dpt, read ? null : Profiles.Spec(point.Channel).Parse(Input));
-        Status = "已处理模拟请求，处理结果与反馈见群组页。";
+        Status = "已接收模拟请求，处理结果与反馈见群组页。";
     }
 
     private static Configuration WithReferences(Configuration config, ProjectView? view) =>
