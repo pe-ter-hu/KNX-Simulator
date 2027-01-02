@@ -1,5 +1,13 @@
 # 测试报告
 
+## 2027-01-02 · M15 第一轮开发分支自测，待独立审查
+
+[代码 6b98a27](https://github.com/pe-ter-hu/KNX-Simulator/commit/6b98a27c82c75050d9dd5f66cbd3111804776bc1) 对照基线 884b226。Linux 与 [Windows Server 2025](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53245143670/job/164889304784) 使用 SDK 10.0.405，Release 各 24 工程、0 警告、0 错误、1999/1999，45 条引用无环。原 1876 组和 M15 新增 123 组分别通过。M12/M13 的 404 行、M14 的 289 行、F06 的 105 行及 M15 的 123 行逐行差异 0。M13-F03 各 8/8，归档先 / 变更先分别为 Linux 0 / 8、Windows 0 / 8，无反序、重发、实发或污染。M12-S01 就绪等待 995 ms、最大采样间隔 47 ms，保留原 5 秒断言和观察项。
+
+- 049 纯模拟由正式入口提交组读写、授权与注入，检查 8，拒绝 4，入口 / 领取 / TX 为 0 / 0 / 0。114～123 补三设备延时回环、高频同值、同毫秒缓存及恢复边界。116 修正后授权前缓存不再进入动作队列。
+- [Windows 实窗归档](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53245143670/artifacts/18443729675) 共 72 张，其中 M15 四张。目标 80、替身 40、实际空，原监视器 TX 为 0。未执行 Windows 11 目标机、现场实测、真实设备写入或编程。
+- [方法、失败修订记录及摘要](docs/m15/EVIDENCE.md) · [逐例与计数](docs/m15/CASES.csv) · [作业日志、追踪及截图](docs/m15/LOGS.zip) · [分项范围和硬件待验证清单](docs/m15/ACCEPTANCE.md)。
+
 ## 2027-01-02 · 00 合并后主线独立复核通过
 
 11263e89bc0123c473a8663e376e36484e9603a0 全新工作树 Linux SDK 10.0.405 与 [Windows 2025 作业](https://github.com/pe-ter-hu/KNX-Simulator/actions/runs/53217043412/job/164798759231) 均为 Release 22 工程、零警告零错误、1876/1876。40 条工程引用无环。Windows 归档 18433100653。M12/M13 404 行、M14 289 行、灯光 105 行分别逐行一致。Linux 重放 13/13、54/54，未重复计入总数。M13-F03 各 8/8，归档先与变更先分别为 Linux 1/7、Windows 0/8，无反序、重发、实发、污染。M12-S01 971 ms，维持 5 秒断言与观察项。模拟零发送，未决保护通过。未执行真实设备写入、编程、Windows 11 目标机或现场验证。

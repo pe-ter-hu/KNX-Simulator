@@ -8,6 +8,17 @@ M1～M6 已按各自范围验收。M5 总线监视器通过[软件阶段最终�
 
 [长期总体架构](LONG_TERM_ARCHITECTURE.md) · [M1～M23 路线](DEVELOPMENT_ROADMAP.md) · [首期计划](docs/plans/PHASE_1.md) · [功能对标](ETS5_PARITY.md) · [风险与扩展边界](LONG_TERM_COMPATIBILITY.md)
 
+## M15 第一轮设备联动（开发分支，待审查）
+
+**真实发送关闭。** 在“工程管理”打开工程，在“虚拟设备”保存配置，再进入“设备联动 → 读取工程与配置”。默认纯模拟。选中虚拟输入后提交，或读取虚拟输出。无需连接现场。
+
+- “实物”和“混合”提供离线业务演练。未连接时仅由内存替身处理经确认的工程组读写。若已有在线连接，只观察新记录的群组接收，不提供发送。
+- 添加映射前先停止运行。选择源、目标、方向和延时，添加并保存。混合模式启动后，逐条核对并授权。反向单独配置。可随时撤销许可。停止后许可失效，保留映射。
+- 目标、实际、替身、模拟和只读对照各自显示。发送或确认不能填入实际值。群组监视器展开“设备联动事件”可查看业务记录。关窗停用，不影响单独使用虚拟设备。
+- 映射文件位于 `%LocalAppData%/KNX-Simulator/Linkage/routes.knxmap`。工程、设备或对象变更后，核对并解除失效引用，再手工重新绑定。
+
+[操作示例与恢复](docs/m15/MODEL.md) · [自测及实物待验证清单](docs/m15/ACCEPTANCE.md) · [逐例证据](docs/m15/EVIDENCE.md) · [Draft PR #18](https://github.com/pe-ter-hu/KNX-Simulator/pull/18)
+
 ## M14 虚拟设备（当前离线软件阶段已验收）
 
 无需连接 KNX 接口。选择主窗口的“虚拟设备…”，添加一台开关，保持手动时钟并启动。选择电源控制，输入 1，点“写输入 / 主动变化”。选择电源状态并点“读输出状态”。在群组监视器中展开“虚拟设备事件”，核对请求、处理结果、模拟反馈和读取响应，选中行可查看关联和因果编号。
@@ -201,6 +212,7 @@ dotnet run --project src/Desktop -c Release --no-build
 | [工程及产品解析](src/Projects/)、[M6 专项](tests/M6.Tests/) | 只读解析、身份、候选、版本化切换与双页隔离 |
 | [应用协调](src/Application/)、[诊断与记录](src/Diagnostics/) | 在线会话、发送校验、离线切换、记录、筛选、解释、分段计数与有界缓存 |
 | [WPF 窗口](src/Desktop/)、[视图模型](src/Desktop/ViewModels/) | 窗口只处理交互与显示，视图模型可以脱离 WPF 验证 |
+| [设备联动](src/Linkage/)、[联动专项](tests/M15.Tests/) | 工程与虚拟设备目录、独立授权、状态追踪、隔离组业务 |
 | [业务事件](src/Events/)、[虚拟设备](src/Simulation/)、[模拟专项](tests/M14.Tests/) | 只读事件契约、独立虚拟时钟和配置、行为与隔离验证 |
 | [离线测试](tests/M2.Tests/)、[群组专项](tests/M4.Tests/)、[总线专项](tests/M5.Tests/)、[Windows 控件测试](tests/M2.Windows/) | 分别验证处理结果和实际控件行为 |
 
