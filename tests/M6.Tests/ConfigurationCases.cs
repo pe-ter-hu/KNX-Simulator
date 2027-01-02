@@ -232,7 +232,7 @@ internal static partial class Program
         Preserved();
         pass("存档内原始工程禁止普通保存改写");
         DependencyCheck();
-        pass("解决方案 22 工程 40 条引用无环，原 19 工程及内部 34 条引用保留");
+        pass("解决方案 24 工程 45 条引用无环，原 22/40 及 19/34 均保留");
     }
 
     private static void DependencyCheck()
@@ -244,8 +244,12 @@ internal static partial class Program
             .Descendants("Project").Select(x=>Path.GetFullPath(x.Attribute("Path")!.Value,root.FullName)).ToArray();
         var edges=projects.ToDictionary(path=>path,path=>System.Xml.Linq.XDocument.Load(path)
             .Descendants("ProjectReference").Select(x=>Path.GetFullPath(x.Attribute("Include")!.Value,Path.GetDirectoryName(path)!)).ToHashSet());
-        Check(edges.Count==22 && edges.Values.Sum(v=>v.Count)==40);
-        static bool Original(string path) => Path.GetFileName(path) is not
+        Check(edges.Count==24 && edges.Values.Sum(v=>v.Count)==45);
+        static bool BeforeLinkage(string path) => Path.GetFileName(path) is not
+            ("Knx.Linkage.csproj" or "M15.Tests.csproj");
+        var previous=edges.Where(e=>BeforeLinkage(e.Key)).ToArray();
+        Check(previous.Length==22 && previous.Sum(e=>e.Value.Count(BeforeLinkage))==40);
+        static bool Original(string path) => BeforeLinkage(path) && Path.GetFileName(path) is not
             ("Knx.Events.csproj" or "Knx.Simulation.csproj" or "M14.Tests.csproj");
         var original=edges.Where(e=>Original(e.Key)).ToArray();
         Check(original.Length==19 && original.Sum(e=>e.Value.Count(Original))==34);
@@ -255,8 +259,14 @@ internal static partial class Program
             var name = Path.GetFileName(path);
             if (name=="Knx.Events.csproj") Check(refs.Count==0);
             if (name=="Knx.Simulation.csproj") Check(refs.Select(Path.GetFileName).SequenceEqual(["Knx.Events.csproj"]));
+            if (name=="Knx.Linkage.csproj")
+                Check(refs.Select(Path.GetFileName).ToHashSet().SetEquals(["Knx.Application.csproj","Knx.Simulation.csproj"]));
+            if (name=="M15.Tests.csproj")
+                Check(refs.Select(Path.GetFileName).ToHashSet().SetEquals(["Knx.Linkage.csproj","Knx.Offline.csproj"]));
+            if (BeforeLinkage(path))
+                Check(refs.Where(r=>!BeforeLinkage(r)).All(r=>name=="Knx.Desktop.csproj" && Path.GetFileName(r)=="Knx.Linkage.csproj"));
             if (Original(path))
-                Check(refs.Where(r=>!Original(r)).All(r=>(name,Path.GetFileName(r)) is
+                Check(refs.Where(r=>BeforeLinkage(r) && !Original(r)).All(r=>(name,Path.GetFileName(r)) is
                     ("Knx.ViewModels.csproj","Knx.Events.csproj") or ("Knx.Desktop.csproj","Knx.Simulation.csproj")));
             if (name.StartsWith("Knx.")) Check(refs.All(r=>Path.GetFileName(r).StartsWith("Knx.")));
             if (Path.GetFileName(path) is "Knx.Projects.csproj" or "Knx.Core.csproj") Check(refs.Count==0);
