@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Application/Knx.Application.csproj" />
+    <ProjectReference Include="../Simulation/Knx.Simulation.csproj" />
+    <InternalsVisibleTo Include="M15.Tests" />
+  </ItemGroup>
+</Project>

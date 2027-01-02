@@ -55,3 +55,6 @@ jobs:
       - name: 验证 M14 纯模拟行为、来源与核心隔离
         if: always() && !cancelled() && steps.build.outcome == 'success'
         run: dotnet run --project tests/M14.Tests -c Release --no-build
+      - name: 验证 M15 受控联动、命令反馈分离及隔离替身
+        if: always() && !cancelled() && steps.build.outcome == 'success'
+        run: dotnet run --project tests/M15.Tests -c Release --no-build

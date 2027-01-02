@@ -1,0 +1,111 @@
+<Window x:Class="Knx.Desktop.LinkageWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="设备联动  ·  KNX Simulator" Width="1320" Height="850" MinWidth="960" MinHeight="660"
+    WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" FontSize="14"
+    Foreground="{StaticResource Ink}" Background="White" UseLayoutRounding="True">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
+            <Grid>
+                <StackPanel>
+                    <TextBlock Text="设备联动" Foreground="White" FontWeight="SemiBold" FontSize="21"/>
+                    <TextBlock Text="{Binding Header}" Foreground="#B9D9E9" Margin="0,5,0,0"/>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right">
+                    <TextBlock Text="真实发送关闭   /   仅隔离替身可写" Foreground="#92E3D9" HorizontalAlignment="Right"/>
+                    <TextBlock Text="{Binding Meter}" Foreground="White" Margin="0,6,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" Padding="16,9" Background="{StaticResource Paper}">
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Foreground="{StaticResource Teal}"/>
+        </Border>
+        <WrapPanel DockPanel.Dock="Top" Margin="14,6">
+            <Button x:Name="LoadCatalog" Command="{Binding Open}" Content="读取工程与配置" ToolTip="读取当前工程、M14 已保存配置和本机映射"/>
+            <Button Command="{Binding Recover}" Content="读映射备份"/>
+            <Button x:Name="SaveMaps" Command="{Binding Save}" IsEnabled="{Binding Editable}" Content="保存映射"/>
+            <TextBlock Text="运行模式" Style="{StaticResource Caption}" Margin="14,0,5,0"/>
+            <ComboBox x:Name="Fleet" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}" Width="108"/>
+            <Button x:Name="RunStart" Command="{Binding Start}" IsEnabled="{Binding Editable}" Content="启动" Style="{StaticResource Primary}"/>
+            <Button x:Name="RunStop" Command="{Binding Stop}" Content="停止"/>
+            <TextBlock Text="切换模式将停止运行并清空许可" Style="{StaticResource Caption}" Margin="6,0"/>
+        </WrapPanel>
+        <Grid Margin="14,0,14,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="1.1*" MinHeight="126"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="1.35*" MinHeight="195"/>
+            </Grid.RowDefinitions>
+            <TabControl>
+                <TabItem Header="通信对象与状态">
+                    <DataGrid x:Name="PointsGrid" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}"
+                        AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
+                        RowHeight="32" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="来源" Binding="{Binding Origin}" Width="120"/>
+                            <DataGridTextColumn Header="设备" Binding="{Binding Name}" Width="82"/>
+                            <DataGridTextColumn Header="地址" Binding="{Binding Address}" Width="72"/>
+                            <DataGridTextColumn Header="对象" Binding="{Binding Object}" Width="105"/>
+                            <DataGridTextColumn Header="组地址" Binding="{Binding Point.Key.Group}" Width="80"/>
+                            <DataGridTextColumn Header="DPT" Binding="{Binding Point.Key.Dpt}" Width="75"/>
+                            <DataGridTextColumn Header="能力" Binding="{Binding Point.Capabilities}" Width="95"/>
+                            <DataGridTextColumn Header="质量" Binding="{Binding State.Health}" Width="66"/>
+                            <DataGridTextColumn Header="目标" Binding="{Binding State.Target.Value}" Width="70"/>
+                            <DataGridTextColumn Header="实际" Binding="{Binding State.Actual.Value}" Width="70"/>
+                            <DataGridTextColumn Header="替身" Binding="{Binding State.Fixture.Value}" Width="70"/>
+                            <DataGridTextColumn Header="模拟" Binding="{Binding State.Simulated.Value}" Width="73"/>
+                            <DataGridTextColumn Header="差异" Binding="{Binding Difference}" Width="72"/>
+                            <DataGridTextColumn Header="读状态" Binding="{Binding State.Read}" Width="82"/>
+                            <DataGridTextColumn Header="对照" Binding="{Binding State.Mirror.Value}" Width="68"/>
+                            <DataGridTextColumn Header="发送" Binding="{Binding Result}" Width="160"/>
+                            <DataGridTextColumn Header="确认" Binding="{Binding State.Confirmation.Result}" Width="120"/>
+                            <DataGridTextColumn Header="稳定身份" Binding="{Binding Identity}" Width="550"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </TabItem>
+                <TabItem Header="全部设备"><ListBox ItemsSource="{Binding Devices}"/></TabItem>
+            </TabControl>
+            <WrapPanel Grid.Row="1" Margin="0,5" IsEnabled="{Binding Active}">
+                <TextBlock Text="目标值" Style="{StaticResource Caption}"/>
+                <TextBox x:Name="TargetValue" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Width="90"/>
+                <Button x:Name="WritePoint" Command="{Binding Send}" Content="提交" Style="{StaticResource Primary}"/>
+                <Button x:Name="ReadPoint" Command="{Binding Read}" Content="读取"/>
+                <Button Command="{Binding Offline}" Content="置离线"/>
+                <Button Command="{Binding Restore}" Content="恢复"/>
+                <TextBlock Text="隔离 cEMI · HEX" Style="{StaticResource Caption}" Margin="16,0,5,0"/>
+                <TextBox x:Name="InputHex" Text="{Binding Hex, UpdateSourceTrigger=PropertyChanged}" MaxLength="768" Width="265"/>
+                <Button x:Name="InputFrame" Content="注入替身" Command="{Binding Inject}"/>
+            </WrapPanel>
+            <TabControl Grid.Row="2" x:Name="Details">
+                <TabItem Header="方向与许可">
+                    <DockPanel Margin="9">
+                        <WrapPanel DockPanel.Dock="Top" IsEnabled="{Binding Editable}">
+                            <ComboBox ItemsSource="{Binding Points}" SelectedItem="{Binding From}" DisplayMemberPath="Label" Width="285" ToolTip="源对象"/>
+                            <TextBlock Text=" → " Style="{StaticResource Caption}"/>
+                            <ComboBox ItemsSource="{Binding Points}" SelectedItem="{Binding To}" DisplayMemberPath="Label" Width="285" ToolTip="目标对象"/>
+                            <ComboBox ItemsSource="{Binding Flows}" SelectedItem="{Binding Direction}" Width="145"/>
+                            <TextBlock Text="延时 ms" Style="{StaticResource Caption}"/>
+                            <TextBox Width="60" Text="{Binding Delay, UpdateSourceTrigger=PropertyChanged}"/>
+                            <Button x:Name="AddDirection" Content="添加方向" Command="{Binding Add}"/>
+                        </WrapPanel>
+                        <WrapPanel DockPanel.Dock="Bottom">
+                            <Button x:Name="Grant" Content="授权所选方向" Command="{Binding Grant}" IsEnabled="{Binding Active}" Style="{StaticResource Primary}"/>
+                            <Button x:Name="Revoke" Content="撤销许可" Command="{Binding Revoke}"/>
+                            <Button Content="停用 / 启用" Command="{Binding Toggle}"/>
+                            <Button Content="解除引用" Command="{Binding Delete}"/>
+                            <TextBlock Text="{Binding Permission}" Style="{StaticResource Caption}" FontWeight="Bold"/>
+                        </WrapPanel>
+                        <ListBox x:Name="Routes" ItemsSource="{Binding Maps}" SelectedItem="{Binding Mapping}" DisplayMemberPath="Label" Margin="0,5"/>
+                    </DockPanel>
+                </TabItem>
+                <TabItem Header="联动记录与追踪">
+                    <DockPanel>
+                        <TextBox DockPanel.Dock="Bottom" IsReadOnly="True" Text="{Binding SelectedItem.Detail, ElementName=Log, Mode=OneWay}"
+                            TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Height="86"/>
+                        <ListBox x:Name="Log" ItemsSource="{Binding Entries}" DisplayMemberPath="Summary"/>
+                    </DockPanel>
+                </TabItem>
+            </TabControl>
+        </Grid>
+    </DockPanel>
+</Window>
