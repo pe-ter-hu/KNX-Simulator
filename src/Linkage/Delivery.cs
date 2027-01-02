@@ -102,6 +102,7 @@ public sealed partial class LinkageRun
         lock (Gate)
         {
             if (_flushing || !Check()) return;
+            if (token.IsCancellationRequested) { Stop("用户取消"); return; }
             _flushing = true;
         }
         try

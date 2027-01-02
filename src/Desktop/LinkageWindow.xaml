@@ -4,7 +4,7 @@
     Title="设备联动  ·  KNX Simulator" Width="1320" Height="850" MinWidth="960" MinHeight="660"
     WindowStartupLocation="CenterOwner" FontFamily="Microsoft YaHei UI" FontSize="14"
     Foreground="{StaticResource Ink}" Background="White" UseLayoutRounding="True">
-    <DockPanel>
+    <DockPanel Background="White">
         <Border DockPanel.Dock="Top" Background="{StaticResource Ink}" Padding="18,12">
             <Grid>
                 <StackPanel>
@@ -42,7 +42,7 @@
                         AutoGenerateColumns="False" IsReadOnly="True" SelectionMode="Single" HeadersVisibility="Column"
                         RowHeight="32" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource Line}">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="来源" Binding="{Binding Origin}" Width="120"/>
+                            <DataGridTextColumn Header="来源" Binding="{Binding Origin}" Width="128"/>
                             <DataGridTextColumn Header="设备" Binding="{Binding Name}" Width="82"/>
                             <DataGridTextColumn Header="地址" Binding="{Binding Address}" Width="72"/>
                             <DataGridTextColumn Header="对象" Binding="{Binding Object}" Width="105"/>

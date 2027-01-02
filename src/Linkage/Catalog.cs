@@ -16,11 +16,12 @@ public sealed record Unit(bool Physical, Guid Id, string Name, string Address, s
 public sealed record Endpoint(bool Physical, Guid Device, string Object, string Definition,
     Guid? GroupId, string Group, string Dpt, string Address, string Evidence)
 {
-    [JsonIgnore] public string Label => $"{(Physical ? "工程" : "虚拟")} {Address} · {Object} · {Group} · {Dpt}";
+    [JsonIgnore] public string Label => $"{(Physical ? "工程" : "虚拟")} {Address} · " +
+        (Physical ? Object : $"{Definition} {Object[..Math.Min(8,Object.Length)]}") + $" · {Group} · {Dpt}";
 }
 public sealed record Point(Endpoint Key, Unit Owner, bool Read, bool Write, bool Report, Port? Port)
 {
-    public string Label => $"{Owner.Name} · {Key.Label}";
+    public string Label => $"{Owner.Name} · {Key.Address} · {Port?.Name ?? Key.Object} · {Key.Group} · {Key.Dpt}";
     public string Capabilities => $"{(Read ? "读 " : "")}{(Write ? "写 " : "")}{(Report ? "反馈" : "")}";
 }
 

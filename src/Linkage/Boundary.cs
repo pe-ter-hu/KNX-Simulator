@@ -43,7 +43,7 @@ public sealed record Boundary(string Root, TransactionFence Transactions, Func<b
     {
         try
         {
-            if (!IsCurrent()) return "工程、接口或连接已变更";
+            if (!IsCurrent()) return "工程、配置、接口或连接已变更";
             if (Transactions.Busy || Transactions.Revision != revision) return "诊断、管理或编程事务隔离";
             if (pending)
             {

@@ -22,6 +22,8 @@ public sealed partial class LinkageRun : IAsyncDisposable
     private readonly HashSet<(bool Physical,Guid Id)> _offline = [];
     private readonly List<Subscription> _subscriptions = [];
     private readonly Queue<Entry> _history = [];
+    public Entry? Last { get; private set; }
+    public Entry[] Recent(int count) { lock (Gate) return [.. _history.TakeLast(count)]; }
     private readonly HashSet<Guid> _messages = [];
     private readonly DateTimeOffset _start;
     private Task _release = Task.CompletedTask;
@@ -61,6 +63,11 @@ public sealed partial class LinkageRun : IAsyncDisposable
         if (mode != FleetMode.实物)
         {
             _sim = new(catalog.Virtual,catalog.View,start);
+            foreach (var d in catalog.Virtual.Devices.Where(x => x.Enabled && x.Fault == Failure.离线))
+            {
+                _offline.Add((false,d.Id));
+                foreach (var p in d.Ports) _state[catalog.Ports[p.Id].Key] = new(Health:Health.离线);
+            }
             _reader = _sim.EventStream.Attach(catalog.Virtual.Project);
         }
         if (boundary.Passive != null && mode != FleetMode.纯模拟)
@@ -78,7 +85,11 @@ public sealed partial class LinkageRun : IAsyncDisposable
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
         var saved = routes?.Take(513).ToArray() ?? [];
         long revision;
-        lock (boundary.Transactions.Gate) revision = boundary.Transactions.Revision;
+        lock (boundary.Transactions.Gate)
+        {
+            if (boundary.Transactions.Busy) throw new InvalidOperationException("诊断、管理或编程事务隔离");
+            revision = boundary.Transactions.Revision;
+        }
         // 纯模拟也装配有写能力的替身作为禁发探针。真实观察模式根本没有写端。
         var line = boundary.Passive == null ? await IsolatedLine.OpenAsync(token) : null;
         try
@@ -116,6 +127,7 @@ public sealed partial class LinkageRun : IAsyncDisposable
             source,stage,point,value,occurred ?? Now,Now,quality,raw,result,map ?? parent?.Mapping,capture,sim);
         if (_history.Count == 10000) _history.Dequeue();
         _history.Enqueue(item);
+        Last = item;
         foreach (var sub in _subscriptions) sub.Post(item);
         return item;
     }
@@ -195,7 +207,7 @@ public sealed partial class LinkageRun : IAsyncDisposable
             }
             if (!unit.Physical && _sim != null)
             {
-                _sim.SetFault(unit.Id,online ? Catalog.Virtual.Find(unit.Id).Fault : Failure.离线);
+                _sim.SetFault(unit.Id,online ? Failure.正常 : Failure.离线);
                 DrainSimulation();
             }
         }

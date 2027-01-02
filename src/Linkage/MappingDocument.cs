@@ -22,6 +22,7 @@ public sealed class MappingDocument
     private (string? Main,string? Backup) _version;
     private bool _recover;
     public bool Loaded { get; private set; }
+    public bool IsCurrent() => Loaded && Inspect() == _version;
     public MappingDocument(string root)
     {
         _folder = Path.GetFullPath(Path.Combine(root,"Linkage"));

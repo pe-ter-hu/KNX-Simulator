@@ -47,8 +47,9 @@ public sealed partial class LinkageRun
                     if (count < 0 || count > Math.Min(1024,snap.Retained.Count))
                     { Stop("群组历史被清除、覆盖或单批超限"); return; }
                     _seenRows = snap.Appended;
-                    foreach (var row in snap.Retained.TakeLast((int)count))
-                        if (Check()) Accept(row,feed.Session,Source.KNX接收,null);
+                    if (Check())
+                        foreach (var row in snap.Retained.TakeLast((int)count))
+                            Accept(row,feed.Session,Source.KNX接收,null);
                 }
             }
             catch (Exception ex) { Stop("时钟或接收异常 · " + ex.Message); throw; }
@@ -104,8 +105,10 @@ public sealed partial class LinkageRun
         Entry Receive(Stage stage, string result, PointValue? value, Quality quality, Entry? parent = null) =>
             Log(source,stage,key,value,result,parent,quality,f.RawHex,occurred:c.CapturedAt,capture:capture);
         if (Offline(key)) return Reject("设备离线",point:key);
-        if (c.CapturedAt < _start || c.CapturedAt > Now.AddSeconds(1) ||
-            c.CapturedAt.AddMilliseconds(ValidMs) <= Now || c.CapturedAt < last?.Occurred ||
+        var ageMs = (Now - c.CapturedAt).TotalMilliseconds;
+        if (c.CapturedAt < _start || ageMs < -1000 ||
+            ageMs >= ValidMs || c.CapturedAt < last?.Occurred ||
+            responseTo != null && c.CapturedAt < (read?.Sent ?? state.Target)?.Received ||
             responseTo != null && (responseTo.Value.Run != Run ||
                 responseTo != (f.Service == Service.组响应 ? read?.Sent.Id : state.Target?.Id)))
         {

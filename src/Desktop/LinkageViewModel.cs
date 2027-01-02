@@ -14,7 +14,7 @@ public sealed record PointRow(Point Point, PointState State)
     public string Address => Point.Key.Address;
     public string Object => Point.Port?.Name ?? Point.Key.Object;
     public string Identity => $"{Point.Owner.Id:N} / {Point.Key.Object} · {Point.Key.Definition}";
-    public string Result => State.Pending != null ? "待发送" : State.Sent?.Result ?? "—";
+    public string Result => !Point.Owner.Enabled ? "停用" : State.Pending != null ? "待发送" : State.Sent?.Result ?? "—";
     public string Difference => State.Different switch { true => "有差异", false => "相符", null => "—" };
 }
 
@@ -35,6 +35,7 @@ public sealed class LinkageViewModel : Bindable, IDisposable
     private bool _busy, _closed;
     private Task _release = Task.CompletedTask;
     private Entry? _last;
+    private Guid? _displayed;
     public Task Work { get; private set; } = Task.CompletedTask;
     public LinkageRun? Run { get; private set; }
     public Func<string,bool> Confirm { get; set; } = _ => false;
@@ -198,7 +199,7 @@ public sealed class LinkageViewModel : Bindable, IDisposable
 
     private void RequireEdit()
     {
-        if (Active || _scope?.Current() != true || _version != _virtual.Inspect())
+        if (Active || _scope?.Current() != true || !_file.IsCurrent() || _version != _virtual.Inspect())
             throw new InvalidOperationException("请停止联动并重新读取工程与配置");
     }
 
@@ -211,7 +212,7 @@ public sealed class LinkageViewModel : Bindable, IDisposable
         var version = _version;
         var source = context.Live == null ? null : new PassiveSource(context.Live,context.Rows!);
         var run = await LinkageRun.StartAsync(_catalog!,Mode,new(_root,Transactions,
-            () => !_closed && epoch == _epoch && context.Current() && _virtual.Inspect() == version,source),
+            () => !_closed && epoch == _epoch && context.Current() && _file.IsCurrent() && _virtual.Inspect() == version,source),
             Mode == FleetMode.混合 ? Maps : [],token:_stop.Token);
         if (_closed || epoch != _epoch) { await run.DisposeAsync(); return; }
         Run = run;
@@ -247,10 +248,23 @@ public sealed class LinkageViewModel : Bindable, IDisposable
 
     private void Refresh()
     {
+        // 时钟空转时保留选择、滚动和编辑位置，不反复复制整个目录与历史。
+        if (Active && _displayed == Run!.Run && ReferenceEquals(_last,Run.Last))
+        {
+            Notify(nameof(Meter));
+            Notify(nameof(Permission));
+            return;
+        }
         var key = Selected?.Point.Key;
         var map = Mapping;
         Rows = [.. Points.Select(p => new PointRow(p,Run?.State(p.Key) ?? new()))];
-        var last = Run?.History;
+        if (_displayed != Run?.Run)
+        {
+            _displayed = Run?.Run;
+            _last = null;
+            Entries = [];
+        }
+        var last = Run?.Recent(500);
         if (last is { Length: > 0 } && last[^1] != _last)
         {
             _last = last[^1];
