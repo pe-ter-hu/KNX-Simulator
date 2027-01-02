@@ -57,6 +57,7 @@ internal static partial class Program
             Storage();
             await Journal();
             await ExtraGuards();
+            await Continuity();
             Console.WriteLine($"M15 离线与隔离专项 {_count}/{_count}，未接实物。");
         }
         finally { Root.Delete(true); }

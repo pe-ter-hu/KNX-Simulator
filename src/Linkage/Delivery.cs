@@ -54,7 +54,7 @@ public sealed partial class LinkageRun
         if (item.Map is Guid map)
         {
             if (Mode != FleetMode.混合 || !_maps.TryGetValue(map,out var r) || !r.Enabled ||
-                !_grants.TryGetValue(map,out var current) || current != item.Version || Offline(r.From) ||
+                !_grants.TryGetValue(map,out var current) || current.Version != item.Version || Offline(r.From) ||
                 r.To != p.Key || Catalog.Problem(r) != "") return Reject("方向许可已变更",req);
             if (r.Flow == Flow.仅反馈) return true;
         }
@@ -191,14 +191,15 @@ public sealed partial class LinkageRun
                 Reject("总线来源禁止经模拟链返回实物",input,route.To,route.Id);
                 continue;
             }
-            if (!_grants.TryGetValue(route.Id,out var grant) || grant > version)
+            if (!_grants.TryGetValue(route.Id,out var grant) || grant.Version > version ||
+                input.Point?.Physical == true && grant.Start.Before(input.Occurred,input.Capture))
             {
                 Reject("该方向在输入时尚未授权",input,route.To,route.Id);
                 continue;
             }
             var request = Log(Source.内部联动,Stage.控制请求,route.To,input.Value,route.Flow.ToString(),
                 input,map:route.Id);
-            Queue(request,route.To,route.Id,grant,route.DelayMs);
+            Queue(request,route.To,route.Id,grant.Version,route.DelayMs);
         }
     }
 

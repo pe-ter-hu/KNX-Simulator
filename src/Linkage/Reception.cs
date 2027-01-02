@@ -12,6 +12,38 @@ public sealed partial class LinkageRun
     private ulong _lastCapture;
     private long _seenRows;
 
+    // 按本次会话的捕获序号划分已入缓冲但尚未拉取的报文。相同时间戳仍能分清先后。
+    private readonly record struct InputBoundary(DateTimeOffset Since, ulong Capture, long Event)
+    {
+        public bool Before(DateTimeOffset time, CaptureReference? capture) =>
+            time < Since || capture?.Sequence <= Capture;
+    }
+
+    private bool TryBoundary(out InputBoundary start)
+    {
+        start = default;
+        try
+        {
+            var through = _lastCapture;
+            if (_boundary.Passive is { } feed)
+            {
+                var snapshot = feed.Snapshot();
+                foreach (var row in snapshot.Retained)
+                    if (ReferenceEquals(row.Capture.Session,feed.Session))
+                        through = Math.Max(through,row.Capture.Sequence);
+                if (!Check()) return false;
+            }
+            start = new(Now,through,Last?.Id.Sequence ?? 0);
+            return true;
+        }
+        catch (Exception)
+        {
+            Reject("无法核实授权或恢复前的捕获范围");
+            Stop(Reason);
+            return false;
+        }
+    }
+
     public void Advance(int ms)
     {
         if (ms is < 0 or > 86400000) throw new ArgumentOutOfRangeException(nameof(ms));
@@ -108,6 +140,8 @@ public sealed partial class LinkageRun
         var ageMs = (Now - c.CapturedAt).TotalMilliseconds;
         if (c.CapturedAt < _start || ageMs < -1000 ||
             ageMs >= ValidMs || c.CapturedAt < last?.Occurred ||
+            _recovered.TryGetValue(key.Device,out var resume) &&
+                (resume.Before(c.CapturedAt,capture) || responseTo?.Sequence <= resume.Event) ||
             responseTo != null && c.CapturedAt < (read?.Sent ?? state.Target)?.Received ||
             responseTo != null && (responseTo.Value.Run != Run ||
                 responseTo != (f.Service == Service.组响应 ? read?.Sent.Id : state.Target?.Id)))

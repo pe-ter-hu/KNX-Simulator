@@ -18,7 +18,9 @@ public sealed partial class LinkageRun : IAsyncDisposable
     private readonly EventPublisher _publisher = new();
     private readonly Dictionary<Endpoint,PointState> _state = [];
     private readonly Dictionary<Guid,Route> _maps = [];
-    private readonly Dictionary<Guid,long> _grants = [];
+    private sealed record Grant(long Version, InputBoundary Start);
+    private readonly Dictionary<Guid,Grant> _grants = [];
+    private readonly Dictionary<Guid,InputBoundary> _recovered = [];
     private readonly HashSet<(bool Physical,Guid Id)> _offline = [];
     private readonly List<Subscription> _subscriptions = [];
     private readonly Queue<Entry> _history = [];
@@ -166,7 +168,8 @@ public sealed partial class LinkageRun : IAsyncDisposable
             if (!Check() || !_maps.TryGetValue(map,out var route) || !route.Enabled || !confirmed ||
                 Mode != FleetMode.混合 || route.Flow == Flow.虚拟至实物 && _line == null ||
                 Offline(route.From) || Offline(route.To)) return Reject("方向未获许可或对象不可用",map:map);
-            _grants[map] = ++_version;
+            if (!TryBoundary(out var start)) return false;
+            _grants[map] = new(++_version,start);
             Log(Source.用户操作,Stage.处理结果,route.To,null,"本次运行已授权该方向",map:map);
             return true;
         }
@@ -193,6 +196,11 @@ public sealed partial class LinkageRun : IAsyncDisposable
         {
             if (!Check() || !Catalog.Units.Contains(unit) || !unit.Enabled) return;
             var key = (unit.Physical,unit.Id);
+            if (online && unit.Physical && _offline.Contains(key))
+            {
+                if (!TryBoundary(out var start)) return;
+                _recovered[unit.Id] = start;
+            }
             if (online ? !_offline.Remove(key) : !_offline.Add(key)) return;
             bool Match(Endpoint p) => (p.Physical,p.Device) == key;
             foreach (var map in Routes.Where(r => Match(r.From) || Match(r.To))) Revoke(map.Id);
@@ -223,6 +231,7 @@ public sealed partial class LinkageRun : IAsyncDisposable
             Log(Source.系统,Stage.停止,null,null,reason,quality:Quality.已取消);
             Active = false;
             _grants.Clear();
+            _recovered.Clear();
             _reads.Clear();
             _roots.Clear();
             _messages.Clear();
