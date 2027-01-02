@@ -44,12 +44,14 @@ public partial class EngineeringWindow : Window
 
     private void ObserveSession(object sender,RoutedEventArgs args)
     {
+        using var isolation = LinkageViewModel.Transactions.Enter();
         try { new SessionObservationWindow(((ShellViewModel)DataContext).Observation()) { Owner=this }.ShowDialog(); }
         catch(Exception ex) { MessageBox.Show(this,ex.Message,"无法观察当前会话"); }
     }
 
     private void OpenProgramming(object sender,RoutedEventArgs args)
     {
+        using var isolation = LinkageViewModel.Transactions.Enter();
         try
         {
             var root=System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator");
@@ -61,6 +63,7 @@ public partial class EngineeringWindow : Window
 
     private void OpenDiagnostics(object sender, RoutedEventArgs args)
     {
+        using var isolation = LinkageViewModel.Transactions.Enter();
         try
         {
             string root = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"KNX-Simulator");

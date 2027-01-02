@@ -52,6 +52,10 @@
         </Style>
     </UserControl.Resources>
     <DockPanel>
+        <Expander DockPanel.Dock="Top" x:Name="LinkPanel" Header="设备联动事件  ·  独立记录，替身及模拟无物理捕获"
+            Foreground="{StaticResource Teal}" Margin="12,2" Visibility="{Binding HasLinks, Converter={StaticResource Visible}}">
+            <ListBox ItemsSource="{Binding LinkRows}" Height="150" FontSize="13"/>
+        </Expander>
         <Expander DockPanel.Dock="Top" x:Name="BusinessPanel" Margin="12,2" Foreground="{StaticResource Teal}"
                   Visibility="{Binding Events.Visible, Converter={StaticResource Visible}, FallbackValue=Collapsed}"
                   Header="{Binding Events.Header}">
